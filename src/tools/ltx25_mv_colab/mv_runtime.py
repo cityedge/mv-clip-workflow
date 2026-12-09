@@ -1,0 +1,212 @@
+"""Project navigation only. Reuses the existing Colab engine and manual form."""
+import hashlib
+import json
+import re
+import shutil
+import uuid
+from pathlib import Path
+from ltx25_runtime import ColabApp
+from mv_contract import load_json, validate, inside, leaf
+
+
+def atomic_json(path, value):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(path.name + '.tmp')
+    tmp.write_text(json.dumps(value,ensure_ascii=False,indent=2),encoding='utf-8')
+    tmp.replace(path)
+
+
+def fingerprint(p, c):
+    ids={c['start_image'],c['end_image'],p['audio_id'] if c['audio_mode']=='file' else None}
+    assets=[a for a in p['assets'] if a['id'] in ids]
+    return hashlib.sha256(json.dumps([p['project_id'],p['shape'],assets,c],sort_keys=True,ensure_ascii=False).encode()).hexdigest()
+
+
+def save_flat_video(directory, video, cut_id):
+    """Prefix the take number so the editor can still read the time range at the end."""
+    directory.mkdir(parents=True, exist_ok=True)
+    take = 1
+    while True:
+        target = directory / f'{cut_id[:24]}_T{take:02d}_{video.name}'
+        partial = target.with_suffix('.mp4.partial')
+        take += 1
+        if target.exists():
+            continue
+        try:
+            writer = partial.open('xb')
+        except FileExistsError:
+            continue
+        try:
+            with writer:
+                if target.exists():
+                    continue
+                with video.open('rb') as reader:
+                    shutil.copyfileobj(reader, writer, length=512 * 1024)
+            partial.replace(target)
+            return target
+        finally:
+            partial.unlink(missing_ok=True)
+
+
+class MVColabApp(ColabApp):
+    def project(self, folder):
+        if not leaf(folder) or folder.lower() in ('models','output'):
+            raise ValueError('Invalid MV folder')
+        root = inside(self.drive_root,folder)
+        return root, validate(load_json(root / 'project.json'),True)
+
+    def listing(self, folder):
+        root,p = self.project(folder)
+        available = {}
+        for a in p['assets']:
+            if a['path']:
+                path = inside(root,a['path'])
+                if path.is_file() and path.stat().st_size == a['bytes']:
+                    available[a['id']] = str(path)
+        cuts=[]
+        for c in p['cuts']:
+            required=[c['start_image']] + ([c['end_image']] if c['end_image'] else []) + ([p['audio_id']] if c['audio_mode']=='file' else [])
+            progress = root/'progress'/(c['id']+'.json')
+            record = load_json(progress) if progress.is_file() else {}
+            last = record.get('last_success') or {}
+            destination=last.get('destination','')
+            saved=inside(root,destination) if destination else None
+            done = last.get('fingerprint') == fingerprint(p,c) and saved is not None and (
+                (saved.suffix.lower()=='.mp4' and saved.is_file()) or
+                (saved.is_dir() and any(saved.glob('*.mp4'))))
+            cuts.append({**c,'ready':all(a in available for a in required),'completed':done,
+                         'last_output':str(saved) if done else '',
+                         'status':record.get('status','pending')})
+        return root,p,available,cuts
+
+    def scene(self, folder, cut_id):
+        root,p,available,cuts=self.listing(folder)
+        c=next((x for x in cuts if x['id']==cut_id),None)
+        if c is None or not c['ready']:
+            raise ValueError('素材が不足しています / Cut is not ready')
+        original=next(x for x in p['cuts'] if x['id']==cut_id)
+        context={'folder':folder,'project_id':p['project_id'],'cut_id':cut_id,'fingerprint':fingerprint(p,original),'planned':original}
+        v={'mode':c['mode'],'audio_mode':c['audio_mode'],'image':available[c['start_image']],
+           'end_image':available.get(c['end_image'],''),'audio':available.get(p['audio_id'],'') if c['audio_mode']=='file' else '',
+           'start':c['start'] or 0,'end':c['end'] or c['seconds'],'seconds':c['seconds'],
+           'shape':p['shape'],'fit':'crop','prompt':c['prompt'],'seed':-1,'title':c['id'],
+           'auto_name':c['kind']=='main' and c['audio_mode']=='file','long_mode':c['seconds']>12,'mv_context':context}
+        draft=root/'progress'/(cut_id+'.draft.json')
+        if draft.is_file():
+            saved=load_json(draft)
+            if saved.get('fingerprint')==context['fingerprint']:
+                # Restore edits except machine-local/Drive paths. Planned paths are resolved afresh.
+                for k in ('prompt','seed','start','end','seconds','shape','fit','title','auto_name','long_mode','tiled','guide_memory'):
+                    if k in saved.get('values',{}): v[k]=saved['values'][k]
+        return v
+
+    def dispatch(self, action, values=None):
+        values=values or {}
+        with self.lock:
+            if action == 'mv_generate':
+                ctx = values.get('mv_context') or {}
+                scene = self.scene(ctx.get('folder'), ctx.get('cut_id')) if ctx else None
+                if not scene or scene['mv_context']['fingerprint'] != ctx.get('fingerprint'):
+                    raise ValueError('カットを適用してください / Apply a cut first')
+                result = super().dispatch('generate',{**values,'mv_context':scene['mv_context']})
+                self.state['mv_cut_id'] = ctx['cut_id']
+                return result
+            if action == 'generate':
+                ordinary = dict(values)
+                ordinary.pop('mv_context',None)
+                result = super().dispatch(action,ordinary)
+                self.state.pop('mv_cut_id',None)
+                return result
+            if action.startswith('mv_'):
+                if self.state['busy'] or self.pending_save:
+                    raise RuntimeError('処理・保存の完了を待ってください / Wait for processing and saving')
+                if action=='mv_projects':
+                    result=[]
+                    for d in sorted(self.drive_root.iterdir()):
+                        if d.is_dir() and (d/'project.json').is_file():
+                            try:
+                                _,p=self.project(d.name);result.append({'folder':d.name,'title':p['title']})
+                            except (ValueError,OSError,TypeError,KeyError):
+                                result.append({'folder':d.name,'title':d.name,'error':'Invalid project.json'})
+                    return result
+                if action=='mv_cuts':
+                    _,p,_,cuts=self.listing(values['folder'])
+                    return {'title':p['title'],'cuts':cuts}
+                if action=='mv_scene': return self.scene(values['folder'],values['cut_id'])
+                if action=='mv_draft':
+                    ctx=values['mv_context'];root,p=self.project(ctx['folder'])
+                    if ctx.get('project_id')!=p['project_id'] or not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_-]{0,79}',ctx.get('cut_id','')) or not re.fullmatch(r'[a-f0-9]{64}',ctx.get('fingerprint','')):
+                        raise ValueError('Invalid draft identity')
+                    # Preserve an old-plan draft without applying it to the new plan.
+                    # Missing/replaced inputs must not trap the user in the current cut.
+                    draft={k:v for k,v in values.items() if k!='mv_context'}
+                    if len(json.dumps(draft))>64000: raise ValueError('Draft too large')
+                    atomic_json(root/'progress'/(ctx['cut_id']+'.draft.json'),{'fingerprint':ctx['fingerprint'],'values':draft})
+                    return {'saved':True}
+                raise ValueError('Unknown MV action')
+            if action == 'preview' and values.get('mv_context'):
+                ctx=values['mv_context'];scene=self.scene(ctx['folder'],ctx['cut_id'])
+                if scene['mv_context']['fingerprint']!=ctx['fingerprint']: raise ValueError('企画が更新されています / Reload the project')
+                values={**values,'mv_context':scene['mv_context']}
+            result = super().dispatch(action,values)
+            if action in ('preview','restart','finish'):
+                self.state.pop('mv_cut_id',None)
+            return result
+
+    def record(self, ctx, status, destination=None):
+        root,_=self.project(ctx['folder'])
+        path=root/'progress'/(ctx['cut_id']+'.json')
+        old=load_json(path) if path.exists() else {}
+        record={**old,'status':status,'attempt':ctx['attempt'],'fingerprint':ctx['fingerprint']}
+        if status=='complete':
+            record['last_success']={'fingerprint':ctx['fingerprint'],'destination':destination,'attempt':ctx['attempt']}
+        atomic_json(path,record)
+
+    def work(self, action, values):
+        ctx=values.get('mv_context') if action=='generate' else None
+        self.mv_active=None
+        if ctx:
+            ctx={**ctx,'attempt':uuid.uuid4().hex}
+            try:
+                self.record(ctx,'running')
+                self.mv_active=ctx
+            except Exception as exc:
+                self.update(busy=False,phase='error',error=str(exc));return
+        try:
+            super().work(action,values)
+            if ctx and self.state['phase'] in ('error','cancelled'):
+                self.record(ctx,self.state['phase'])
+        except Exception as exc:
+            self.update(busy=False,phase='error',error=str(exc))
+        finally:
+            self.mv_active=None
+
+    def publish_result(self, context):
+        if not (context.get('mv_context') or getattr(self,'mv_active',None)):
+            return super().publish_result(context)
+        self.update(result={'id':context['id'],'kind':'video','plan':context['plan'],
+                            'seed':context['seed'],'drive':str(context.get('mv_file','')),
+                            'saved':context['saved'],'video_saved':context['video_saved'],
+                            'mv_clip':True,'files':self.result_files()})
+
+    def finish_outputs(self, context):
+        ctx=context.get('mv_context') or getattr(self,'mv_active',None)
+        if not ctx:
+            return super().finish_outputs(context)
+        context['mv_context']=ctx
+        self.update(phase='saving',error='',message='MVクリップを保存中 / Saving MV clip')
+        try:
+            root,p=self.project(ctx['folder'])
+            if p['project_id']!=ctx['project_id']:
+                raise ValueError('作品フォルダーが入れ替わっています / Project folder changed')
+            if not context['video_saved']:
+                context['mv_file']=save_flat_video(inside(root,'renders'),context['video'],ctx['cut_id'])
+                context['video_saved']=True
+            self.record(ctx,'complete',context['mv_file'].relative_to(root).as_posix())
+            context['saved']=True
+            self.pending_save=None
+            self.update(phase='complete',message='MVクリップを保存しました / MV clip saved')
+        except Exception as exc:
+            self.pending_save=context
+            self.update(phase='save_failed',error=str(exc),message='保存を再試行してください / Retry saving')
+        self.publish_result(context)

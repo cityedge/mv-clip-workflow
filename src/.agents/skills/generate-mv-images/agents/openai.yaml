@@ -1,0 +1,4 @@
+interface:
+  display_name: "MV画像ジェネレーター"
+  short_description: "MV指示書から不足する参照画像を整え、カット画像を順次生成・保存"
+  default_prompt: "$generate-mv-images を使って、このMV制作指示書と手持ち画像から不足する参照を準備し、全カットの画像を生成してください。"

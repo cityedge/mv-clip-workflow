@@ -1,0 +1,610 @@
+<style>
+#ltx25{color-scheme:dark;background:#12151c;color:#e9edf5;font:15px/1.6 system-ui,sans-serif;padding:26px;border:1px solid #343d4d;border-radius:16px;max-width:1040px;box-sizing:border-box}
+#ltx25 *{box-sizing:border-box}#ltx25 h2{margin:0;font-size:25px;letter-spacing:.02em;color:#f1f5ff}#ltx25 p{margin:8px 0 16px;color:#b6c2d6}
+#ltx25 .top{display:flex;align-items:start;justify-content:space-between;gap:16px}#ltx25 .grid{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+#ltx25 label{display:block;font-size:13px;color:#c8d1e1;margin:10px 0 6px}#ltx25 input,#ltx25 select,#ltx25 textarea{background:#1c222d;border:1px solid #465269;color:#f1f5ff;border-radius:7px;padding:10px;width:100%;font:inherit}
+#ltx25 input[type=file]{font-size:12px;padding:8px}#ltx25 input[type=checkbox]{width:auto}#ltx25 textarea{resize:vertical;min-height:138px}#ltx25 .small{font-size:12px;color:#aab8cf}
+#ltx25 .panel{padding:16px;background:#171c25;border:1px solid #30394a;border-radius:10px}#ltx25 .row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}#ltx25 .row>div{flex:1;min-width:100px}
+#ltx25 button{border-radius:8px;padding:10px 15px;background:#29354a;border:1px solid #53647e;color:#eef5ff;font:600 14px system-ui;cursor:pointer}#ltx25 button.primary{background:#99d9c3;color:#102821;border-color:#99d9c3}#ltx25 button:disabled{opacity:.45;cursor:default}
+#ltx25 .actions{margin:20px 0 14px}#ltx25 .status{padding:12px 14px;border-left:3px solid #99d9c3;background:#1b2930;white-space:pre-wrap;overflow-wrap:anywhere}#ltx25 .error{color:#ffc3bd;white-space:pre-wrap;overflow-wrap:anywhere}
+#ltx25 video,#ltx25 audio{width:100%;margin-top:12px}#ltx25 img{display:block;max-width:100%;max-height:330px;margin:12px auto;object-fit:contain}#ltx25 .hidden{display:none!important}#ltx25 pre{white-space:pre-wrap;max-height:300px;overflow:auto;font:12px/1.5 monospace;background:#0e1118;padding:12px}
+#ltx25 #language{width:130px}#ltx25 input:focus,#ltx25 textarea:focus,#ltx25 select:focus,#ltx25 button:focus-visible{outline:2px solid #99d9c3;outline-offset:2px}
+#ltx25 #inputPreview{margin-top:20px}#ltx25 #elapsed{color:#d1f1e6;font-weight:600}#ltx25 #audioRange{color:#e9edf5}#ltx25 .grid>*{min-width:0}#ltx25 #resultInfo{overflow-wrap:anywhere}
+#ltx25 .modes{border:0;padding:0;margin:0 0 18px;min-width:0}#ltx25 .modes legend{font-size:13px;color:#c8d1e1;margin-bottom:6px}#ltx25 .mode-options{display:flex;gap:8px;flex-wrap:wrap}#ltx25 .mode-options label{display:flex;align-items:center;gap:8px;margin:0;padding:10px 14px;border:1px solid #465269;border-radius:8px;background:#1c222d;cursor:pointer}#ltx25 .mode-options label:has(:checked){border-color:#99d9c3;background:#243c36;color:#d7f7ec}#ltx25 input[type=radio]{width:auto;accent-color:#99d9c3}
+#ltx25 #saveInfo,#ltx25 #transferStatus{white-space:pre-line}#ltx25 th,#ltx25 td{padding:6px;border-bottom:1px solid #30394a}#ltx25 details{margin-top:18px}
+#ltx25 .name-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}#ltx25 .name-heading label{margin:10px 0 6px}#ltx25 .name-heading .auto-name{display:flex;align-items:center;gap:6px;white-space:nowrap}#ltx25 #title[readonly]{color:#d1f1e6;background:#19272d}
+#ltx25 .time-row{align-items:flex-end;gap:8px}#ltx25 .time-row>div{min-width:0}#ltx25 .time-row button{padding:11px 9px;white-space:nowrap}#ltx25 .thumbnail{max-width:min(240px,100%);width:auto;max-height:160px;margin:10px 0}#ltx25 #videoPreview{display:block;max-width:580px;max-height:330px;object-fit:contain;margin:12px auto}
+@media(max-width:680px){#ltx25{padding:16px}#ltx25 .grid{grid-template-columns:1fr}#ltx25 h2{font-size:21px}#ltx25 .top{flex-wrap:wrap}}
+</style>
+<div id="ltx25">
+  <div class="top"><div><h2>LTX 2.5 · Clip Studio</h2><p data-i18n="intro"></p></div><select id="language" aria-label="Language"><option value="ja">日本語</option><option value="en">English</option></select></div>
+  <fieldset class="modes"><legend data-i18n="mode"></legend><div class="mode-options">
+    <label><input id="modeI2v" type="radio" name="ltx25-mode" value="i2v" checked data-edit><span data-i18n="i2v"></span></label>
+    <label><input id="modeFlf2v" type="radio" name="ltx25-mode" value="flf2v" data-edit><span data-i18n="flf2v"></span></label>
+    <label><input id="modeT2v" type="radio" name="ltx25-mode" value="t2v" data-edit><span data-i18n="t2v"></span></label>
+  </div></fieldset>
+  <fieldset class="modes"><legend data-i18n="audioMode"></legend><div class="mode-options">
+    <label><input id="audioFile" type="radio" name="ltx25-audio-mode" value="file" checked data-edit><span data-i18n="audioFile"></span></label>
+    <label><input id="audioNone" type="radio" name="ltx25-audio-mode" value="none" data-edit><span data-i18n="audioNone"></span></label>
+  </div></fieldset>
+  <div class="grid">
+    <div class="panel">
+      <div id="imageInputs"><label for="imageUpload" data-i18n="image"></label><input id="imageUpload" type="file" accept="image/png,image/jpeg,image/webp,image/bmp" data-edit>
+      <label for="image" data-i18n="imagePath"></label><input id="image" placeholder="/content/drive/MyDrive/.../start.png" data-edit>
+      <button id="clearImage" type="button" class="hidden" data-edit data-i18n="clearImage"></button><img id="imageThumbnail" class="thumbnail hidden" alt="Starting image"><p id="imageThumbnailError" class="small" role="status"></p></div>
+      <div id="endImageInputs" class="hidden"><label for="endImageUpload" data-i18n="endImage"></label><input id="endImageUpload" type="file" accept="image/png,image/jpeg,image/webp,image/bmp" data-edit>
+      <label for="endImage" data-i18n="endImagePath"></label><input id="endImage" placeholder="/content/drive/MyDrive/.../end.png" data-edit><p class="small" data-i18n="flfHelp"></p>
+      <img id="endImageThumbnail" class="thumbnail hidden" alt="Ending image"><p id="endImageThumbnailError" class="small" role="status"></p><div id="lfNotice" class="status hidden" role="status" aria-live="polite" data-i18n="lfNotice"></div></div>
+      <div id="audioInputs"><label for="audioUpload" data-i18n="audio"></label><input id="audioUpload" type="file" accept="audio/*,video/mp4" data-edit>
+      <label for="audio" data-i18n="audioPath"></label><input id="audio" placeholder="/content/drive/MyDrive/.../song.mp3" data-edit>
+      <p class="small" data-i18n="uploadHelp"></p>
+      <div class="row time-row"><div><label for="start" data-i18n="start"></label><input id="start" value="0" data-edit></div><div><label for="end" data-i18n="end"></label><input id="end" value="6" data-edit></div><button id="endToStart" type="button" data-edit data-i18n="endToStart"></button></div>
+      <p id="clipDuration" class="small" role="status" aria-live="polite"></p>
+      <p id="audioRange" class="small" role="status" aria-live="polite"></p><p id="rangeError" class="error" role="alert"></p>
+      <p class="small" data-i18n="durationHelp"></p></div>
+      <div id="lengthInputs" class="hidden"><label for="seconds" data-i18n="length"></label><input id="seconds" type="number" value="4" min="1" max="12" step="0.1" data-edit><p class="small" data-i18n="lengthHelp"></p><p id="lengthError" class="error" role="alert"></p></div>
+      <div id="longModeInputs"><label><input type="checkbox" id="longMode" aria-describedby="longModeHelp" data-edit> <span data-i18n="longMode"></span></label><p id="longModeHelp" class="small" data-i18n="longModeHelp"></p></div>
+    </div>
+    <div class="panel">
+      <div id="nameControls"><div class="name-heading"><label for="title" data-i18n="title"></label><label class="auto-name"><input id="autoName" type="checkbox" checked data-edit aria-describedby="nameHelp"><span data-i18n="autoName"></span></label></div>
+      <input id="title" value="clip" maxlength="180" readonly aria-describedby="nameHelp" data-edit><p id="nameHelp" class="small" data-i18n="nameHelp"></p></div>
+      <label for="prompt" data-i18n="prompt"></label><textarea id="prompt" maxlength="12000" data-edit>The person in the image quietly lip-syncs to the supplied song, gently mouthing the lyrics while maintaining the neutral facial expression of the starting image. Natural lip movements follow the timing and syllables of the vocals, with small, relaxed jaw movements and moderate mouth openings. The eyebrows and cheeks stay relaxed, with a soft gaze and occasional brief blinks. Breathing is subtle, and the head and shoulders move gently. The camera makes a slow, smooth push-in while keeping the person's face in frame. The lighting, appearance and background remain consistent. One continuous shot.</textarea>
+      <div class="row"><div><label for="shape" data-i18n="shape"></label><select id="shape" data-edit><option value="landscape" data-i18n="landscape"></option><option value="portrait" data-i18n="portrait"></option><option value="square" data-i18n="square"></option></select></div><div id="fitInputs"><label for="fit" data-i18n="fit"></label><select id="fit" data-edit><option value="crop" data-i18n="crop"></option><option value="contain" data-i18n="contain"></option></select></div></div>
+      <label for="seed">Seed</label><input id="seed" value="-1" inputmode="numeric" data-edit><p id="lastSeed" class="small" role="status" aria-live="polite"></p><p class="small" data-i18n="seedHelp"></p>
+      <div id="guideMemoryInputs" class="hidden"><label><input type="checkbox" id="guideMemory" checked aria-describedby="guideMemoryHelp" data-edit> <span data-i18n="guideMemory"></span></label><p id="guideMemoryHelp" class="small" data-i18n="guideMemoryHelp"></p></div>
+      <label><input type="checkbox" id="tiled" aria-describedby="tiledHelp" data-edit> <span data-i18n="tiled"></span></label><p id="tiledHelp" class="small" data-i18n="tiledHelp"></p>
+    </div>
+  </div>
+  <div id="uploadPanel" class="panel hidden"><progress id="uploadProgress" style="width:100%" value="0" max="1" aria-label="Upload progress"></progress><p id="uploadStatus" role="status" aria-live="polite"></p><button id="uploadCancel" data-i18n="uploadCancel" disabled></button> <button id="uploadRecover" data-i18n="uploadRecover" class="hidden"></button></div>
+  <div id="inputPreview" class="panel hidden"><p id="previewInfo"></p><audio id="audioPreview" controls></audio></div>
+  <div class="row actions"><button id="preview" data-edit data-i18n="preview"></button><button id="generate" class="primary" data-edit data-i18n="generate"></button><button id="cancel" disabled data-i18n="cancel"></button></div>
+  <div id="status" class="status" role="status" aria-live="polite"></div><p id="error" class="error" role="alert"></p>
+  <p id="elapsed" class="small hidden" aria-live="polite"></p>
+  <div id="result" class="panel hidden"><p id="resultInfo"></p><p id="saveInfo" role="status"></p><video id="videoPreview" controls playsinline class="hidden"></video><div class="row actions"><button id="downloadVideo" data-i18n="downloadVideo"></button><button id="downloadZip" data-i18n="downloadZip"></button><button id="retrySave" class="hidden" data-i18n="retrySave"></button></div></div>
+  <div id="previewControls" class="hidden"><button id="loadPreview" data-i18n="loadPreview"></button><p class="small" data-i18n="previewHelp"></p><p id="previewError" class="error" role="alert"></p></div>
+  <div id="transferPanel" class="panel hidden"><progress id="transferProgress" style="width:100%" value="0" max="1" aria-label="Download progress"></progress><p id="transferStatus" role="status" aria-live="polite"></p><button id="transferCancel" data-i18n="transferCancel" disabled></button> <button id="transferRecover" data-i18n="transferRecover" class="hidden"></button><p id="transferError" class="error" role="alert"></p></div>
+  <details id="performance" class="hidden"><summary data-i18n="performance"></summary><p class="small" data-i18n="performanceHelp"></p><div style="overflow-x:auto"><table style="width:100%;text-align:left"><thead><tr><th data-i18n="stage"></th><th data-i18n="time"></th><th>GPU (MiB)</th><th>RAM (MiB)</th></tr></thead><tbody id="performanceRows"></tbody></table></div></details>
+  <div class="row actions"><button id="logs" data-i18n="logs"></button><button id="restart" disabled aria-describedby="restartHelp" data-i18n="restart"></button><button id="finish" data-edit data-i18n="finish"></button></div>
+  <p id="restartHelp" class="small" data-i18n="restartHelp"></p><pre id="logText" class="hidden"></pre>
+  <p class="small" data-i18n="footer"></p>
+</div>
+<script>
+__UPLOAD_SCRIPT__
+__DOWNLOAD_SCRIPT__
+(() => {
+  const root = document.getElementById('ltx25');
+  const $ = id => root.querySelector('#' + id);
+  const text = {
+    ja: {image:'開始画像をアップロード',imagePath:'または、Drive内の画像パス',audio:'音源をアップロード',audioPath:'または、Drive内の音源パス',uploadHelp:'画像20MB・音源100MBまで。大きな音源はDrive内のパスを指定してください。',start:'開始（秒 / 分:秒）',durationHelp:'音源を選ぶと、6秒以内は全体、それより長い音源は冒頭6秒を設定します。開始・終了は変更できます（1〜12秒）。完成尺は24fpsに合わせます。',title:'保存用の名前',prompt:'動き・カメラ・歌唱の指示（英語）',shape:'動画サイズ',landscape:'横長 · 896 × 512',portrait:'縦長 · 512 × 896',square:'正方形 · 640 × 640',fit:'開始画像の合わせ方',crop:'中央で切り取り',contain:'全体を入れる・黒余白',seedHelp:'-1でランダム。同じ値で条件を比較できます。',tiled:'省メモリのタイル復号を使う',preview:'画像・音声区間を確認',generate:'動画を生成',cancel:'中止',downloadVideo:'MP4を取得',downloadZip:'素材・設定ZIPを取得',retrySave:'Drive保存を再試行',logs:'ログを表示',finish:'Drive保存を確定して終了',footer:'終了後はColabの「ランタイム → ランタイムを接続解除して削除」でGPUを解放してください。',ready:'画像と音源を選択してください。',uploading:'アップロード中…',uploaded:'アップロード完了',waiting:'処理を開始しています…',finished:'ランタイムを接続解除して削除してください。',network:'接続を確認してください。処理中なら、復帰後に状態を再確認します。'},
+    en: {image:'Upload a starting image',imagePath:'Or enter an image path on Drive',audio:'Upload audio',audioPath:'Or enter an audio path on Drive',uploadHelp:'Images up to 20 MB; audio up to 100 MB. For larger audio files, use a Drive path.',start:'Start (seconds / mm:ss)',durationHelp:'Audio up to 6 seconds uses the full clip; longer audio defaults to the first 6 seconds. Adjust start/end for a 1–12 second interval. Output is rounded to 24 fps.',title:'Output name',prompt:'Motion, camera and singing instructions (English)',shape:'Video size',landscape:'Landscape · 896 × 512',portrait:'Portrait · 512 × 896',square:'Square · 640 × 640',fit:'Fit the starting image',crop:'Crop to fill, centered',contain:'Fit whole image, black bars',seedHelp:'-1 selects a random seed. Use a fixed value to compare settings.',tiled:'Use memory-saving tiled decoding',preview:'Preview image and audio selection',generate:'Generate video',cancel:'Cancel',downloadVideo:'Download MP4',downloadZip:'Download inputs & settings ZIP',retrySave:'Retry Drive save',logs:'Show log',finish:'Finish and save to Drive',footer:'Then choose Runtime → Disconnect and delete runtime in Colab to release the GPU.',ready:'Choose an image and an audio file.',uploading:'Uploading…',uploaded:'Upload complete',waiting:'Starting…',finished:'Disconnect and delete the runtime.',network:'Check the connection. If a job is running, its status will be checked again after reconnection.'}
+  };
+  Object.assign(text.ja, {
+    endToStart:'終了→開始', clipDuration:'動画時間：', lastSeed:'直前のSeed値：', noSeed:'未生成', thumbnailError:'サムネイルを表示できません。画像パス・形式を確認してください。',
+    uploadCancel:'アップロードを中止', uploadRecover:'接続を確認・一時ファイルを削除',
+    uploadRecovery:'応答しない場合は「ランタイム → 実行を中断」後にページを再読み込みしてください。それでもセルを実行できなければ、保存済みデータを確認してランタイムを接続解除・削除し、①から再開してください。WAVはDriveのパス指定でも使えます。',
+    intro:'画像や文章から短い動画を。音源は任意。24 fps · 8＋3ステップ · v__VERSION__',
+    mode:'生成モード', i2v:'I2V · 開始画像', flf2v:'FLF2V - 開始画像+終了画像', t2v:'T2V · 文章',
+    endImage:'終了画像をアップロード', endImagePath:'または、Drive内の終了画像パス',
+    startFrame:'開始画像', endFrame:'終了画像', fitFlf2v:'開始・終了画像の合わせ方',
+    flfHelp:'終了画像は必須です。開始画像を省略すると、終了画像だけを使うLF2Vになります。画像はそれぞれ20MBまで。まず3秒程度の短いクリップから試してください。',
+    imageOptional:'開始画像をアップロード（省略可）', clearImage:'開始画像を使わない', lfNotice:'開始画像なし：LF2Vモードで生成',
+    readyFlf2v:'終了画像と音源を選択してください。開始画像は省略できます。', readyFlf2vNone:'終了画像と長さを指定してください。開始画像は省略できます。',
+    readyLf2v:'終了画像と音源を選択してください。開始画像なしで生成します。', readyLf2vNone:'終了画像と長さ、終点までの動きを指定してください。',
+    previewLf2v:'終了画像と音声区間を確認', previewLf2vNone:'終了画像と長さを確認', fitLf2v:'終了画像の合わせ方',
+    promptLf2v:'終点までの動き・カメラ・歌唱の指示（英語）', promptLf2vNone:'終点までの動き・カメラの指示（英語）',
+    previewFlf2v:'開始・終了画像と音声区間を確認', previewFlf2vNone:'開始・終了画像と長さを確認',
+    promptFlf2v:'2枚をつなぐ動き・カメラ・歌唱の指示（英語）', promptFlf2vNone:'2枚をつなぐ動き・カメラの指示（英語）',
+    audioMode:'音源', audioFile:'あり · 音源を使う', audioNone:'なし · 無音の動画',
+    longMode:'長尺モード（実験的）', longModeHelp:'オンにすると最大30秒まで指定できます。12秒を超える動画は、前の生成がある場合にエンジンを自動再起動してから生成します。GPU接続・素材・復号方法は保持されます。読み込み時間が増える場合があります。',
+    tiledHelp:'通常はオフのまま使います。メモリを節約したいときにオンにしてください。復号結果が変わる場合があります。',
+    guideMemory:'参照画像の処理前にGPUメモリを確保',
+    guideMemoryHelp:'必要な分だけモデルをRAMへ退避します。メモリ不足への対策ですが、転送時間が増える場合があります。オフでは通常のメモリ管理を使います。タイル復号とは別の設定です。',
+    durationHelp:'音源を選ぶと、6秒以内は全体、それより長い音源は冒頭6秒を設定します。開始・終了は変更できます（1〜{max}秒）。完成尺は24fpsに合わせます。',
+    length:'長さ（秒）', lengthHelp:'1〜{max}秒で指定します（初期値4秒）。完成尺は24fpsに合わせ、無音のMP4を保存します。',
+    invalidLength:'長さは1〜{max}秒で入力してください。', silent:'無音',
+    readyNone:'画像を選び、長さと動きを指定してください。', readyT2vNone:'長さを指定し、人物・背景・動きをプロンプトに入力してください。',
+    promptNone:'動き・カメラの指示（英語）', promptT2vNone:'人物・背景・動き・カメラの指示（英語）',
+    previewNone:'画像・長さを確認', previewT2vNone:'長さを確認',
+    readyT2v:'音源を選び、人物・背景・動きをプロンプトに指定してください。',
+    promptT2v:'人物・背景・動き・カメラ・歌唱の指示（英語）', previewT2v:'音声区間を確認',
+    uploadHelpT2v:'音源100MBまで。大きな音源はDrive内のパスを指定してください。',
+    end:'終了（秒 / 分:秒）', audioEmpty:'音源を選ぶと長さを読み取ります。', audioReading:'音源の長さを確認中…',
+    range:(start,end,total)=>`開始：${start}秒　終了：${end}秒　音源長さ：${total}秒`,
+    invalidTime:'開始・終了は秒数または 分:秒で入力してください。', invalidEnd:'終了は開始より後にしてください。',
+    tooLong:'生成する区間は1〜{max}秒にしてください。', pastEnd:'終了が音源の末尾を超えています。',
+    elapsed:'所要時間', previewElapsed:'プレビュー準備時間', timingScope:'生成開始〜保存処理完了（初回のモデル読み込みを含む）',
+    minute:'分', second:'秒'
+  });
+  Object.assign(text.en, {
+    endToStart:'End → Start', clipDuration:'Video duration: ', lastSeed:'Previous seed: ', noSeed:'Not generated yet', thumbnailError:'Cannot display thumbnail. Check the image path and format.',
+    uploadCancel:'Cancel upload', uploadRecover:'Check connection and clean up',
+    uploadRecovery:'If unresponsive, interrupt execution and reload the page. If cells still cannot run, check saved data, disconnect and delete the runtime, then restart from ①. WAV files can also be used via a Drive path.',
+    intro:'Image or text to video, with optional audio. 24 fps · 8 + 3 steps · v__VERSION__',
+    mode:'Generation mode', i2v:'I2V · Starting image', flf2v:'FLF2V - Start + end images', t2v:'T2V · Text',
+    endImage:'Upload an ending image', endImagePath:'Or enter an ending image path on Drive',
+    startFrame:'Starting image', endFrame:'Ending image', fitFlf2v:'Fit both images',
+    flfHelp:'An ending image is required. Leave the starting image blank to use LF2V with only the ending image. Each image can be up to 20 MB. Start with short clips of about 3 seconds.',
+    imageOptional:'Upload a starting image (optional)', clearImage:'Use no starting image', lfNotice:'No starting image: generating in LF2V mode',
+    readyFlf2v:'Choose an ending image and audio. The starting image is optional.', readyFlf2vNone:'Choose an ending image and duration. The starting image is optional.',
+    readyLf2v:'Choose an ending image and audio. Generation will use no starting image.', readyLf2vNone:'Choose an ending image and duration, then describe the motion toward the ending.',
+    previewLf2v:'Preview ending image and audio selection', previewLf2vNone:'Preview ending image and duration', fitLf2v:'Fit the ending image',
+    promptLf2v:'Motion, camera and singing toward the ending (English)', promptLf2vNone:'Motion and camera toward the ending (English)',
+    previewFlf2v:'Preview both images and audio selection', previewFlf2vNone:'Preview both images and duration',
+    promptFlf2v:'Connecting motion, camera and singing instructions (English)', promptFlf2vNone:'Connecting motion and camera instructions (English)',
+    audioMode:'Source audio', audioFile:'With audio', audioNone:'No audio · Silent video',
+    longMode:'Long-clip mode (experimental)', longModeHelp:'Enable for up to 30 seconds. Clips over 12 seconds automatically restart the engine before generation if it has already been used. Your GPU connection, inputs and decoding choice are kept. Loading may take longer.',
+    tiledHelp:'Leave off for ordinary decoding. Enable when you need to save memory. Decoded results may differ.',
+    guideMemory:'Reserve GPU memory before processing reference images',
+    guideMemoryHelp:'Offloads the required model weights to RAM to reduce memory pressure. Transfers may add time. Turn off to use standard memory management. This is separate from tiled decoding.',
+    durationHelp:'Audio up to 6 seconds uses the full clip; longer audio defaults to the first 6 seconds. Adjust start/end for a 1–{max} second interval. Output is rounded to 24 fps.',
+    length:'Length (seconds)', lengthHelp:'Choose 1–{max} seconds (default 4). Duration is rounded to 24 fps. Output is a silent MP4.',
+    invalidLength:'Enter a duration from 1 to {max} seconds.', silent:'Silent',
+    readyNone:'Choose an image, then set the duration and motion.', readyT2vNone:'Set the duration and describe the person, setting and movement.',
+    promptNone:'Motion and camera instructions (English)', promptT2vNone:'Person, setting, motion and camera instructions (English)',
+    previewNone:'Preview image and duration', previewT2vNone:'Check duration',
+    readyT2v:'Choose audio and describe the person, setting and movement in the prompt.',
+    promptT2v:'Person, setting, motion, camera and singing instructions (English)', previewT2v:'Preview audio selection',
+    uploadHelpT2v:'Audio up to 100 MB. For larger files, use a Drive path.',
+    end:'End (seconds / mm:ss)', audioEmpty:'Select audio to read its duration.', audioReading:'Reading audio duration…',
+    range:(start,end,total)=>`Start: ${start}s · End: ${end}s · Audio length: ${total}s`,
+    invalidTime:'Enter start and end as seconds or mm:ss.', invalidEnd:'End must be after start.',
+    tooLong:'Select a 1–{max} second interval.', pastEnd:'End exceeds the audio length.',
+    elapsed:'Time taken', previewElapsed:'Preview preparation', timingScope:'Generation start through saving (includes initial model loading)',
+    minute:'m', second:'s'
+  });
+  Object.assign(text.ja, {
+    loadPreview:'プレビューを読み込む・再試行', previewHelp:'大きい動画はボタンでプレビューを読み込みます。プレビューに失敗しても、生成済みのMP4は取得できます。256MiBを超えるファイルはDriveから取得してください。',
+    restart:'エンジンを再起動', restartHelp:'処理・転送・Drive保存が終わったときに使えます。GPU接続・素材・生成済み動画を保ってメモリを解放します。次の生成ではモデルを読み込み直します。',
+    transferCancel:'取得を中止', transferRecover:'接続を確認', retrySave:'素材・ZIP作成／Drive保存を再試行',
+    transferRecovery:'接続確認後に再試行できます。応答しない場合は、Driveの保存済みファイルを確認してください。',
+    videoSaved:'MP4：Drive保存済み', videoPending:'MP4：Drive保存待ち（PCへの取得は可能）',
+    extrasSaved:'素材・設定・ZIP：Drive保存済み', extrasPending:'素材・設定・ZIP：処理中または未完了',
+    performance:'工程別の時間・メモリ', stage:'工程', time:'秒',
+    performanceHelp:'入力準備からMP4完成まで（ZIP・Drive保存は除外）。メモリは約2秒おきの観測最大値で、GPU全体とランタイムのRAM使用量です。瞬間的なピークとは異なります。—は未取得。performance.jsonにも保存します。',
+    stages:{preparing:'入力準備',restarting:'長尺の準備・エンジン再起動',loading:'モデル読み込み・準備',text:'テキスト処理',pass1:'Pass 1',upscale:'拡大処理',pass2:'Pass 2',decode:'映像復号',encode:'MP4書き出し',finalize:'MP4仕上げ'}
+  });
+  Object.assign(text.en, {
+    loadPreview:'Load / retry preview', previewHelp:'Load larger videos with this button. Preview errors do not affect completed MP4 downloads. Download files over 256 MiB from Drive.',
+    restart:'Restart engine', restartHelp:'Available when processing, transfers and Drive saving have finished. Releases engine memory while keeping the GPU connection, inputs and completed videos. Models reload on the next generation.',
+    transferCancel:'Cancel transfer', transferRecover:'Check connection', retrySave:'Retry inputs / ZIP / Drive save',
+    transferRecovery:'Check the connection before retrying. If unresponsive, check the files already saved on Drive.',
+    videoSaved:'MP4: saved to Drive', videoPending:'MP4: Drive save pending (PC download available)',
+    extrasSaved:'Inputs, settings and ZIP: saved to Drive', extrasPending:'Inputs, settings and ZIP: in progress or incomplete',
+    performance:'Stage timing and memory', stage:'Stage', time:'Seconds',
+    performanceHelp:'Input preparation through MP4 completion, excluding ZIP and Drive saving. Memory shows sampled maxima about every 2 seconds for the whole GPU and runtime RAM, not instantaneous peaks. — means unavailable. Also saved in performance.json.',
+    stages:{preparing:'Input preparation',restarting:'Long-clip setup / engine restart',loading:'Model loading / setup',text:'Text processing',pass1:'Pass 1',upscale:'Upscaling',pass2:'Pass 2',decode:'Video decoding',encode:'MP4 encoding',finalize:'MP4 finalization'}
+  });
+  let language = 'ja', busy = false, uploading = false, downloading = false, requesting = false, finished = false, timer, seenResult = null, previewAttempt = null;
+  let audioInfo = null, audioRead = null, audioRevision = 0, lastState = null;
+  let mode = 'i2v', audioMode = 'file';
+  let promptKey = 'i2v_file';
+  const flfPrompt = "A single continuous shot smoothly connects the supplied starting image to the ending image. The subjects move naturally from their initial positions and poses toward those in the ending image, reaching the final composition by the end of the shot. Preserve the subjects' identity, clothing and visual style, with coherent lighting and scene details. Subject movement and any camera movement remain gradual, smooth and physically plausible throughout.";
+  const lfPrompt = "A single continuous shot leads naturally into the supplied ending image. Establish a plausible opening composition, then let the subjects and camera move gradually toward the positions, poses and framing shown in the ending image. Reach that final composition by the end of the shot. Preserve the subjects' identity, clothing and visual style from the reference, with coherent lighting and scene details. Motion remains smooth and physically plausible throughout.";
+  const prompts = {
+    i2v_file: $('prompt').value,
+    flf2v_file: flfPrompt + " Movement follows the rhythm of the supplied music. If a person is performing the supplied vocals, they quietly lip-sync, gently mouthing the lyrics with a neutral facial expression. Their lip movements follow the timing and syllables of the vocals, with small, relaxed jaw movements and moderate mouth openings. Their expression stays calm and understated, with relaxed eyebrows and cheeks, a soft gaze and occasional brief blinks.",
+    flf2v_none: flfPrompt,
+    lf2v_file: lfPrompt + " Movement follows the rhythm of the supplied music. If a person is performing the supplied vocals, they quietly lip-sync, gently mouthing the lyrics with a neutral facial expression. Their lip movements follow the timing and syllables of the vocals, with small, relaxed jaw movements and moderate mouth openings. Their expression stays calm and understated, with relaxed eyebrows and cheeks, a soft gaze and occasional brief blinks.",
+    lf2v_none: lfPrompt,
+    t2v_file: "A realistic live-action music video, a chest-up shot of a Japanese woman in her twenties wearing a casual cream blouse, seated in a retro cafe filled with bright, warm sunlight. Wooden furniture and vintage decor are softly visible behind her. She quietly lip-syncs to the supplied song, gently mouthing the lyrics with a neutral facial expression while looking toward the camera. Natural lip movements follow the timing and syllables of the vocals, with small, relaxed jaw movements and moderate mouth openings. Her eyebrows and cheeks stay relaxed, with a soft gaze and occasional brief blinks. Breathing is subtle, and her head and shoulders move gently. The camera makes a slow, smooth push-in while keeping her face in frame. The lighting, appearance and background remain consistent. One continuous shot.",
+    i2v_none: "The person in the image slowly raises their chin and looks upward with a calm, curious expression. Natural breathing and occasional blinks, with a gentle movement of the head and shoulders. The camera makes a slow, smooth push-in and tilts upward slightly to follow their gaze, keeping the face clearly in frame. The person's appearance, clothing, lighting and background remain consistent. One continuous shot.",
+    t2v_none: "A realistic live-action shot of a Japanese woman in her twenties with shoulder-length dark hair, wearing a casual light blue shirt, walking along a sunlit path in a green park. A close upper-body shot keeps her face and shoulders clearly in frame. She walks at a relaxed, steady pace, with natural shoulder movement and gently swaying hair, briefly glancing toward the trees with a soft smile. The camera tracks backward smoothly in front of her, matching her walking speed. Leafy trees and patches of sunlight move through the softly blurred background. Her appearance and clothing remain consistent. One continuous shot."
+  };
+  const objectUrls = new Map();
+  const uploadNames = new Map();
+  let rangeRevision = 0;
+  Object.assign(text.ja, {autoName:'自動命名', nameHelp:'オン：音源名と完成区間から更新。音源なしは開始画像名→終了画像名→clipの順。オフ：現在の名前を保持し、編集できます。.mp4は自動で付きます。'});
+  Object.assign(text.en, {autoName:'Auto name', nameHelp:'On: use the audio name and output interval. Without audio: starting image → ending image → clip. Off: keep and edit the name. .mp4 is added automatically.'});
+  const durationLimit = () => $('longMode').checked ? 30 : 12;
+  const durationText = key => text[language][key].replaceAll('{max}', durationLimit());
+  const effectiveMode = () => mode === 'flf2v' && !$('image').value.trim() ? 'lf2v' : mode;
+  function syncPrompt() {
+    const key = effectiveMode()+'_'+audioMode;
+    if (key === promptKey) return;
+    prompts[promptKey] = $('prompt').value;
+    promptKey = key; $('prompt').value = prompts[key];
+    $('prompt').setSelectionRange(0, 0); $('prompt').scrollTop = 0;
+  }
+  function modeText(key) {
+    const base = key + ({t2v:'T2v', flf2v:'Flf2v', lf2v:'Lf2v'}[effectiveMode()] || '');
+    const suffix = audioMode === 'none' ? 'None' : '';
+    return text[language][base + suffix] ?? text[language][base] ?? text[language][key + suffix] ?? text[language][key];
+  }
+  function renderMode() {
+    syncPrompt();
+    for (const id of ['imageInputs','fitInputs']) $(id).classList.toggle('hidden', mode === 't2v');
+    $('endImageInputs').classList.toggle('hidden', mode !== 'flf2v');
+    $('guideMemoryInputs').classList.toggle('hidden', mode !== 'flf2v');
+    $('lfNotice').classList.toggle('hidden', effectiveMode() !== 'lf2v' || !$('endImage').value.trim());
+    $('clearImage').classList.toggle('hidden', mode !== 'flf2v' || !$('image').value.trim());
+    root.querySelector('[data-i18n="image"]').textContent = text[language][mode === 'flf2v' ? 'imageOptional' : 'image'];
+    $('audioInputs').classList.toggle('hidden', audioMode === 'none');
+    $('lengthInputs').classList.toggle('hidden', audioMode !== 'none');
+    for (const key of ['prompt','uploadHelp','fit']) root.querySelector(`[data-i18n="${key}"]`).textContent = modeText(key);
+    $('preview').textContent = modeText('preview');
+  }
+  function localize() {
+    language = $('language').value;
+    root.querySelectorAll('[data-i18n]').forEach(el => el.textContent = text[language][el.dataset.i18n]);
+    renderMode();
+    if (!busy && !seenResult) $('status').textContent = modeText('ready');
+    renderRange(); renderElapsed(lastState); renderLastSeed(lastState);
+    renderPerformance(lastState?.performance);
+    if (downloader.state.phase !== 'idle') renderTransfer(downloader.state);
+    if (lastState?.result) renderResultInfo(lastState.result);
+  }
+  async function call(action, values = {}) {
+    // The local test harness supplies the same transport contract.
+    const reply = window.ltx25TestTransport ? await window.ltx25TestTransport(action, values) :
+      (await google.colab.kernel.invokeFunction('__CALLBACK__', [action, values], {})).data['application/json'];
+    if (!reply.ok) throw new Error(reply.error);
+    return reply.value;
+  }
+  function disable(value) {
+    busy = value;
+    const blocked = uploading || downloading || uploader.blocked || downloader.blocked || requesting || finished;
+    root.querySelectorAll('[data-edit]').forEach(el => el.disabled = busy || blocked);
+    $('cancel').disabled = !busy || blocked;
+    for (const id of ['logs','retrySave','loadPreview']) $(id).disabled=busy||blocked;
+    $('restart').disabled=busy||blocked||!lastState?.restart_allowed;
+    $('restart').title=lastState?.restart_block_reason||text[language].restartHelp;
+    $('downloadVideo').disabled=blocked||lastState?.manual_restart||!lastState?.result?.files?.video;
+    $('downloadZip').disabled=blocked||lastState?.manual_restart||!lastState?.result?.files?.package;
+  }
+  const uploader = LTX25Upload.create(call, state => {
+    if (!root.isConnected) { uploader.cancel(); return; }
+    $('uploadPanel').classList.remove('hidden');
+    $('uploadProgress').max=state.total||1; $('uploadProgress').value=state.sent;
+    $('uploadStatus').textContent=LTX25Upload.describe(state,language)+(uploader.blocked?'\n'+text[language].uploadRecovery:'');
+    $('uploadCancel').disabled=!['starting','uploading','verifying'].includes(state.phase);
+    $('uploadRecover').classList.toggle('hidden',!uploader.blocked);
+  });
+  $('uploadCancel').onclick=()=>uploader.cancel();
+  function renderTransfer(state) {
+    $('transferPanel').classList.remove('hidden');
+    $('transferProgress').max=state.total||1; $('transferProgress').value=state.received;
+    $('transferStatus').textContent=LTX25Download.describe(state,language)+(downloader.blocked?'\n'+text[language].transferRecovery:'');
+    $('transferCancel').disabled=!['starting','receiving'].includes(state.phase);
+    $('transferRecover').classList.toggle('hidden',!downloader.blocked);
+  }
+  const downloader = LTX25Download.create(call, state => {
+    if (!root.isConnected) { downloader.cancel(); return; }
+    renderTransfer(state);
+  });
+  $('transferCancel').onclick=()=>downloader.cancel();
+  $('transferRecover').onclick=async()=>{
+    $('transferRecover').disabled=true;
+    try { await downloader.recover(); $('transferError').textContent=''; await poll(); }
+    catch(error){$('transferError').textContent=error.message;}
+    finally{$('transferRecover').disabled=false;disable(busy);}
+  };
+  $('uploadRecover').onclick=async()=>{
+    $('uploadRecover').disabled=true;
+    try { await uploader.recover(); $('error').textContent=''; await poll(); }
+    catch(error){fail(error);}
+    finally{$('uploadRecover').disabled=false;}
+  };
+  function fail(error) { $('error').textContent = error.message || String(error); }
+  function values() {
+    const v = {mode, audio_mode:audioMode, long_mode:$('longMode').checked, auto_name:$('autoName').checked};
+    for (const key of ['image','audio','start','end','seconds','shape','fit','prompt','seed','title']) v[key] = $(key).value;
+    v.end_image = mode === 'flf2v' ? $('endImage').value : '';
+    if (mode === 't2v') v.image = '';
+    if (audioMode === 'none') { v.audio = ''; delete v.start; delete v.end; }
+    v.guide_memory = mode === 'flf2v' && $('guideMemory').checked;
+    v.tiled = $('tiled').checked; return v;
+  }
+  function parseTime(value) {
+    const parts = value.trim().split(':');
+    if (parts.length > 3 || parts.some(p => !p.trim())) throw new Error(text[language].invalidTime);
+    const numbers = parts.map(Number);
+    if (numbers.some((n,i) => !Number.isFinite(n) || n < 0 || (i > 0 && n >= 60))) throw new Error(text[language].invalidTime);
+    return numbers.reduce((total,n) => total * 60 + n, 0);
+  }
+  const secondsText = n => n.toFixed(3).replace(/\.?0+$/, '');
+  function selection() {
+    if (audioMode === 'none') {
+      const seconds = Number($('seconds').value);
+      if (!Number.isFinite(seconds) || seconds < 1 || seconds > durationLimit()) throw new Error(durationText('invalidLength'));
+      return {seconds};
+    }
+    const start = parseTime($('start').value), end = parseTime($('end').value);
+    if (end <= start) throw new Error(text[language].invalidEnd);
+    if (end - start < 1 || end - start > durationLimit() + .000001) throw new Error(durationText('tooLong'));
+    if (audioInfo && end > audioInfo.duration + .001) throw new Error(text[language].pastEnd);
+    return {start,end};
+  }
+  function safeName(value, maxBytes=180) {
+    let name = String(value).replace(/[<>:"/\\|?*\x00-\x1f\x7f]/g,'_').trim().replace(/\.+$/,'');
+    if (/^(CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])(?:\.|$)/i.test(name)) name = '_'+name;
+    const encoder = new TextEncoder(); let truncated='', bytes=0;
+    for (const char of name) { const count=encoder.encode(char).length; if(bytes+count>maxBytes) break; truncated+=char; bytes+=count; }
+    return truncated.replace(/[ .]+$/,'') || 'clip';
+  }
+  function nameTime(seconds) {
+    const ms=Math.floor(seconds*1000+0.5);
+    return String(Math.floor(ms/1000)).padStart(3,'0')+'_'+String(ms%1000).padStart(3,'0');
+  }
+  function updateName() {
+    const enabled=$('autoName').checked;
+    $('title').readOnly=enabled;
+    if (!enabled) return;
+    try {
+      const range=selection(), start=audioMode==='file'?range.start:0;
+      const seconds=audioMode==='file'?range.end-range.start:range.seconds;
+      let frames=Math.floor(seconds*24+0.5);
+      if (audioMode==='file' && audioInfo && start+frames/24>audioInfo.duration+.001)
+        frames=Math.floor((audioInfo.duration-start)*24+.000001);
+      if (frames<24) return;
+      const audioPath=$('audio').value.trim();
+      const imagePath=mode==='t2v'?'':($('image').value.trim() || (mode==='flf2v'?$('endImage').value.trim():''));
+      const source=audioMode==='file'?(uploadNames.get(audioPath) || (audioInfo?.path===audioPath?audioInfo.name:'') || audioPath):(uploadNames.get(imagePath) || imagePath || 'clip');
+      const basename=source.replaceAll('\\','/').split('/').at(-1) || 'clip';
+      const dot=basename.lastIndexOf('.'), stem=dot>0?basename.slice(0,dot):basename;
+      const interval='_'+nameTime(start)+'-'+nameTime(start+frames/24);
+      $('title').value=safeName(stem,180-interval.length)+interval;
+    } catch(error) { /* Keep the last valid name while the interval is being edited. */ }
+  }
+  function renderRange() {
+    updateName();
+    $('clipDuration').textContent = '';
+    if (audioMode === 'file') {
+      try { const range=selection(); $('clipDuration').textContent=text[language].clipDuration+secondsText(range.end-range.start)+' '+text[language].second; }
+      catch(error) { /* Hide the duration until the interval is valid again. */ }
+    }
+    $('seconds').max = durationLimit();
+    for (const key of ['durationHelp','lengthHelp']) root.querySelector(`[data-i18n="${key}"]`).textContent = durationText(key);
+    $('lengthError').textContent = '';
+    if (audioMode === 'none') {
+      try { selection(); } catch(error) { $('lengthError').textContent = error.message; }
+      return;
+    }
+    $('rangeError').textContent = '';
+    if (!audioInfo) {
+      $('audioRange').textContent = audioRead ? text[language].audioReading : text[language].audioEmpty;
+      return;
+    }
+    try {
+      const start = parseTime($('start').value), end = parseTime($('end').value);
+      $('audioRange').textContent = text[language].range(secondsText(start), secondsText(end), secondsText(audioInfo.duration));
+      selection();
+    } catch(error) { $('rangeError').textContent = error.message; }
+  }
+  function renderLastSeed(state) {
+    $('lastSeed').textContent = text[language].lastSeed + (state?.last_seed ?? text[language].noSeed);
+  }
+  function renderElapsed(state) {
+    const elapsed = state?.elapsed;
+    $('elapsed').classList.toggle('hidden', !!state?.manual_restart || elapsed === null || elapsed === undefined);
+    if (elapsed === null || elapsed === undefined) return;
+    const seconds = Math.round(elapsed), minutes = Math.floor(seconds / 60), t = text[language];
+    const duration = (minutes ? `${minutes}${t.minute} ` : '') + `${seconds % 60}${t.second}`;
+    $('elapsed').textContent = `${state.operation === 'preview' ? t.previewElapsed : t.elapsed}：${duration}` + (state.operation === 'generate' ? ` · ${t.timingScope}` : '');
+  }
+  function renderPerformance(performance) {
+    $('performance').classList.toggle('hidden', !performance);
+    $('performanceRows').replaceChildren();
+    for (const [stage,record] of Object.entries(performance?.phases || {})) {
+      const row=document.createElement('tr');
+      for (const value of [text[language].stages[stage]||stage,record.seconds.toFixed(1),record.peak_gpu_used_mib,record.peak_ram_used_mib]) {
+        const cell=document.createElement('td'); cell.textContent=value==null?'—':typeof value==='number'?Math.round(value).toLocaleString():value; row.append(cell);
+      }
+      $('performanceRows').append(row);
+    }
+  }
+  function invalidatePreview() { $('inputPreview').classList.add('hidden'); $('audioPreview').pause(); }
+  function invalidateAudio() {
+    audioRevision++; audioInfo = null; audioRead = null;
+    invalidatePreview(); renderRange();
+  }
+  async function inspectAudio() {
+    if (audioMode === 'none') return null;
+    const path = $('audio').value.trim();
+    if (audioInfo?.path === path) return audioInfo;
+    if (audioRead?.path === path) return audioRead.promise;
+    const revision = ++audioRevision;
+    const rangeAtRequest = rangeRevision;
+    audioInfo = null;
+    const promise = LTX25Upload.bounded(call('audio_info', {path}),45000).then(info => {
+      if (revision !== audioRevision || $('audio').value.trim() !== path) return null;
+      audioInfo = {...info, path};
+      if (rangeRevision === rangeAtRequest) {
+        $('start').value = secondsText(info.start); $('end').value = secondsText(info.end);
+      }
+      return audioInfo;
+    }).catch(error => {
+      if (revision !== audioRevision) return null;
+      throw error;
+    }).finally(() => {
+      if (revision === audioRevision) { audioRead = null; renderRange(); }
+    });
+    audioRead = {path,promise}; renderRange();
+    return promise;
+  }
+  async function loadMedia(kind, target, result) {
+    const data = await downloader.fetch(kind, result.id);
+    if (!root.isConnected || seenResult !== result.id) return;
+    if (objectUrls.has(kind)) URL.revokeObjectURL(objectUrls.get(kind));
+    const url = URL.createObjectURL(data.blob); objectUrls.set(kind, url); $(target).src = url;
+    $(target).classList.remove('hidden');
+  }
+  function renderResultInfo(result) {
+    const resultMode = result.plan.mode || 'i2v';
+    const silent = result.plan.audio_mode === 'none';
+    const info = `${resultMode.toUpperCase()}${silent ? ' · '+text[language].silent : ''} · ${result.plan.width} × ${result.plan.height} · ${result.plan.seconds.toFixed(3)} s · ${result.plan.frames} frames`;
+    $('previewInfo').textContent = info;
+    if (result.kind === 'video') {
+      $('resultInfo').textContent = `${info} · Seed ${result.seed}\n${result.drive}`;
+      $('saveInfo').textContent = `${text[language][result.video_saved?'videoSaved':'videoPending']}\n${text[language][result.saved?'extrasSaved':'extrasPending']}`;
+    }
+  }
+  function resultView(result) {
+    if (seenResult !== result.id) {
+      seenResult = result.id; previewAttempt = null;
+      for (const url of objectUrls.values()) URL.revokeObjectURL(url);
+      objectUrls.clear();
+      for (const id of ['audioPreview','videoPreview']) { $(id).pause?.(); $(id).removeAttribute('src'); $(id).load?.(); $(id).classList.add('hidden'); }
+      $('inputPreview').classList.add('hidden'); $('previewError').textContent='';
+    }
+    renderResultInfo(result);
+    const video = result.kind === 'video';
+    $('result').classList.toggle('hidden', !video);
+    $('downloadZip').classList.toggle('hidden', !result.files?.package);
+    $('retrySave').classList.toggle('hidden', !video || result.saved);
+    $('previewControls').classList.remove('hidden');
+  }
+  async function transfer(task, errorTarget, completedArtifact=false) {
+    if (downloading || uploading || lastState?.manual_restart || (busy&&!completedArtifact) || downloader.blocked || uploader.blocked) return;
+    downloading=true; disable(busy); $(errorTarget).textContent='';
+    try { await task(); }
+    catch(error) { $(errorTarget).textContent=error.message; }
+    finally { downloading=false; disable(busy); }
+  }
+  async function previewResult(result) {
+    previewAttempt=result.id;
+    await transfer(async()=>{
+      $('inputPreview').classList.toggle('hidden', !result.files?.audio);
+      for (const [kind,target] of [['audio','audioPreview'],['video','videoPreview']]) {
+        if (result.files?.[kind]) await loadMedia(kind,target,result);
+      }
+    },'previewError');
+  }
+  async function poll() {
+    clearTimeout(timer);
+    if (!root.isConnected || finished) return;
+    if (uploading || downloading || uploader.blocked || downloader.blocked) { timer=setTimeout(poll,1800); return; }
+    try {
+      const state = await call('status'); lastState = state; disable(state.busy);
+      if (!requesting && !uploading) {
+        $('status').textContent = state.message || modeText('ready');
+        if (state.error) $('error').textContent = state.error;
+        renderElapsed(state); renderLastSeed(state);
+        renderPerformance(state.performance);
+      }
+      if (!requesting && !uploading && state.result) {
+        resultView(state.result);
+        if (!state.busy && previewAttempt !== state.result.id && (!state.result.files?.video || state.result.files.video.bytes <= 8*1024*1024)) void previewResult(state.result);
+      }
+    } catch(error) { fail(error); }
+    if (!finished) timer = setTimeout(poll, 1800);
+  }
+  async function start(action) {
+    if (requesting || uploading || downloading || downloader.blocked || busy || finished) return;
+    if (uploader.blocked) { fail(new Error(text[language].uploadRecovery)); return; }
+    requesting = true; $('error').textContent = ''; disable(false); $('status').textContent = text[language].waiting;
+    try {
+      if (audioMode === 'file' && !await inspectAudio()) throw new Error(text[language].audioEmpty);
+      selection();
+      await call(action, values()); seenResult = null; $('result').classList.add('hidden'); $('previewControls').classList.add('hidden'); $('videoPreview').pause();
+      invalidatePreview(); $('elapsed').classList.add('hidden');
+      requesting = false; disable(true); await poll();
+    } catch(error) { requesting = false; disable(false); fail(error); }
+  }
+  for (const kind of ['image','endImage','audio']) $(kind+'Upload').addEventListener('change', async event => {
+    const file = event.target.files[0]; if (!file) return;
+    const max = (kind === 'audio' ? 100 : 20) * 1024 * 1024;
+    if (file.size > max) { fail(new Error(text[language].uploadHelp)); event.target.value = ''; return; }
+    $(kind).value=''; invalidatePreview();
+    if (kind==='audio') invalidateAudio();
+    else showSelectedThumbnail(kind, file);
+    uploading = true; disable(false); $('status').textContent = text[language].uploading; $('error').textContent = '';
+    try {
+      const result = await uploader.upload(file,kind === 'endImage' ? 'image' : kind);
+      if (!root.isConnected) return;
+      $(kind).value = result.path; invalidatePreview();
+      uploadNames.set(result.path, result.name);
+      if (kind === 'audio') {
+        invalidateAudio(); $('status').textContent=text[language].audioReading;
+        await inspectAudio();
+      }
+      $('status').textContent = text[language].uploaded;
+    } catch(error) { if(kind!=='audio') clearThumbnail(kind); fail(error); $('status').textContent=error.message; }
+    finally { uploading = false; event.target.value=''; renderMode(); updateName(); disable(false); }
+  });
+  $('language').addEventListener('change', localize);
+  $('autoName').addEventListener('change', updateName);
+  for (const radio of root.querySelectorAll('[name="ltx25-mode"], [name="ltx25-audio-mode"]')) radio.addEventListener('change', () => {
+    if (!radio.checked) return;
+    mode = root.querySelector('[name="ltx25-mode"]:checked').value;
+    audioMode = root.querySelector('[name="ltx25-audio-mode"]:checked').value;
+    // A duration reply for audio which is now hidden must not reset a later selection.
+    audioRevision++; audioRead = null;
+    invalidatePreview(); $('error').textContent = ''; renderMode(); renderRange();
+    if (!seenResult) $('status').textContent = modeText('ready');
+    if (audioMode === 'file' && $('audio').value.trim()) inspectAudio().catch(fail);
+  });
+  $('audio').addEventListener('input', invalidateAudio);
+  $('audio').addEventListener('change', () => {
+    $('error').textContent = '';
+    if ($('audio').value.trim()) inspectAudio().catch(fail);
+  });
+  for (const id of ['start','end']) $(id).addEventListener('input', () => { rangeRevision++; invalidatePreview(); renderRange(); });
+  $('endToStart').onclick = () => {
+    $('start').value=$('end').value;
+    $('start').dispatchEvent(new Event('input', {bubbles:true}));
+  };
+  $('seconds').addEventListener('input', () => { invalidatePreview(); renderRange(); });
+  $('longMode').addEventListener('change', () => {
+    invalidatePreview(); $('error').textContent = ''; renderRange();
+  });
+  function imageSelectionChanged() {
+    invalidatePreview(); renderMode(); updateName(); $('error').textContent = '';
+    if (!busy && !seenResult) $('status').textContent = modeText('ready');
+  }
+  const thumbnails = new Map();
+  function clearThumbnail(kind) {
+    const previous=thumbnails.get(kind);
+    if (previous?.url) URL.revokeObjectURL(previous.url);
+    const token={}; thumbnails.set(kind,token);
+    $(kind+'Thumbnail').removeAttribute('src'); $(kind+'Thumbnail').classList.add('hidden');
+    $(kind+'ThumbnailError').textContent='';
+    return token;
+  }
+  function setThumbnail(kind, src, token) {
+    if (!root.isConnected || thumbnails.get(kind)!==token) return;
+    const img=$(kind+'Thumbnail');
+    img.onerror=()=>{if(thumbnails.get(kind)===token){img.classList.add('hidden');$(kind+'ThumbnailError').textContent=text[language].thumbnailError;}};
+    img.src=src; img.classList.remove('hidden');
+  }
+  function showSelectedThumbnail(kind, file) {
+    const token=clearThumbnail(kind); token.url=URL.createObjectURL(file);
+    setThumbnail(kind,token.url,token);
+  }
+  async function inspectImage(kind) {
+    const token=clearThumbnail(kind), path=$(kind).value.trim();
+    if (!path) return;
+    try {
+      const result=await LTX25Upload.bounded(call('image_thumbnail',{path}),15000);
+      setThumbnail(kind,result.src,token);
+    } catch(error) { if(thumbnails.get(kind)===token) $(kind+'ThumbnailError').textContent=text[language].thumbnailError; }
+  }
+  for (const id of ['image','endImage']) {
+    $(id).addEventListener('input', () => {clearThumbnail(id);imageSelectionChanged();});
+    $(id).addEventListener('change', () => {void inspectImage(id);});
+  }
+  $('clearImage').onclick = () => { $('image').value = ''; $('imageUpload').value = ''; clearThumbnail('image'); imageSelectionChanged(); };
+  for (const id of ['image','endImage','shape','fit','guideMemory']) $(id).addEventListener('change', invalidatePreview);
+  $('preview').onclick = () => start('preview'); $('generate').onclick = () => start('generate');
+  $('cancel').onclick = async () => { try { await call('cancel'); $('cancel').disabled = true; } catch(e) { fail(e); } };
+  for (const [id,kind] of [['downloadVideo','video'],['downloadZip','package']]) $(id).onclick = async () => {
+    await transfer(async()=>{
+      const data = await downloader.fetch(kind,lastState.result.id); const url = URL.createObjectURL(data.blob);
+      const a = document.createElement('a'); a.href=url; a.download=data.name; a.click(); setTimeout(()=>URL.revokeObjectURL(url),30000);
+    },'transferError',true);
+  };
+  $('loadPreview').onclick=()=>previewResult(lastState.result);
+  $('retrySave').onclick = async () => { try { $('error').textContent=''; await call('retry_save'); await poll(); } catch(e) { fail(e); } };
+  $('logs').onclick = async () => { try { $('logText').textContent = (await call('logs')).text; $('logText').classList.remove('hidden'); } catch(e) { fail(e); } };
+  $('restart').onclick = async () => {
+    if ($('restart').disabled) return;
+    requesting=true; $('error').textContent=''; disable(busy);
+    try {
+      await call('restart');
+      lastState={...lastState,manual_restart:true};
+      requesting=false; disable(true); await poll();
+    } catch(e) { requesting=false; disable(busy); fail(e); }
+  };
+  $('finish').onclick = async () => { try { await call('finish'); finished = true; clearTimeout(timer); disable(false); $('status').textContent = text[language].finished; } catch(e) { fail(e); } };
+  localize(); poll();
+})();
+</script>

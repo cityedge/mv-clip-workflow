@@ -1,0 +1,13 @@
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>MV Clip Prep</title>
+<link rel="stylesheet" href="style.css">
+<header><strong>MV Clip Prep</strong><nav class="header-tools"><!-- solution-guide --><select id="language" aria-label="Language"><option value="ja">日本語</option><option value="en">English</option></select></nav></header>
+<main><h1 data-t="heading"></h1><p data-t="intro"></p>
+<div class="actions"><button id="open" data-t="open" disabled></button><button id="refresh" data-t="refresh" disabled></button></div>
+<p id="location" class="muted"></p>
+<label class="folder"><span data-t="folder"></span><input id="folder" maxlength="100" disabled></label>
+<div id="storyboard"></div>
+<div class="actions"><button id="move" class="primary" data-t="move" disabled></button><span class="muted" data-t="moveHelp"></span></div>
+<p id="status" role="status" aria-live="polite"></p>
+<details><summary data-t="help"></summary><p data-t="instructions"></p></details>
+<dialog id="preview"><button id="close" data-t="close"></button><div id="media"></div></dialog>
+</main><script type="module" src="app.js"></script></html>

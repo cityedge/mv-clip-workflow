@@ -1,0 +1,260 @@
+import '../browser_editor/recent-folder.js';
+import {validate,accepts,ready} from './contract.js';
+import {readJSON,scan,organize,initialFolder,loadExisting,optional,reusable} from './files.js';
+const $=id=>document.getElementById(id);
+const recentFolder=new globalThis.MVRecentFolder({databaseName:'mv-clip-prep-preferences',pickerId:'mv-clip-prep-project'});
+let pickerReady=false;
+const words={
+ ja:{heading:'Colab用の素材を整理',intro:'企画JSONと素材を照合し、作品フォルダーへ移動します。',open:'プロジェクトフォルダーを開く',refresh:'再確認',folder:'MVフォルダー名',id:'素材ID',expected:'必要なファイル',selected:'使用するファイル',state:'状態',preview:'確認',cuts:'カット',section:'セクション / 内容',time:'時間（秒）',mode:'モード',move:'確認した素材を移動',moveHelp:'移動先への保存と照合後に、元のファイルを削除します。',help:'使い方',instructions:'mv-video-plan.json はプロジェクトフォルダー直下に置きます。画像・音源はサブフォルダーも検索します。同名候補は相対パスで選べます。初期選択は直下を優先し、直下にない場合は相対パス順です。準備できたカットだけでも進められます。作成されたMVフォルダー全体を、Driveのマイドライブ / LTX25_Colab へアップロードしてください。整理を再開するときも元のプロジェクトフォルダーを開きます。',close:'閉じる',choose:'選択してください',unknown:'元ファイル名未確認',matched:'対応済み',missing:'不足',prepared:'準備済み',idle:'プロジェクトフォルダーを開いてください。',unsupported:'このアプリはPC版ChromeまたはEdgeで開いてください。',working:'照合・移動中：',done:'整理しました。アップロードするフォルダー：',retained:'元ファイルが残っています（保存先は照合済み）：',stored:'配置済み',empty:'mv-video-plan.json が見つかりません。',busy:'処理中です。画面を閉じないでください。'},
+ en:{heading:'Prepare media for Colab',intro:'Match your plan to local media, then move it into an MV folder.',open:'Open project folder',refresh:'Check again',folder:'MV folder name',id:'Asset ID',expected:'Expected file',selected:'Use file',state:'Status',preview:'Preview',cuts:'Cuts',section:'Section / Description',time:'Time (seconds)',mode:'Mode',move:'Move matched media',moveHelp:'Originals are deleted only after the saved copies are verified.',help:'How to use',instructions:'Place mv-video-plan.json in the project folder. Media in subfolders is included. Duplicate names show relative paths. The root file is selected first, otherwise the first relative path in sorted order. You may continue with ready cuts while others are missing. Upload the entire resulting MV folder to My Drive / LTX25_Colab. To resume, open the original parent project folder again.',close:'Close',choose:'Select a file',unknown:'Original filename unknown',matched:'Matched',missing:'Missing',prepared:'Ready',idle:'Open your project folder.',unsupported:'Open this app in desktop Chrome or Edge.',working:'Verifying / moving: ',done:'Prepared. Upload this folder: ',retained:'Originals retained (destination verified): ',stored:'Already placed',empty:'mv-video-plan.json was not found.',busy:'Processing. Keep this page open.'}
+};
+Object.assign(words.ja, {
+  guide:'利用ガイド・ダウンロード',
+  main:'本編', inserts:'カットイン', startFrame:'開始画像', endFrame:'終了画像',
+  referenceAudio:'共通音源', silent:'音源なし', seconds:'秒', other:'未使用の素材',
+  prompt:'動画プロンプト', play:'試聴', sceneReady:'準備済み', emptyImage:'画像未指定'
+});
+Object.assign(words.en, {
+  guide:'User guide & downloads',
+  main:'Main sequence', inserts:'Cut-ins', startFrame:'Starting image', endFrame:'Ending image',
+  referenceAudio:'Shared audio', silent:'No audio', seconds:'s', other:'Unused assets',
+  prompt:'Video prompt', play:'Listen', sceneReady:'Ready', emptyImage:'No image selected'
+});
+let lang='ja',root=null,plan=null,files=new Map(),matched=new Map(),stored=new Map(),busy=false,url=null;
+let byName = new Map();
+const t=k=>words[lang][k];
+const status=s=>$('status').textContent=s;
+const sourceFor=id=>files.get(matched.get(id)) || stored.get(id);
+let assetsById=new Map();
+function element(tag, className='', value=''){
+  const node=document.createElement(tag);
+  node.className=className;
+  node.textContent=value;
+  return node;
+}
+function lock(on){
+  busy=on;
+  for(const id of ['open','refresh','folder','move','language']) {
+    $(id).disabled=on || (!plan && !['open','language'].includes(id));
+  }
+  $('open').disabled=on || !pickerReady || !window.showDirectoryPicker;
+  $('storyboard').querySelectorAll('select').forEach(select=>select.disabled=on);
+  $('storyboard').querySelectorAll('button[data-asset]').forEach(button=>{
+    button.disabled=on || !sourceFor(button.dataset.asset);
+  });
+}
+
+// Read only the frames near the viewport. Discard old URLs on scroll, remap or reopen.
+const thumbState=new Map();
+function clearThumb(image){
+  const state=thumbState.get(image);
+  if(state?.url) URL.revokeObjectURL(state.url);
+  thumbState.delete(image);
+  image.removeAttribute('src');
+  image.hidden=true;
+}
+async function loadThumb(image){
+  const handle=sourceFor(image.dataset.asset);
+  if(handle && thumbState.get(image)?.handle===handle) return;
+  clearThumb(image);
+  if(!handle)return;
+  const state={handle};
+  thumbState.set(image,state);
+  try{
+    const file=await handle.getFile();
+    if(thumbState.get(image)!==state)return;
+    state.url=URL.createObjectURL(file);
+    image.src=state.url;
+    image.hidden=false;
+  }catch{if(thumbState.get(image)===state)clearThumb(image);}
+}
+const observer=new IntersectionObserver(entries=>{
+  for(const entry of entries){
+    const image=entry.target.querySelector('img');
+    if(entry.isIntersecting && image.isConnected) void loadThumb(image);
+    else clearThumb(image);
+  }
+},{rootMargin:'180px'});
+
+function assetControl(asset,role){
+  const box=element('div','asset');
+  box.dataset.assetId=asset.id;
+  const button=element('button',asset.kind==='image'?'thumbnail':'listen');
+  button.type='button';
+  button.dataset.asset=asset.id;
+  button.onclick=()=>preview(asset);
+  button.setAttribute('aria-label',t('preview')+' · '+role+' · '+asset.id);
+  if(asset.kind==='image'){
+    const image=element('img');
+    image.alt='';
+    image.hidden=true;
+    image.dataset.asset=asset.id;
+    image.onerror=()=>{image.hidden=true;};
+    button.append(element('span','thumb-caption',t('preview')),image);
+    observer.observe(button);
+  }else button.textContent=t('play');
+  const body=element('div','asset-fields');
+  const title=element('div','asset-title');
+  title.append(element('strong','',role),element('small','asset-state'));
+  const expected=element('small','muted',asset.id+' · '+(asset.filename||t('unknown')));
+  const select=element('select');
+  select.setAttribute('aria-label',asset.id);
+  select.add(new Option(stored.has(asset.id)?t('stored')+' · '+stored.get(asset.id).name:t('choose'),''));
+  for(const [name,paths] of byName){
+    if(!accepts(asset.kind,name)) continue;
+    for(const path of paths){
+      const label=paths.length===1?name:(path.includes('/')?path:'./'+name);
+      select.add(new Option(label,path));
+    }
+  }
+  select.onchange=()=>{
+    if(select.value) matched.set(asset.id,select.value);
+    else matched.delete(asset.id);
+    syncSelections();
+  };
+  body.append(title,expected,select);
+  box.append(button,body);
+  return box;
+}
+
+function scene(cut){
+  const card=element('article','scene');
+  card.dataset.cut=cut.id;
+  const head=element('div','scene-head');
+  const info=element('div');
+  info.append(element('div','scene-meta',[cut.id,cut.section,cut.mode.toUpperCase()].filter(Boolean).join('  ·  ')),
+              element('h3','',cut.label));
+  const timing=cut.kind==='main'?cut.start+'–'+cut.end+' '+t('seconds')+' · '+cut.seconds+' '+t('seconds'):cut.seconds+' '+t('seconds');
+  const side=element('div','scene-side');
+  side.append(element('span','',timing),element('span','scene-state'));
+  head.append(info,side);
+  const frames=element('div','frames');
+  frames.append(assetControl(assetsById.get(cut.start_image),t('startFrame')));
+  if(cut.end_image) frames.append(assetControl(assetsById.get(cut.end_image),t('endFrame')));
+  const footer=element('div','scene-foot');
+  if(cut.audio_mode==='file'){
+    const audio=element('a','audio-ref');
+    audio.href='#shared-audio';
+    footer.append(audio);
+  }else footer.append(element('span','muted',t('silent')));
+  const prompt=element('details','scene-prompt');
+  prompt.append(element('summary','',t('prompt')),element('p','',cut.prompt));
+  footer.append(prompt);
+  card.append(head,frames,footer);
+  return card;
+}
+function syncSelections(){
+  const available=new Set([...stored.keys(),...matched.keys()]);
+  const board=$('storyboard');
+  for(const box of board.querySelectorAll('.asset')){
+    const id=box.dataset.assetId;
+    box.querySelector('select').value=matched.get(id)||'';
+    const state=box.querySelector('.asset-state');
+    state.classList.toggle('missing',!available.has(id));
+    state.textContent=t(matched.has(id)?'matched':stored.has(id)?'stored':'missing');
+    const image=box.querySelector('img');
+    if(image)box.querySelector('.thumb-caption').textContent=t(available.has(id)?'preview':'emptyImage');
+    if(image && thumbState.has(image))void loadThumb(image);
+    else if(image){observer.unobserve(image.parentElement);observer.observe(image.parentElement);}
+  }
+  const audio=assetsById.get(plan.audio_id);
+  const cards=new Map([...board.querySelectorAll('.scene')].map(card=>[card.dataset.cut,card]));
+  for(const cut of plan.cuts){
+    const card=cards.get(cut.id);
+    const ok=ready(plan,cut,available);
+    const state=card.querySelector('.scene-state');
+    state.classList.toggle('missing',!ok);
+    state.textContent=t(ok?'sceneReady':'missing');
+    const link=card.querySelector('.audio-ref');
+    if(link) {
+      const name=sourceFor(audio.id)?.name || audio.filename || audio.id;
+      link.textContent=t('referenceAudio')+' · '+name+(available.has(audio.id)?'':' · '+t('missing'));
+      link.classList.toggle('missing',!available.has(audio.id));
+    }
+  }
+  lock(busy);
+}
+function render(){
+  document.documentElement.lang=lang;
+  document.querySelectorAll('[data-t]').forEach(e=>e.textContent=t(e.dataset.t));
+  const guide=document.querySelector('a[data-t="guide"]');
+  if(guide) guide.href=lang==='en'?'manual.html#en':'manual.html';
+  observer.disconnect();
+  for(const image of thumbState.keys()) clearThumb(image);
+  const board=$('storyboard');
+  board.replaceChildren();
+  if(!plan)return;
+  assetsById=new Map(plan.assets.map(asset=>[asset.id,asset]));
+  const used=new Set();
+  if(plan.cuts.some(cut=>cut.audio_mode==='file')){
+    used.add(plan.audio_id);
+    const audio=assetControl(assetsById.get(plan.audio_id),t('referenceAudio'));
+    audio.id='shared-audio';
+    board.append(audio);
+  }
+  for(const [kind,label] of [['main','main'],['cutin','inserts']]){
+    const cuts=plan.cuts.filter(cut=>cut.kind===kind);
+    if(!cuts.length) continue;
+    const group=element('section','sequence');
+    group.append(element('h2','',t(label)+' · '+cuts.length));
+    for(const cut of cuts){
+      used.add(cut.start_image);used.add(cut.end_image);
+      group.append(scene(cut));
+    }
+    board.append(group);
+  }
+  const unused=plan.assets.filter(asset=>!used.has(asset.id));
+  if(unused.length){
+    const extra=element('details','unused');
+    extra.append(element('summary','',t('other')+' · '+unused.length));
+    for(const asset of unused)extra.append(assetControl(asset,asset.id));
+    board.append(extra);
+  }
+  syncSelections();
+}
+async function preview(asset){
+  try{
+    if(url)URL.revokeObjectURL(url);
+    url=URL.createObjectURL(await sourceFor(asset.id).getFile());
+    const media=element(asset.kind==='image'?'img':'audio');
+    media.src=url;
+    if(asset.kind==='image')media.alt=asset.id;
+    else media.controls=true;
+    $('media').replaceChildren(media);$('preview').showModal();
+  }catch(error){status(error.message);}
+}
+$('close').onclick=()=>$('preview').close();$('preview').onclose=()=>{if(url)URL.revokeObjectURL(url);url=null;$('media').replaceChildren();};
+async function check(reset=false){
+ const h=await optional(root,'mv-video-plan.json');if(!h)throw new Error(t('empty'));
+ plan=validate(await readJSON(h));
+ if(reset||!$('folder').value)$('folder').value=await initialFolder(root,plan);
+ stored.clear();const old=await loadExisting(root,$('folder').value,plan);
+ const found=await scan(root,plan,$('folder').value);
+ files=found.files; matched=found.matched; byName=found.byName;
+ if(old?.p)for(const a of old.p.assets){const current=plan.assets.find(x=>x.id===a.id);if(!current||!reusable(current,a))continue;const [sub,name]=a.path.split('/'),d=await optional(old.dir,sub,'directory'),f=d&&await optional(d,name);if(f&&(await f.getFile()).size===a.bytes)stored.set(a.id,f);}
+ for(const a of plan.assets) {
+   const placed=old?.p?.assets.find(x=>x.id===a.id);
+   const unfinished=old?.j?.entries?.find(e=>!e.deleted && files.has(e.source) &&
+     (stored.has(a.id) ? e.path===placed.path : e.assetIds?.includes(a.id)));
+   if(unfinished) matched.set(a.id,unfinished.source);
+   else if(stored.has(a.id)) matched.delete(a.id);
+ }
+ $('location').textContent=root.name+' / mv-video-plan.json';render();status(plan.title);
+}
+async function run(fn){if(busy)return;lock(true);try{await fn();}catch(e){if(e.name!=='AbortError')status(e.message);}finally{lock(false);}}
+$('open').onclick=()=>run(async()=>{
+  root=await recentFolder.pick();
+  plan=null;$('folder').value='';$('location').textContent='';render();
+  await check(true);
+  await recentFolder.remember(root);
+});
+$('refresh').onclick=()=>run(()=>check());
+$('folder').onchange=()=>run(()=>check());
+$('move').onclick=()=>run(async()=>{
+ const result=await navigator.locks.request('mv-clip-prep:'+plan.project_id,{ifAvailable:true},async lock=>{if(!lock)throw new Error(t('busy'));return organize(root,plan,$('folder').value,matched,name=>status(t('working')+name));});
+ const destination=root.name+'/'+$('folder').value;await check();status(t('done')+destination+(result.retained.length?'\n'+t('retained')+result.retained.join(', '):''));
+});
+$('language').onchange=()=>{lang=$('language').value;render();if(!plan)status(t('idle'));};
+window.addEventListener('beforeunload',e=>{if(busy){e.preventDefault();e.returnValue='';}});
+render();status(t('idle'));if(!window.showDirectoryPicker){$('open').disabled=true;status(t('unsupported'));}
+recentFolder.ready.then(()=>{pickerReady=true;lock(busy);});

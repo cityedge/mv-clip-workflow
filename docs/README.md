@@ -1,0 +1,60 @@
+# MV Clip Workflow v0.2.0
+
+## 日本語
+
+ZIPを展開したら、PC版ChromeまたはEdgeで [素材整理アプリ](index.html) を開きます。初めての方は [利用ガイド・ダウンロード](manual.html) から始めてください。企画・画像生成プラグインと、モデル準備用CPU／クリップ生成用GPUの両ノートブックを同梱しています。
+
+音源と歌詞を用意し、Sunoの同期歌詞があれば [Suno SRT Downloader](https://github.com/cityedge/suno_srt_downloader) でSRTの下書きを取得します。歌詞からタイミングを付ける場合や下書きを直す場合は、[SRT Tap Timer](https://cityedge.github.io/srt-tap-timer/) で音源に合わせて記録し、SRTを保存します。初回のモデル準備は同梱の `01_Prepare_Models_CPU.ipynb` の①〜④で行い、Driveへの保存確定を待ちます。
+
+1. 更新版のplan-colab-mvスキルで、`mv-production-plan.md` と `mv-video-plan.json` を作ります。既存企画はその内容からJSONを追加できます。
+2. JSONを親プロジェクトフォルダー直下に置きます。画像・音源は直下またはサブフォルダーに置けます。編集開始前に行ってください。
+3. `index.html` をPC版ChromeまたはEdgeで開きます。インストール・サーバー起動・Google認証は不要です。
+4. 親プロジェクトフォルダーを開き、本編とカットインのコンテで素材を確認します。各カットに開始画像、FLF2Vには終了画像も並びます。ファイル名が一致すれば自動で対応し、別名の画像はその場で選択・プレビューできます。複数カットで同じ素材IDを使う場合、選択は連動します。共通音源はコンテ上部で選択・試聴できます。次回のフォルダー選択は、同じブラウザーで前回開いたプロジェクトフォルダーから始まります。
+5. MVフォルダー名と各カットの準備状況を確認して「確認した素材を移動」を押します。コピーした内容を1MiBずつ照合し、project.jsonを書いた後で元ファイルを削除します。不足素材は未配置として残り、揃ったカットから生成できます。
+6. 作成されたMVフォルダー**全体**を、Driveの `マイドライブ/LTX25_Colab/` にアップロードします。同名作品を重複アップロードしないよう、Drive側の配置を確認してください。
+7. `02_Generate_Clips_GPU.ipynb` をColabで開き、CPU側と同じDriveに接続します。①でGPU環境を起動し、②で生成フォームを開きます。
+8. フォーム上部の「一覧を更新」→作品→カット→「このカットを適用」→同じ行の右端の「MVクリップを生成」。受付・生成・保存の状態をボタンに表示します。下段の「動画を生成」は同じ入力で通常のoutputへ素材・設定・ZIPも保存します。生成後は「次の未生成カット」で進めます。生成は自動開始しません。
+
+素材を追加したら親フォルダーへ置き、同じMVフォルダー名で整理を再実行します。移動記録から再開し、無関係な同名ファイルは上書きしません。別作品の同名フォルダーがある場合は名前を変更してください。
+手動で対応を選んだあと「再確認」を押すと、まだ移動していない対応は完全一致に戻ります。
+モデル用models・通常生成用outputというMVフォルダー名は使用できません。
+新規フォルダー名では、作品名のピリオドと空白をアンダースコアにまとめます。同じ作品を旧版の初期名で整理済みの場合はその場所から再開します。同名候補は相対パスで表示します。直下を優先し、直下にない場合は相対パス順の先頭を選択します。選択したファイルだけを移動します。整理済みの作品フォルダーは検索から除きます。
+
+```
+親プロジェクト/
+  mv-production-plan.md
+  mv-video-plan.json
+  作品名/                  ← このフォルダー全体をアップロード
+    project.json
+    move-journal.json
+    audio/
+    images/
+    renders/C001_T01_曲名_000_000-012_000.mp4   ← Colabで生成後
+    progress/                  ← Colabの進捗・下書き
+```
+
+カット切替・手動入力への切替時にプロンプト等の変更をDriveの下書きへ保存します。ページを閉じるだけでは未保存の編集が失われます。上段はMP4をテイク番号付きで保存します。下段は実際のSeedを含むsettings.jsonを通常の出力フォルダーへ保存します。
+未生成一覧は、同じ企画の保存成功記録を基準にします。実行中にランタイムが切れたカットは成功扱いにしません。
+音源あり本編は従来の自動命名を初期値にし、実際の開始・終了時刻をファイル名に残します。配置自由のカットインはKI01等の名前とし、本編の0秒へ誤配置される時刻名を付けません。
+保存失敗時は既存の再保存ボタンを使い、生成し直さないでください。進捗ファイルだけの失敗にも対応します。
+
+全手動モード（I2V/FLF2V/LF2V/T2V、音源有無、長尺、復号方法、アップロード、プレビュー、取得、再保存、エンジン再起動、終了）を既存フォームから継承します。「手動入力に切り替え」で通常のoutputへ保存します。
+作品・カットの切替ではモデルをアンロードしません。全画像の一括サムネイル化、音源全体のRAM読込、生成エンジンの二重起動はありません。JSONは最大2MiB、素材・カットは各1000件まで。素材選択後の前処理と生成は通常版のままです。**12秒超の生成前に行う既存のエンジン再起動ルールは維持**しています。
+
+MDを機械解析しません。企画JSONの契約はスキル内のvideo-plan.md / video-plan.schema.jsonにあります。画像・音源の読める内容かどうかはColabの既存前処理でも検査されます。ローカル整理では存在・サイズ・コピー内容を検証します。
+
+## English
+
+Open [MV Clip Prep](index.html) in desktop Chrome or Edge. The [English user guide](manual.html#en) covers timing lyrics with Suno SRT Downloader or SRT Tap Timer, planning shots, preparing images and models, generating MP4 takes and handing them to MV Clip Studio Web. Both notebooks and the planning plugin are included.
+
+The storyboard lists the main sequence in time order, followed by cut-ins. Select and preview each starting image within its cut. FLF2V cuts also show an ending image. Cuts that reuse an asset ID share its selection. When choosing a project folder again in the same browser, the picker starts in the last opened project folder. Choose the shared soundtrack once at the top and use each cut’s status to see which cuts are ready.
+
+New folder names replace periods and whitespace with underscores. Previously organized projects can resume in their original folders. Media matching includes subfolders and skips prepared MV folders. Duplicates show relative paths. The root file wins by default, followed by the first relative path in sorted order.
+
+Create the Markdown production plan and mv-video-plan.json with the updated planner. Place the JSON in your project folder and media in that folder or its subfolders before editing starts. Open index.html in desktop Chrome or Edge, select that folder, resolve any missing names and move matched media. No server, Python, Node or Google authentication is needed.
+
+Upload the entire resulting MV folder to My Drive/LTX25_Colab. Open the MV GPU notebook, initialize as usual, refresh the project list, select a ready cut, apply it and press Generate MV clip. The upper button shows status and saves only an MP4 directly in renders. The lower Generate video button always saves the full package under output. Run the included 01_Prepare_Models_CPU.ipynb to prepare models before opening 02_Generate_Clips_GPU.ipynb. Missing cuts stay disabled; retrying a generation creates another take. Save failures use the existing retry-save action.
+
+The app verifies copies in bounded 1MiB chunks before deleting originals. Interrupted moves can resume. Unrelated files are never overwritten. Draft prompt/seed/time edits save when switching cuts or returning to manual mode; closing the page does not save current edits. Original plans remain unchanged; ordinary output packages include actual settings and seeds.
+
+All existing manual controls remain available. Navigation adds only small JSON and form state; it does not preload media, create another engine or unload models. The existing pre-generation restart policy for clips over 12 seconds remains unchanged. Local verification cannot establish real Colab GPU/RAM performance; validate a short project on Colab before a full production run.

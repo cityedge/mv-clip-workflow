@@ -1,0 +1,4 @@
+interface:
+  display_name: "Colab MVコンテプランナー"
+  short_description: "チャット画像生成とColab向けに、MVのコンテとプロンプトを一括作成"
+  default_prompt: "$plan-colab-mv を使って、セクション付き歌詞とSRTからColab用のMV制作指示書を作ってください。"

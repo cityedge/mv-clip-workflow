@@ -1,0 +1,84 @@
+  // Injected inside the existing form closure: one form and one engine, no media preload.
+  let mvContext = null, mvCuts = [], mvRequest = false;
+  Object.assign(text.ja,{mvHeading:'MV企画から設定',mvHelp:'作品フォルダーをマイドライブ / LTX25_Colab に置き、「一覧を更新」を押してください。カットを適用し、「MVクリップを生成」を押すと renders にMP4を保存します。',mvProject:'作品',mvRefresh:'一覧を更新',mvCut:'カット（準備状況）',mvApply:'このカットを適用',mvNext:'次の未生成カット',mvManual:'手動入力に切り替え',mvSelected:'適用中：',mvManualNow:'手動入力：通常の output フォルダーへ保存します。',mvReady:'準備済み',mvMissing:'素材不足',mvDone:'生成済み',mvNoNext:'未生成で準備済みのカットはありません。',mvChoose:'作品とカットを選択してください。'});
+  Object.assign(text.en,{mvHeading:'Settings from an MV plan',mvHelp:'Upload your MV folder to My Drive / LTX25_Colab, then refresh the list. Apply a cut and press Generate MV clip to save an MP4 in renders.',mvProject:'Project',mvRefresh:'Refresh list',mvCut:'Cut (readiness)',mvApply:'Apply this cut',mvNext:'Next ungenerated cut',mvManual:'Switch to manual',mvSelected:'Applied: ',mvManualNow:'Manual input: saves to the usual output folder.',mvReady:'Ready',mvMissing:'Missing media',mvDone:'Generated',mvNoNext:'No ready, ungenerated cuts remain.',mvChoose:'Select a project and cut.'});
+  const mt=k=>text[language][k];
+  Object.assign(text.ja,{mvGenerate:'MVクリップを生成',mvRetry:'Drive保存を再試行'});
+  Object.assign(text.en,{mvGenerate:'Generate MV clip',mvRetry:'Retry Drive save'});
+  const mvPhases = {
+    sending:['受付中','Starting'], preparing:['準備中','Preparing'], restarting:['準備中','Preparing'],
+    generating:['生成中','Generating'], saving:['保存中','Saving'], complete:['保存済み','Saved'],
+    localError:['エラー','Error'], error:['エラー','Error'], cancelled:['中止','Cancelled'], save_failed:['保存失敗','Save failed']
+  };
+  let mvPhase='', mvDetail='';
+  function mvSetNotice(phase,detail=''){
+    mvPhase=phase; mvDetail=detail;
+    const suffix=mvPhases[phase]?.[language==='ja'?0:1];
+    $('mvGenerate').textContent=mt('mvGenerate')+(suffix?' · '+suffix:'');
+    $('mvGenerate').title=detail;
+  }
+  function mvProgress(state){
+    if(mvContext && state.mv_cut_id===mvContext.cut_id && mvPhase!=='localError'){
+      mvSetNotice(state.phase,state.error||'');
+    } else if(!state.mv_cut_id && !['error','localError'].includes(mvPhase)) mvSetNotice('');
+  }
+  function mvRender(){
+    mvSetNotice(mvPhase,mvDetail);
+    const selected=$('mvCut').value;$('mvCut').replaceChildren(new Option('—',''));
+    for(const c of mvCuts){const label=`${c.id} · ${c.section} · ${c.seconds}s · ${c.mode.toUpperCase()} · ${mt(!c.ready?'mvMissing':c.completed?'mvDone':'mvReady')}`;const o=new Option(label,c.id);o.disabled=!c.ready;$('mvCut').add(o);}
+    if(mvCuts.some(c=>c.id===selected))$('mvCut').value=selected;
+    $('mvCurrent').textContent=mvContext?mt('mvSelected')+mvContext.folder+' / '+mvContext.cut_id:mt('mvManualNow');
+  }
+  async function mvDraft(){if(mvContext)await call('mv_draft',values());}
+  async function mvList(){
+    const folder=$('mvProject').value;
+    mvCuts=folder?(await call('mv_cuts',{folder})).cuts:[];
+    mvRender();
+  }
+  async function mvRun(fn){
+    if(mvRequest||busy||requesting||uploading||downloading||finished)return;
+    mvRequest=true;requesting=true;disable(false);$('mvMessage').textContent='';
+    try{await fn();}catch(e){$('mvMessage').textContent=e.message;}
+    finally{mvRequest=false;requesting=false;disable(false);}
+  }
+  async function mvApply(cutId){
+    const folder=$('mvProject').value;if(!folder||!cutId)throw new Error(mt('mvChoose'));
+    await mvDraft();
+    const v=await call('mv_scene',{folder,cut_id:cutId});
+    // Fetch/validate before changing any current input. Never apply fields piecemeal over RPC.
+    invalidateAudio();invalidatePreview();
+    mode=v.mode;audioMode=v.audio_mode;
+    for(const e of root.querySelectorAll('[name="ltx25-mode"]'))e.checked=e.value===mode;
+    for(const e of root.querySelectorAll('[name="ltx25-audio-mode"]'))e.checked=e.value===audioMode;
+    for(const key of ['image','audio','start','end','seconds','shape','fit','seed','title'])$(key).value=v[key];
+    $('endImage').value=v.end_image;
+    for(const [key,id]of [['long_mode','longMode'],['auto_name','autoName'],['tiled','tiled'],['guide_memory','guideMemory']])if(key in v)$(id).checked=v[key];
+    mvContext=v.mv_context;mvSetNotice('');renderMode();$('prompt').value=v.prompt;prompts[promptKey]=v.prompt;
+    $('mvCut').value=cutId;mvRender();renderRange();
+    // Only the selected images get thumbnails. No all-scene image/audio/video loading.
+    for(const k of ['image','endImage']){clearThumbnail(k);if($(k).value)inspectImage(k);}
+    if(audioMode==='file')await inspectAudio();
+    const c=mvCuts.find(c=>c.id===cutId);$('mvMessage').textContent=c?.last_output||'';
+  }
+  $('mvRefresh').onclick=()=>mvRun(async()=>{
+    await mvDraft();const current=$('mvProject').value,projects=await call('mv_projects');
+    $('mvProject').replaceChildren(new Option('—',''));
+    for(const p of projects){const o=new Option(p.title+(p.error?' · '+p.error:''),p.folder);o.disabled=!!p.error;$('mvProject').add(o);}
+    if(projects.some(p=>p.folder===current&&!p.error))$('mvProject').value=current;
+    await mvList();
+  });
+  $('mvProject').onchange=()=>mvRun(async()=>{await mvDraft();await mvList();});
+  $('mvApply').onclick=()=>mvRun(()=>mvApply($('mvCut').value));
+  $('mvNext').onclick=()=>mvRun(async()=>{
+    await mvList();const i=mvCuts.findIndex(c=>c.id===mvContext?.cut_id);
+    const ordered=[...mvCuts.slice(i+1),...mvCuts.slice(0,i+1)],c=ordered.find(c=>c.ready&&!c.completed);
+    if(c)await mvApply(c.id);else $('mvMessage').textContent=mt('mvNoNext');
+  });
+  $('mvGenerate').onclick = () => {
+    if (!mvContext) return;
+    mvSetNotice('sending');
+    void start('mv_generate');
+  };
+  $('mvManual').onclick=()=>mvRun(async()=>{await mvDraft();mvContext=null;mvSetNotice('');mvRender();});
+  $('language').addEventListener('change',mvRender);
+  mvRender();

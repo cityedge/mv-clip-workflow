@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MV Clip Workflow · 利用ガイド / User guide</title>
+<style>
+:root{color-scheme:dark;font:16px/1.75 system-ui,"Yu Gothic",sans-serif;background:#101722;color:#e9f1f5}
+*{box-sizing:border-box}body{max-width:840px;margin:auto;padding:24px clamp(16px,4vw,40px) 64px}
+header,nav{display:flex;gap:10px 18px;flex-wrap:wrap;align-items:center}header{justify-content:space-between;border-bottom:1px solid #304050;padding-bottom:12px}
+a{color:#8be1cf;text-underline-offset:3px}h1,h2{line-height:1.35}h1{margin:32px 0 8px}h2{margin:32px 0 8px;font-size:21px}p,li{margin:.45em 0}ul,ol{padding-left:1.5em}
+nav a{background:#192634;border:1px solid #405362;padding:5px 12px;border-radius:6px}code{overflow-wrap:anywhere;color:#f6d7a4;font-size:.91em}section{scroll-margin-top:12px}details{margin:10px 0}summary{cursor:pointer}
+</style></head><body>
+<header><a href="index.html">← MV Clip Prep</a><span><a href="#ja" lang="ja">日本語</a> · <a href="#en" lang="en">English</a></span></header>
+<main>
+<article id="ja" lang="ja">
+<h1>はじめてのMVクリップ制作</h1>
+<p>用意するものは曲のフル音源と歌詞です。歌詞のタイミングを決め、カットごとの画像を用意したら、Colabで編集用MP4を生成します。モデル準備もこのパッケージで完結します。</p>
+<nav aria-label="配布ファイル"><a download href="cityedge-mv-clip-workflow.zip">企画・画像生成プラグイン</a><a download href="01_Prepare_Models_CPU.ipynb">① モデル準備用 CPU</a><a download href="02_Generate_Clips_GPU.ipynb">② クリップ生成用 GPU</a></nav>
+<h2>1. 歌詞に時刻を付ける</h2>
+<p>企画に使うのは、セクション付き歌詞、歌詞の開始・終了時刻を記録したSRT、音源全体の正確な長さです。歌詞に <code>[Verse]</code>、<code>[Chorus]</code>、<code>[Instrumental]</code> などを残します。最後の字幕から曲末までの余韻も映像に含めるため、曲尺は音源で確認します。</p>
+<ul><li><strong>Sunoの同期歌詞がある場合</strong>は曲ページで字幕の下書きを取得します。<a href="https://github.com/cityedge/suno_srt_downloader">Suno SRT Downloaderの導入と使い方</a></li>
+<li><strong>音源と歌詞だけの場合</strong>はSRT Tap Timerで音源を開き、歌詞行を取り込みます。再生しながら歌い出しと歌い終わりを記録し、SRTを保存します。下書きがあれば読み込んで修正できます。特に間奏前の最後の発声と、歌が戻る位置を聴き直してください。<a href="https://cityedge.github.io/srt-tap-timer/">SRT Tap Timerを開く</a></li></ul>
+<h2>2. コンテと画像を作る</h2>
+<p>上のプラグインZIPを、カスタムプラグインを取り込めるチャット環境に追加します。Codexのプロジェクトスキルとして使う場合は、ZIP内の <code>skills/</code> にある2つのスキルフォルダーをプロジェクトの <code>.agents/skills/</code> に置きます。</p>
+<ol><li>歌詞・SRT・曲尺を渡し、「この曲のColab用MVコンテを作って」と依頼します。参照画像があればここで添付します。最初の相談で本編の基準尺を10秒（標準）、8秒、6秒から選びます。</li>
+<li>コンテを確認すると、演出・プロンプトを読む <code>mv-production-plan.md</code> と、検査済みの <code>mv-video-plan.json</code> を受け取れます。</li>
+<li>画像生成対応の環境では、制作指示書と参照画像を渡し「不足する参照を整えて、全カットの画像を作って」と依頼します。画像生成チャットに自分で貼る場合は、指示書の添付順に参照画像と日本語プロンプトを送ります。参照がなければ正面のバストアップから始めます。各カットの開始画像と、FLF2Vの終了画像を実際の形式で保存します。</li></ol>
+<h2>3. 初回だけ、Driveにモデルを準備する</h2>
+<p>Google Driveに約60 GB、CPUランタイムの一時ディスクに約22 GBの空きを用意します。モデルは初回に配布元から取得します。Colabの「ファイル → ノートブックを開く → アップロード」で <code>01_Prepare_Models_CPU.ipynb</code> を開き、CPUで実行します。</p>
+<ol><li>①でDrive接続を許可し、②のリンクからHugging Faceにログインしてモデルの利用条件を確認・承諾します。</li><li>③でブラウザー認証を承認し、5つのモデルを取得します。途中まで取得済みなら、同じDriveを使って再開できます。手動で取得する場合のリンクと配置先もノートブックにあります。</li><li>④の確認と保存確定が完了したらCPUランタイムを終了します。次回からは同じDriveの <code>LTX25_Colab/models/</code> を再利用できます。</li></ol>
+<h2>4. 素材をまとめ、作品フォルダーをアップロードする</h2>
+<p>編集に使う親フォルダーの直下に <code>mv-video-plan.json</code> を置き、音源と画像もそこへ入れます。画像は <code>still/</code> などのサブフォルダーにあっても構いません。</p>
+<ol><li>PC版ChromeまたはEdgeで<a href="index.html">MV Clip Prep</a>を開き、「プロジェクトフォルダーを開く」で親フォルダーを選びます。ファイルを移動できるよう、ブラウザーのアクセス確認を許可します。</li><li>共通音源と各カットの開始・終了画像を確認します。同名の候補が複数ある場合は直下が初期選択です。必要に応じて相対パスとプレビューで選び直します。</li><li>「確認した素材を移動」を押します。アプリはコピーを照合してから元ファイルを削除し、作品名のサブフォルダーに <code>project.json</code>、<code>images/</code>、<code>audio/</code> を用意します。</li><li>Driveのウェブ画面で <code>マイドライブ/LTX25_Colab/</code> を開き、この<strong>作品名のフォルダー全体</strong>をドロップします。<code>models/</code> と作品フォルダーが並び、<code>LTX25_Colab/作品名/project.json</code> が見えれば配置完了です。</li></ol>
+<h2>5. 1カット生成し、必要なら別テイクを作る</h2>
+<ol><li>同じGoogleアカウントで <code>02_Generate_Clips_GPU.ipynb</code> をColabにアップロードします。A100またはL4のハイメモリを使い、①で環境を起動、②でフォームを開きます。</li><li>「一覧を更新」→ 作品と準備済みカットを選択 →「このカットを適用」。フォームに画像・英語プロンプト・音源区間が入ります。フル音源はDriveのパスから使えます。</li><li>上段の<strong>「MVクリップを生成」</strong>を押します。同じ位置で進捗を確認でき、完成すると <code>作品名/renders/</code> 直下にMP4が1本できます。</li><li>別テイクが欲しいときはプロンプト欄を編集し、カットを再適用せず上段のボタンをもう一度押します。テイク番号が付くので見比べられます。「次の未生成カット」で続けてください。</li></ol>
+<p>下段の「動画を生成」は手動生成用です。設定・素材・ZIPも <code>LTX25_Colab/output/</code> に保存します。12秒を超える場合は長尺モード（最大30秒）を使い、生成前のエンジン再起動が入る場合があります。</p>
+<h2>6. 採用したクリップを編集へ渡す</h2>
+<p>Driveへの保存完了を確認し、「Drive保存を確定して終了」してからランタイムを切断します。<code>renders/</code> から採用テイクをPCへ取得します。別製品のMV Clip Studio Webで、同じプロジェクトのフル音源に時刻付き本編を配置し、短いカットインを任意の場所へ挿入します。</p>
+<h2>途中で困ったら</h2>
+<details><summary>作品やカットが一覧に出てこない</summary><p>アップロードの完了と <code>作品名/project.json</code> の階層を確認してから一覧を更新します。「素材不足」のカットはローカルの親フォルダーに素材を追加し、同じ作品名で整理し直して、Drive側の同じ作品へ反映します。</p></details>
+<details><summary>GPU側でモデルが見つからない</summary><p>CPUとGPUで同じDrive・同じ保存先を選んでいるか確認します。CPU①で再接続し、ファイルサイズ確認と④を実行します。不足分はCPU③か手動ダウンロードで用意します。</p></details>
+<details><summary>生成は終わったが保存に失敗した</summary><p>ランタイムを維持したままフォームの再保存を使います。保存先は上段なら作品の <code>renders/</code>、下段なら共通の <code>output/</code> です。</p></details>
+</article>
+<article id="en" lang="en">
+<h1>From a song to your first MV clip</h1>
+<p>Start with a full audio track and lyrics. Time the vocals, plan shots and make their images, prepare the models once, then render individual MP4s in Colab.</p>
+<nav aria-label="Downloads"><a download href="cityedge-mv-clip-workflow.zip">Planning &amp; image plugin</a><a download href="01_Prepare_Models_CPU.ipynb">① Prepare models · CPU</a><a download href="02_Generate_Clips_GPU.ipynb">② Generate clips · GPU</a></nav>
+<h2>1. Time the lyrics</h2>
+<p>Keep a copy of the lyrics with section labels such as [Verse], [Chorus] and [Instrumental]. For a Suno song with aligned lyrics, obtain a draft subtitle file with <a href="https://github.com/cityedge/suno_srt_downloader">Suno SRT Downloader</a>. To start from plain lyrics, open the audio and lyrics in <a href="https://cityedge.github.io/srt-tap-timer/">SRT Tap Timer</a>, mark vocal starts and ends while listening, and save the SRT. You can also refine an existing SRT there. Check the transition into and out of instrumental passages. Get the full duration from the audio, including the outro.</p>
+<h2>2. Plan shots and generate images</h2>
+<p>Import the plugin ZIP into a compatible chat environment, or copy both directories under its <code>skills/</code> into a Codex project's <code>.agents/skills/</code>. Ask the planner for a Colab MV storyboard with the sectioned lyrics, SRT, duration and any character references. Choose a target of 10, 8 or 6 seconds per main shot. After approval you receive <code>mv-production-plan.md</code> and a validated <code>mv-video-plan.json</code>.</p>
+<p>In an image-enabled chat, give the image skill the plan and your references and ask it to create missing reference views and shot images. Alternatively, attach the references in order and paste each Japanese image prompt into your image service. Start with a front portrait if creating a character from scratch. Save a starting frame for each shot and an ending frame for FLF2V shots.</p>
+<h2>3. Prepare the models once</h2>
+<p>Allow about 60 GB on Drive and 22 GB of temporary Colab disk. In Colab choose File → Open notebook → Upload and open the included CPU notebook on a CPU runtime. Run ① to connect Drive. In ② review and accept the model terms on Hugging Face. In ③ approve browser sign-in and wait for the five downloads. Manual download instructions are also in the notebook. Run ④ and wait for confirmation that Drive has finished saving before disconnecting. Future sessions can reuse <code>My Drive/LTX25_Colab/models/</code>.</p>
+<h2>4. Prepare and upload your project</h2>
+<p>Place the plan JSON directly inside your local project folder. Audio and images may also be in subfolders. In desktop Chrome or Edge, open <a href="index.html">MV Clip Prep</a>, choose the project folder, allow access and review the shared track and per-shot thumbnails. For duplicate names the root file is preferred; use the relative path to choose another. Move matched media. The app verifies the copies before deleting the originals.</p>
+<p>Drop the newly created <strong>entire MV folder</strong> into <code>My Drive/LTX25_Colab/</code> using the Drive website. Look for <code>LTX25_Colab/your-MV/project.json</code>, alongside the project's images and audio.</p>
+<h2>5. Generate a clip</h2>
+<p>Open the included GPU notebook with the same Drive account and destination. Use an A100 or L4 high-RAM runtime. Run ①, then ②. At the top of the form refresh the list, select a project and ready cut, apply the cut and press <strong>Generate MV clip</strong>. This uses the audio interval from Drive. The finished MP4 appears directly under <code>your-MV/renders/</code>.</p>
+<p>For another take, edit the prompt and press the upper button again without reapplying the cut. Keep your preferred take, then choose the next ungenerated cut. The lower Generate video button saves a full manual run including inputs and settings under <code>LTX25_Colab/output/</code>. Clips over 12 seconds use long-clip mode (up to 30 seconds) and may restart the engine before generating.</p>
+<h2>6. Hand off to your editor</h2>
+<p>Finish saving to Drive before disconnecting. Download the selected MP4s from <code>renders/</code>. Open the full song and clips in the separate MV Clip Studio Web editor. Place the timed main shots along the song and insert cut-ins where desired.</p>
+<h2>Troubleshooting</h2>
+<p>If a project is missing, check the uploaded folder level and refresh the list. For missing assets, reopen the original local project, complete the cut and update the same Drive folder. If models are missing, check the account and Drive path, then use the CPU notebook's verification and download steps. If a render finished but saving failed, keep the session connected and retry saving.</p>
+</article></main>
+<script>
+function language(){const en=location.hash==='#en';document.documentElement.lang=en?'en':'ja';document.getElementById('ja').hidden=en;document.getElementById('en').hidden=!en;}
+language();window.addEventListener('hashchange',language);
+</script></body></html>

@@ -1,0 +1,20 @@
+{
+  "format": "mv-video-plan/1",
+  "project_id": "mv-example-001",
+  "title": "雨の街",
+  "shape": "landscape",
+  "song_duration": 24,
+  "audio_id": "SONG",
+  "assets": [
+    {"id": "SONG", "kind": "audio", "filename": "song.wav"},
+    {"id": "C001_START", "kind": "image", "filename": "C001_start.png"},
+    {"id": "C002_START", "kind": "image", "filename": "C002_start.png"},
+    {"id": "C002_END", "kind": "image", "filename": "C002_end.png"},
+    {"id": "KI01_START", "kind": "image", "filename": "KI01_start.png"}
+  ],
+  "cuts": [
+    {"id": "C001", "kind": "main", "section": "Intro", "label": "雨の街角", "mode": "i2v", "start_image": "C001_START", "end_image": null, "audio_mode": "file", "start": 0, "end": 12, "seconds": 12, "prompt": "A slow tracking shot along the rain-covered street. Reflections shimmer gently in puddles. No singing or mouth movements. One continuous shot."},
+    {"id": "C002", "kind": "main", "section": "Verse", "label": "傘を閉じる", "mode": "flf2v", "start_image": "C002_START", "end_image": "C002_END", "audio_mode": "file", "start": 12, "end": 24, "seconds": 12, "prompt": "The woman in the starting image slowly closes her umbrella and reaches the pose in the ending image. She softly lip-syncs to the supplied vocals. The camera gently moves closer. Preserve her appearance and clothing. One continuous shot."},
+    {"id": "KI01", "kind": "cutin", "section": "", "label": "傘の雨粒", "mode": "i2v", "start_image": "KI01_START", "end_image": null, "audio_mode": "none", "start": null, "end": null, "seconds": 3, "prompt": "A close-up of raindrops sliding down the umbrella fabric. Gentle natural movement with a steady camera. No singing. One continuous shot."}
+  ]
+}

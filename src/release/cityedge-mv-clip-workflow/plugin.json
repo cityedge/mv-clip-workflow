@@ -1,0 +1,27 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "cityedge-mv-clip-workflow",
+  "version": "0.4.0",
+  "description": "MVのコンテとColab用プロンプトを作り、不足する参照画像の準備からカット画像の連続生成まで進める2つのスキル。",
+  "author": { "name": "cityedge" },
+  "license": "MIT",
+  "keywords": ["music-video", "storyboard", "image-generation", "colab", "ltx"],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "MV Clip Workflow",
+        "shortDescription": "MVのコンテ制作から参照・カット画像生成まで",
+        "longDescription": "ColabのLTX 2.5とMV Clip Studio Webを使うMV制作向けのスキル集です。コンテプランナーはセクション付き歌詞・SRT・曲尺から、日本語の画像プロンプトと英語の動画プロンプトを含む制作指示書を作ります。画像ジェネレーターは指示書と手持ち画像を受け取り、不足する参照画像を先に整え、開始・終了・カットイン画像を順次生成します。企画だけ、参照準備だけ、指定カットだけ、途中再開にも対応。企画の依頼だけでは画像生成を開始しません。画像生成には実行環境の内蔵画像生成機能が必要です。Colabでの動画生成と編集は利用者が行います。",
+        "developerName": "cityedge",
+        "category": "Creativity",
+        "capabilities": [],
+        "defaultPrompt": [
+          "セクション付き歌詞とSRTから、Colab向けのMVコンテと制作指示書を作ってください。",
+          "このMV制作指示書と手持ち画像から、不足する参照画像を準備して、全カットの画像を生成してください。"
+        ],
+        "logo": "./assets/icon.svg",
+        "composerIcon": "./assets/icon.svg"
+      }
+    }
+  }
+}
