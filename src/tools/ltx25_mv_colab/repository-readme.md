@@ -4,7 +4,9 @@
 
 ## 使い始める
 
-GitHub Pagesを公開した場合は、そのトップページで素材整理アプリが開きます。ローカルではリポジトリのZIPを展開し、PC版ChromeまたはEdgeで `docs/index.html` を開いてください。アプリ右上の「利用ガイド・ダウンロード」から初回手順、企画プラグイン、CPU・GPUノートブックに進めます。[利用ガイドのファイル](docs/manual.html)
+PC版ChromeまたはEdgeで素材整理アプリを開いてください。右上の「利用ガイド・ダウンロード」から初回手順、企画プラグイン、CPU・GPUノートブックに進めます。<a href="https://cityedge.github.io/mv-clip-workflow/" target="_blank" rel="noopener noreferrer">MV Clip Prep を開く / Open app</a> · <a href="https://cityedge.github.io/mv-clip-workflow/manual.html" target="_blank" rel="noopener noreferrer">利用ガイド / User guide</a>
+
+ローカルで使う場合は、リポジトリのZIPを展開し、`docs/index.html` を開いてください。
 
 For offline use, extract the repository and open `docs/index.html` in desktop Chrome or Edge. On the hosted site, open **User guide & downloads** for the English guide, planning plugin and both notebooks. The CPU notebook prepares models in Drive. The GPU notebook creates MP4 clips for your editor.
 
