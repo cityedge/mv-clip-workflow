@@ -1,10 +1,10 @@
-# MV Clip Workflow v0.2.0
+# MV Clip Workflow v0.2.1
 
 ## 日本語
 
 ZIPを展開したら、PC版ChromeまたはEdgeで [素材整理アプリ](index.html) を開きます。初めての方は [利用ガイド・ダウンロード](manual.html) から始めてください。企画・画像生成プラグインと、モデル準備用CPU／クリップ生成用GPUの両ノートブックを同梱しています。
 
-音源と歌詞を用意し、Sunoの同期歌詞があれば [Suno SRT Downloader](https://github.com/cityedge/suno_srt_downloader) でSRTの下書きを取得します。歌詞からタイミングを付ける場合や下書きを直す場合は、[SRT Tap Timer](https://cityedge.github.io/srt-tap-timer/) で音源に合わせて記録し、SRTを保存します。初回のモデル準備は同梱の `01_Prepare_Models_CPU.ipynb` の①〜④で行い、Driveへの保存確定を待ちます。
+音源と歌詞を用意し、Sunoの同期歌詞があれば <a href="https://cityedge.github.io/suno_srt_downloader/" target="_blank" rel="noopener noreferrer">Suno SRT Downloader</a> でSRTの下書きを取得します。歌詞からタイミングを付ける場合や下書きを直す場合は、<a href="https://cityedge.github.io/srt-tap-timer/" target="_blank" rel="noopener noreferrer">SRT Tap Timer</a> で音源に合わせて記録し、SRTを保存します。初回のモデル準備は同梱の `01_Prepare_Models_CPU.ipynb` の①〜④で行い、Driveへの保存確定を待ちます。
 
 1. 更新版のplan-colab-mvスキルで、`mv-production-plan.md` と `mv-video-plan.json` を作ります。既存企画はその内容からJSONを追加できます。
 2. JSONを親プロジェクトフォルダー直下に置きます。画像・音源は直下またはサブフォルダーに置けます。編集開始前に行ってください。

@@ -11,7 +11,7 @@ import yaml
 
 
 ROOT = Path(__file__).resolve().parents[1]
-PLUGIN = 'cityedge-mv-clip-workflow'
+PLUGIN = 'mv-clip-workflow'
 RELEASE = ROOT / 'release' / PLUGIN
 SKILLS = {
     'plan-colab-mv': [

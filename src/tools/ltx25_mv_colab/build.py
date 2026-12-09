@@ -11,11 +11,11 @@ import zipfile
 HERE=Path(__file__).resolve().parent
 NEXT=HERE.parents[1]
 WORKSPACE=NEXT.parent
-VERSION='0.2.0'
+VERSION='0.2.1'
 OUTPUT=WORKSPACE/'output'/'mv-clip-workflow'/('v'+VERSION)
 CPU_NAME='01_Prepare_Models_CPU.ipynb'
 GPU_NAME='02_Generate_Clips_GPU.ipynb'
-PLUGIN_ZIP='cityedge-mv-clip-workflow.zip'
+PLUGIN_ZIP='mv-clip-workflow.zip'
 
 
 def replace_once(text, old, new):

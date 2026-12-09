@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
-  "name": "cityedge-mv-clip-workflow",
-  "version": "0.4.0",
+  "name": "mv-clip-workflow",
+  "version": "0.4.1",
   "description": "MVのコンテとColab用プロンプトを作り、不足する参照画像の準備からカット画像の連続生成まで進める2つのスキル。",
   "author": { "name": "cityedge" },
   "license": "MIT",
