@@ -11,7 +11,7 @@ import zipfile
 HERE=Path(__file__).resolve().parent
 NEXT=HERE.parents[1]
 WORKSPACE=NEXT.parent
-VERSION='0.2.2'
+VERSION='0.2.3'
 OUTPUT=WORKSPACE/'output'/'mv-clip-workflow'/('v'+VERSION)
 CPU_NAME='01_Prepare_Models_CPU.ipynb'
 GPU_NAME='02_Generate_Clips_GPU.ipynb'
@@ -33,6 +33,28 @@ def load_builder(name, path):
 
 base=load_builder('ltx_base_builder',HERE.parent/'ltx25_colab'/'build.py')
 plugin=load_builder('mv_plugin_builder',HERE.parent/'package_mv_clip_workflow.py')
+
+
+def fold_manual_input_guide(nb):
+    cells = nb['cells']
+    index = next(i for i, cell in enumerate(cells) if cell['cell_type'] == 'markdown'
+                 and ''.join(cell['source']).startswith('## ② '))
+    guide = cells[index]
+    intro, marker, rest = ''.join(guide['source']).partition('1. **I2V')
+    if not marker:
+        raise ValueError('Cannot locate the manual input instructions in GPU step ②')
+    guide['source'] = (intro.rstrip() + '\n\nフォーム上部で作品とカットを選んで適用し、'
+                       '「MVクリップを生成」を押します。\n\nRun the form cell below, apply a project cut '
+                       'in the upper panel, then press Generate MV clip.\n').splitlines(keepends=True)
+    # Colab uses metadata.id for saved section state. The sibling heading keeps
+    # the form's executable cell outside the collapsed section.
+    sections = [('mv-manual-guide', '### 手動入力の説明 / Manual input guide\n'),
+                ('mv-manual-text', marker + rest),
+                ('mv-open-form', '### 生成フォームを開く / Open the form\n')]
+    cells[index + 1:index + 1] = [
+        {'cell_type': 'markdown', 'id': key, 'metadata': {'id': key},
+         'source': text.splitlines(keepends=True)} for key, text in sections]
+    nb['metadata']['colab'].setdefault('collapsed_sections', []).append('mv-manual-guide')
 
 
 def build_notebook():
@@ -70,12 +92,11 @@ def build_notebook():
         if guide['cell_type']!='markdown':
             continue
         body=''.join(guide['source'])
-        if body.startswith('## ② '):
-            body=body.replace('1. **I2V', 'MV企画を使う場合はフォーム上部で作品とカットを選んで適用し、上段の「MVクリップを生成」を押します。以下は手動入力の説明です。\n\nFor planned shots, apply a cut in the upper MV panel and press Generate MV clip. The following instructions cover manual input.\n\n1. **I2V',1)
         if body.startswith('## 保存・終了'):
             body=body.replace('生成に成功すると、','上段の「MVクリップを生成」は作品フォルダーの renders/ にテイク番号付きMP4を保存します。下段の「動画を生成」で成功すると、',1)
             body=body.replace('Successful generations automatically','The upper Generate MV clip button saves a numbered MP4 to the project’s renders/ folder. Successful runs with the lower Generate video button automatically',1)
         guide['source']=body.splitlines(keepends=True)
+    fold_manual_input_guide(nb)
     intro=f'''# MV Clip Workflow — LTX 2.5 / v{VERSION}
 
 初回は同梱の `{CPU_NAME}` でモデルの保存を完了してから、このGPUノートブックを開きます。
