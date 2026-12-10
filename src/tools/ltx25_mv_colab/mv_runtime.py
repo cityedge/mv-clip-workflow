@@ -79,7 +79,7 @@ class MVColabApp(ColabApp):
                          'status':record.get('status','pending')})
         return root,p,available,cuts
 
-    def scene(self, folder, cut_id):
+    def scene(self, folder, cut_id, *, reset_draft=False):
         root,p,available,cuts=self.listing(folder)
         c=next((x for x in cuts if x['id']==cut_id),None)
         if c is None or not c['ready']:
@@ -94,7 +94,12 @@ class MVColabApp(ColabApp):
         draft=root/'progress'/(cut_id+'.draft.json')
         if c['mode'] == 'flf2v':
             v['guide_memory'] = True
-        if draft.is_file():
+        if reset_draft:
+            # A normal fresh cut inherits the form's tile setting. A reset must
+            # restore the initial unchecked value, including on later visits.
+            v['tiled'] = False
+            atomic_json(draft, {'fingerprint':context['fingerprint'], 'values':{'tiled':False}})
+        elif draft.is_file():
             saved=load_json(draft)
             if saved.get('fingerprint')==context['fingerprint']:
                 # Restore edits except machine-local/Drive paths. Planned paths are resolved afresh.
@@ -141,6 +146,8 @@ class MVColabApp(ColabApp):
                     _,p,_,cuts=self.listing(values['folder'])
                     return {'title':p['title'],'cuts':cuts}
                 if action=='mv_scene': return self.scene(values['folder'],values['cut_id'])
+                if action=='mv_reset_scene':
+                    return self.scene(values['folder'],values['cut_id'],reset_draft=True)
                 if action=='mv_draft':
                     ctx=values['mv_context'];root,p=self.project(ctx['folder'])
                     if ctx.get('project_id')!=p['project_id'] or not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_-]{0,79}',ctx.get('cut_id','')) or not re.fullmatch(r'[a-f0-9]{64}',ctx.get('fingerprint','')):

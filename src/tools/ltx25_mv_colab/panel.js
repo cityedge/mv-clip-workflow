@@ -2,6 +2,8 @@
   let mvContext = null, mvCuts = [], mvRequest = false;
   Object.assign(text.ja,{mvHeading:'MVクリップ生成フォーム',mvHelp:'作品フォルダーをマイドライブ / LTX25_Colab に置き、「一覧を更新」を押してください。カットを適用し、「MVクリップを生成」を押すと renders にMP4を保存します。',mvProject:'作品',mvRefresh:'一覧を更新',mvCut:'カット（準備状況）',mvApply:'このカットを適用',mvNext:'次の未生成カット',mvManual:'カットの適用を解除',mvFinishNote:'作業終了時は「Drive保存を確定して終了」の完了を待ち、Colabの「ランタイム → ランタイムを接続解除して削除」を実行してください。',mvSelected:'適用中：',mvManualNow:'手動入力：通常の output フォルダーへ保存します。',mvReady:'準備済み',mvMissing:'素材不足',mvDone:'生成済み',mvNoNext:'未生成で準備済みのカットはありません。',mvChoose:'作品とカットを選択してください。'});
   Object.assign(text.en,{mvHeading:'MV Clip Generation Form',mvHelp:'Upload your MV folder to My Drive / LTX25_Colab, then refresh the list. Apply a cut and press Generate MV clip to save an MP4 in renders.',mvProject:'Project',mvRefresh:'Refresh list',mvCut:'Cut (readiness)',mvApply:'Apply this cut',mvNext:'Next ungenerated cut',mvManual:'Unapply cut',mvFinishNote:'When finished, wait for “Finish and save to Drive” to complete, then choose Runtime → Disconnect and delete runtime in Colab.',mvSelected:'Applied: ',mvManualNow:'Manual input: saves to the usual output folder.',mvReady:'Ready',mvMissing:'Missing media',mvDone:'Generated',mvNoNext:'No ready, ungenerated cuts remain.',mvChoose:'Select a project and cut.'});
+  Object.assign(text.ja,{mvReset:'元の設定をロード',mvRestored:'元の企画設定を読み込みました。'});
+  Object.assign(text.en,{mvReset:'Load original settings',mvRestored:'Original cut settings loaded.'});
   const mt=k=>text[language][k];
   Object.assign(text.ja,{mvGenerate:'MVクリップを生成',mvRetry:'Drive保存を再試行'});
   Object.assign(text.en,{mvGenerate:'Generate MV clip',mvRetry:'Retry Drive save'});
@@ -41,10 +43,10 @@
     try{await fn();}catch(e){$('mvMessage').textContent=e.message;}
     finally{mvRequest=false;requesting=false;disable(false);}
   }
-  async function mvApply(cutId){
+  async function mvApply(cutId,reset=false){
     const folder=$('mvProject').value;if(!folder||!cutId)throw new Error(mt('mvChoose'));
-    await mvDraft();
-    const v=await call('mv_scene',{folder,cut_id:cutId});
+    if (!reset || mvContext?.folder !== folder || mvContext.cut_id !== cutId) await mvDraft();
+    const v=await call(reset?'mv_reset_scene':'mv_scene',{folder,cut_id:cutId});
     // Fetch/validate before changing any current input. Never apply fields piecemeal over RPC.
     invalidateAudio();invalidatePreview();
     mode=v.mode;audioMode=v.audio_mode;
@@ -58,7 +60,8 @@
     // Only the selected images get thumbnails. No all-scene image/audio/video loading.
     for(const k of ['image','endImage']){clearThumbnail(k);if($(k).value)inspectImage(k);}
     if(audioMode==='file')await inspectAudio();
-    const c=mvCuts.find(c=>c.id===cutId);$('mvMessage').textContent=c?.last_output||'';
+    const c=mvCuts.find(c=>c.id===cutId);
+    $('mvMessage').textContent=[reset?mt('mvRestored'):'',c?.last_output].filter(Boolean).join('\n');
   }
   $('mvRefresh').onclick=()=>mvRun(async()=>{
     await mvDraft();const current=$('mvProject').value,projects=await call('mv_projects');
@@ -69,6 +72,8 @@
   });
   $('mvProject').onchange=()=>mvRun(async()=>{await mvDraft();await mvList();});
   $('mvApply').onclick=()=>mvRun(()=>mvApply($('mvCut').value));
+  $('mvCut').addEventListener('change',()=>disable(busy));
+  $('mvReset').onclick=()=>mvRun(()=>mvApply($('mvCut').value,true));
   $('mvNext').onclick=()=>mvRun(async()=>{
     await mvList();const i=mvCuts.findIndex(c=>c.id===mvContext?.cut_id);
     const ordered=[...mvCuts.slice(i+1),...mvCuts.slice(0,i+1)],c=ordered.find(c=>c.ready&&!c.completed);

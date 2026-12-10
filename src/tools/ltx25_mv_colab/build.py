@@ -11,7 +11,7 @@ import zipfile
 HERE=Path(__file__).resolve().parent
 NEXT=HERE.parents[1]
 WORKSPACE=NEXT.parent
-VERSION='0.2.9'
+VERSION='0.2.10'
 OUTPUT=WORKSPACE/'output'/'mv-clip-workflow'/('v'+VERSION)
 CPU_NAME='01_Prepare_Models_CPU.ipynb'
 GPU_NAME='02_Generate_Clips_GPU.ipynb'
@@ -71,7 +71,9 @@ def build_notebook():
     form=replace_once(form,"v.tiled = $('tiled').checked; return v;","v.tiled = $('tiled').checked; if(mvContext) v.mv_context=mvContext; return v;")
     form=replace_once(form,'if (rangeRevision === rangeAtRequest) {','if (rangeRevision === rangeAtRequest && !mvContext) {')
     form=replace_once(form,"    $('cancel').disabled = !busy || blocked;",
-                      "    $('mvGenerate').disabled = busy || blocked || !mvContext;\n    $('cancel').disabled = !busy || blocked;")
+                      "    $('mvGenerate').disabled = busy || blocked || !mvContext;\n"
+                      "    $('mvReset').disabled = busy || blocked || !$('mvCut').value;\n"
+                      "    $('cancel').disabled = !busy || blocked;")
     form=replace_once(form,"lastState = state; disable(state.busy);",
                       "lastState = state; disable(state.busy); if (!requesting) mvProgress(state);")
     form=replace_once(form,"requesting = false; disable(false); fail(error); }\n  }\n  for (const kind",
