@@ -23,9 +23,13 @@
       "properties": {
         "id": {"$ref": "#/$defs/id"},
         "kind": {"enum": ["image", "audio"]},
-        "filename": {"type": ["string", "null"], "minLength": 1, "maxLength": 180, "pattern": "^[^<>:\"/\\\\|?*\\u0000-\\u001f]+$"}
-      }
+        "filename": {"$ref": "#/$defs/filename"},
+        "filename_hint": {"$ref": "#/$defs/filename"}
+      },
+      "if": {"required": ["filename_hint"], "properties": {"filename_hint": {"type": "string"}}},
+      "then": {"properties": {"filename": {"type": "null"}}}
     },
+    "filename": {"type": ["string", "null"], "minLength": 1, "maxLength": 180, "pattern": "^[^<>:\"/\\\\|?*\\u0000-\\u001f]+$"},
     "cut": {
       "type": "object",
       "additionalProperties": false,

@@ -52,11 +52,27 @@ export async function scan(root, plan, destination) {
   }
   await visit(root, '');
   for (const paths of byName.values()) paths.sort();
+  const suggestions = new Map();
   for (const asset of plan.assets) {
-    const paths = byName.get(asset.filename);
-    if (paths?.length) matched.set(asset.id, files.has(asset.filename) ? asset.filename : paths[0]);
+    const name = asset.filename ?? asset.filename_hint;
+    if (!name) continue;
+    // A legacy filename has no provenance. Keep both interpretations until local files resolve it.
+    const confirmed = asset.filename != null && Object.hasOwn(asset, 'filename_hint');
+    const base = confirmed ? name : name.replace(/ ?\([0-9]+\)(?=\.[^.]+$)/, '');
+    const exact = byName.get(name);
+    const alternate = base !== name && leaf(base) && byName.get(base);
+    if (exact && alternate) {
+      suggestions.set(asset.id, {state:'ambiguous', paths:[...exact, ...alternate]});
+      continue;
+    }
+    const paths = exact || alternate;
+    if (!paths) continue;
+    const preferred = exact ? name : base;
+    const selected = files.has(preferred) ? preferred : paths[0];
+    matched.set(asset.id, selected);
+    if (!exact) suggestions.set(asset.id, {state:'suffixMatch', paths});
   }
-  return {files, byName, matched};
+  return {files, byName, matched, suggestions};
 }
 function legacyFolderName(title) {
   let s = title.replace(/[<>:"/\\|?*\x00-\x1f]/g,'_').replace(/[. ]+$/,'').slice(0,100);
@@ -90,8 +106,14 @@ export async function initialFolder(root, plan) {
   return suggested;
 }
 export function reusable(asset, previous) {
-  return previous?.id === asset.id && previous.kind === asset.kind && previous.path &&
-    (previous.filename === asset.filename || previous.path.split('/').at(-1) === asset.filename);
+  if (previous?.id !== asset.id || previous.kind !== asset.kind || !previous.path) return false;
+  if (previous.path.split('/').at(-1) === asset.filename) return true;
+  if (Object.hasOwn(asset,'filename_hint') && asset.filename !== null) {
+    return asset.filename === previous.filename && Object.hasOwn(previous,'filename_hint');
+  }
+  // A legacy upload name may now be recorded as a hint for the same asset.
+  return (previous.filename ?? previous.filename_hint ?? null) ===
+         (asset.filename ?? asset.filename_hint ?? null);
 }
 export async function loadExisting(root, folder, plan) {
   const dir = await optional(root,folder,'directory');

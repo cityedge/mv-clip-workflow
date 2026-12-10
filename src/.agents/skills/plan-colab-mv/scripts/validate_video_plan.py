@@ -47,12 +47,14 @@ def consistency_errors(plan):
         if asset["id"] in assets:
             yield f"{field}.id: duplicate asset ID"
         assets[asset["id"]] = asset["kind"]
-        name = asset["filename"]
-        if name is not None:
+        for key in ("filename", "filename_hint"):
+            name = asset.get(key)
+            if name is None:
+                continue
             if RESERVED.match(name) or name.endswith((" ", ".")):
-                yield f"{field}.filename: reserved or invalid filename {name!r}"
+                yield f"{field}.{key}: reserved or invalid filename {name!r}"
             if not name.lower().endswith(EXTENSIONS[asset["kind"]]):
-                yield f"{field}.filename: expected a supported {asset['kind']} extension"
+                yield f"{field}.{key}: expected a supported {asset['kind']} extension"
 
     audio = plan["audio_id"]
     if audio is not None and assets.get(audio) != "audio":

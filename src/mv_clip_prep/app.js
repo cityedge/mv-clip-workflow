@@ -10,18 +10,23 @@ const words={
 };
 Object.assign(words.ja, {
   guide:'利用ガイド・ダウンロード',
+  cloudName:'添付時の表示名', ambiguous:'連番あり・なしの両方があります。使用するファイルを選んでください。',
+  suffixMatch:'添付時の連番を除いた候補（仮選択）', candidates:'ファイル名の候補',
   main:'本編', inserts:'カットイン', startFrame:'開始画像', endFrame:'終了画像',
   referenceAudio:'共通音源', silent:'音源なし', seconds:'秒', other:'未使用の素材',
   prompt:'動画プロンプト', play:'試聴', sceneReady:'準備済み', emptyImage:'画像未指定'
 });
 Object.assign(words.en, {
   guide:'User guide & downloads',
+  cloudName:'Upload name', ambiguous:'Both numbered and unnumbered names exist. Choose the file to use.',
+  suffixMatch:'Suggested match without the upload number', candidates:'Matching names',
   main:'Main sequence', inserts:'Cut-ins', startFrame:'Starting image', endFrame:'Ending image',
   referenceAudio:'Shared audio', silent:'No audio', seconds:'s', other:'Unused assets',
   prompt:'Video prompt', play:'Listen', sceneReady:'Ready', emptyImage:'No image selected'
 });
 let lang='ja',root=null,plan=null,files=new Map(),matched=new Map(),stored=new Map(),busy=false,url=null;
 let byName = new Map();
+let suggestions = new Map();
 const t=k=>words[lang][k];
 const status=s=>$('status').textContent=s;
 const sourceFor=id=>files.get(matched.get(id)) || stored.get(id);
@@ -96,13 +101,23 @@ function assetControl(asset,role){
   const body=element('div','asset-fields');
   const title=element('div','asset-title');
   title.append(element('strong','',role),element('small','asset-state'));
-  const expected=element('small','muted',asset.id+' · '+(asset.filename||t('unknown')));
+  const expected=element('small','muted',asset.id+' · '+(asset.filename||
+    (asset.filename_hint ? t('cloudName')+' · '+asset.filename_hint : t('unknown'))));
   const select=element('select');
   select.setAttribute('aria-label',asset.id);
   select.add(new Option(stored.has(asset.id)?t('stored')+' · '+stored.get(asset.id).name:t('choose'),''));
+  const suggestion=suggestions.get(asset.id);
+  const candidates=new Set(suggestion?.paths);
+  if(candidates.size){
+    const group=element('optgroup');
+    group.label=t('candidates');
+    for(const path of candidates) group.append(new Option(path.includes('/')?path:'./'+path,path));
+    select.append(group);
+  }
   for(const [name,paths] of byName){
     if(!accepts(asset.kind,name)) continue;
     for(const path of paths){
+      if(candidates.has(path)) continue;
       const label=paths.length===1?name:(path.includes('/')?path:'./'+name);
       select.add(new Option(label,path));
     }
@@ -151,7 +166,11 @@ function syncSelections(){
     box.querySelector('select').value=matched.get(id)||'';
     const state=box.querySelector('.asset-state');
     state.classList.toggle('missing',!available.has(id));
-    state.textContent=t(matched.has(id)?'matched':stored.has(id)?'stored':'missing');
+    const suggestion=suggestions.get(id);
+    let label=matched.has(id)?'matched':stored.has(id)?'stored':'missing';
+    if(label==='missing' && suggestion?.state==='ambiguous') label='ambiguous';
+    if(label==='matched' && suggestion?.state==='suffixMatch' && suggestion.paths.includes(matched.get(id))) label='suffixMatch';
+    state.textContent=t(label);
     const image=box.querySelector('img');
     if(image)box.querySelector('.thumb-caption').textContent=t(available.has(id)?'preview':'emptyImage');
     if(image && thumbState.has(image))void loadThumb(image);
@@ -230,12 +249,12 @@ async function check(reset=false){
  if(reset||!$('folder').value)$('folder').value=await initialFolder(root,plan);
  stored.clear();const old=await loadExisting(root,$('folder').value,plan);
  const found=await scan(root,plan,$('folder').value);
- files=found.files; matched=found.matched; byName=found.byName;
+ files=found.files; matched=found.matched; byName=found.byName; suggestions=found.suggestions;
  if(old?.p)for(const a of old.p.assets){const current=plan.assets.find(x=>x.id===a.id);if(!current||!reusable(current,a))continue;const [sub,name]=a.path.split('/'),d=await optional(old.dir,sub,'directory'),f=d&&await optional(d,name);if(f&&(await f.getFile()).size===a.bytes)stored.set(a.id,f);}
  for(const a of plan.assets) {
    const placed=old?.p?.assets.find(x=>x.id===a.id);
    const unfinished=old?.j?.entries?.find(e=>!e.deleted && files.has(e.source) &&
-     (stored.has(a.id) ? e.path===placed.path : e.assetIds?.includes(a.id)));
+     (placed?.path ? reusable(a,placed) && e.path===placed.path : e.assetIds?.includes(a.id)));
    if(unfinished) matched.set(a.id,unfinished.source);
    else if(stored.has(a.id)) matched.delete(a.id);
  }

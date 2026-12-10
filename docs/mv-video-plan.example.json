@@ -6,11 +6,11 @@
   "song_duration": 24,
   "audio_id": "SONG",
   "assets": [
-    {"id": "SONG", "kind": "audio", "filename": "song.wav"},
-    {"id": "C001_START", "kind": "image", "filename": "C001_start.png"},
-    {"id": "C002_START", "kind": "image", "filename": "C002_start.png"},
-    {"id": "C002_END", "kind": "image", "filename": "C002_end.png"},
-    {"id": "KI01_START", "kind": "image", "filename": "KI01_start.png"}
+    {"id": "SONG", "kind": "audio", "filename": "song.wav", "filename_hint": null},
+    {"id": "C001_START", "kind": "image", "filename": "C001_start.png", "filename_hint": null},
+    {"id": "C002_START", "kind": "image", "filename": "C002_start.png", "filename_hint": null},
+    {"id": "C002_END", "kind": "image", "filename": "C002_end.png", "filename_hint": null},
+    {"id": "KI01_START", "kind": "image", "filename": "KI01_start.png", "filename_hint": null}
   ],
   "cuts": [
     {"id": "C001", "kind": "main", "section": "Intro", "label": "雨の街角", "mode": "i2v", "start_image": "C001_START", "end_image": null, "audio_mode": "file", "start": 0, "end": 12, "seconds": 12, "prompt": "A slow tracking shot along the rain-covered street. Reflections shimmer gently in puddles. No singing or mouth movements. One continuous shot."},

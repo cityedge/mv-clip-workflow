@@ -19,6 +19,7 @@ export function validate(p, project = false) {
   for (const a of p.assets) {
     if (!a || !id(a.id) || assets.has(a.id) || !['image','audio'].includes(a.kind) || !(a.filename === null || leaf(a.filename))) fail('asset');
     if (a.filename && !accepts(a.kind, a.filename)) fail(a.id + ': extension');
+    if (a.filename_hint != null && (a.filename !== null || !leaf(a.filename_hint) || !accepts(a.kind, a.filename_hint))) fail(a.id + ': filename_hint');
     if (project && !(a.path === null && a.bytes === null)) {
       const parts = typeof a.path === 'string' ? a.path.split('/') : [];
       if (parts.length !== 2 || parts[0] !== (a.kind === 'audio' ? 'audio' : 'images') || !leaf(parts[1]) || !accepts(a.kind, parts[1]) || !Number.isSafeInteger(a.bytes) || a.bytes <= 0) fail(a.id + ': path / bytes');
