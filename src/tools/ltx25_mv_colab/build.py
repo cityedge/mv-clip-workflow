@@ -11,7 +11,7 @@ import zipfile
 HERE=Path(__file__).resolve().parent
 NEXT=HERE.parents[1]
 WORKSPACE=NEXT.parent
-VERSION='0.2.6'
+VERSION='0.2.7'
 OUTPUT=WORKSPACE/'output'/'mv-clip-workflow'/('v'+VERSION)
 CPU_NAME='01_Prepare_Models_CPU.ipynb'
 GPU_NAME='02_Generate_Clips_GPU.ipynb'

@@ -81,15 +81,18 @@ export function matchAssets({files, byName}, plan) {
     if (!name) continue;
     // A legacy filename has no provenance. Keep both interpretations until local files resolve it.
     const confirmed = asset.filename != null && Object.hasOwn(asset, 'filename_hint');
-    const base = confirmed ? name : name.replace(/ ?\([0-9]+\)(?=\.[^.]+$)/, '');
+    const base = name.replace(/ ?\([0-9]+\)(?=\.[^.]+$)/, '');
     const exact = byName.get(name);
-    const alternate = base !== name && leaf(base) && byName.get(base);
-    if (exact && alternate) {
-      suggestions.set(asset.id, {state:'ambiguous', paths:[...exact, ...alternate]});
+    const alternate = !confirmed && base !== name && leaf(base) && byName.get(base);
+    const paths = [...(exact || []), ...(alternate || [])];
+    if (!paths.length) continue;
+    if (base !== name && paths.length > 1) {
+      // Exact-name candidates come first when both spellings exist in the root.
+      const rootPath = paths.find(path => !path.includes('/'));
+      if (rootPath) matched.set(asset.id, rootPath);
+      suggestions.set(asset.id, {state:'multipleNumbered', paths, rootPath});
       continue;
     }
-    const paths = exact || alternate;
-    if (!paths) continue;
     const preferred = exact ? name : base;
     const selected = files.has(preferred) ? preferred : paths[0];
     matched.set(asset.id, selected);

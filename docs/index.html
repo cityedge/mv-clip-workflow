@@ -220,15 +220,18 @@ function matchAssets({files, byName}, plan) {
     if (!name) continue;
     // A legacy filename has no provenance. Keep both interpretations until local files resolve it.
     const confirmed = asset.filename != null && Object.hasOwn(asset, 'filename_hint');
-    const base = confirmed ? name : name.replace(/ ?\([0-9]+\)(?=\.[^.]+$)/, '');
+    const base = name.replace(/ ?\([0-9]+\)(?=\.[^.]+$)/, '');
     const exact = byName.get(name);
-    const alternate = base !== name && leaf(base) && byName.get(base);
-    if (exact && alternate) {
-      suggestions.set(asset.id, {state:'ambiguous', paths:[...exact, ...alternate]});
+    const alternate = !confirmed && base !== name && leaf(base) && byName.get(base);
+    const paths = [...(exact || []), ...(alternate || [])];
+    if (!paths.length) continue;
+    if (base !== name && paths.length > 1) {
+      // Exact-name candidates come first when both spellings exist in the root.
+      const rootPath = paths.find(path => !path.includes('/'));
+      if (rootPath) matched.set(asset.id, rootPath);
+      suggestions.set(asset.id, {state:'multipleNumbered', paths, rootPath});
       continue;
     }
-    const paths = exact || alternate;
-    if (!paths) continue;
     const preferred = exact ? name : base;
     const selected = files.has(preferred) ? preferred : paths[0];
     matched.set(asset.id, selected);
@@ -382,13 +385,13 @@ const $=id=>document.getElementById(id);
 const recentFolder=new globalThis.MVRecentFolder({databaseName:'mv-clip-prep-preferences',pickerId:'mv-clip-prep-project'});
 let pickerReady=false;
 const words={
- ja:{heading:'Colab用の素材を整理',intro:'企画JSONと素材を照合し、作品フォルダーへ移動します。',open:'プロジェクトフォルダーを開く',refresh:'再確認',folder:'MVフォルダー名',id:'素材ID',expected:'必要なファイル',selected:'使用するファイル',state:'状態',preview:'確認',cuts:'カット',section:'セクション / 内容',time:'時間（秒）',mode:'モード',move:'確認した素材を移動',moveHelp:'移動先への保存と照合後に、元のファイルを削除します。',help:'使い方',instructions:'プロジェクトの親フォルダーを開きます。展開したサブフォルダー内の mv-video-plan.json、画像、音源も検索します。企画JSONの内容が異なる場合は使用するパスを選びます。Drive用の作品フォルダーは開いたフォルダーの直下に作成します。同名候補は相対パスで選べます。初期選択は直下を優先し、直下にない場合は相対パス順です。準備できたカットだけでも進められます。作成されたMVフォルダー全体を、Driveのマイドライブ / LTX25_Colab へアップロードしてください。整理を再開するときも元のプロジェクトフォルダーを開きます。',close:'閉じる',choose:'選択してください',unknown:'元ファイル名未確認',matched:'対応済み',missing:'不足',prepared:'準備済み',idle:'プロジェクトフォルダーを開いてください。',unsupported:'このアプリはPC版ChromeまたはEdgeで開いてください。',working:'照合・移動中：',done:'整理しました。アップロードするフォルダー：',retained:'元ファイルが残っています（保存先は照合済み）：',stored:'配置済み',empty:'mv-video-plan.json が見つかりません。',busy:'処理中です。画面を閉じないでください。'},
- en:{heading:'Prepare media for Colab',intro:'Match your plan to local media, then move it into an MV folder.',open:'Open project folder',refresh:'Check again',folder:'MV folder name',id:'Asset ID',expected:'Expected file',selected:'Use file',state:'Status',preview:'Preview',cuts:'Cuts',section:'Section / Description',time:'Time (seconds)',mode:'Mode',move:'Move matched media',moveHelp:'Originals are deleted only after the saved copies are verified.',help:'How to use',instructions:'Open the project root. Plans and media in extracted subfolders are included. Choose a plan if the files differ. The Drive folder is created directly inside the selected project root. Duplicate names show relative paths. The root file is selected first, otherwise the first relative path in sorted order. You may continue with ready cuts while others are missing. Upload the entire resulting MV folder to My Drive / LTX25_Colab. To resume, open the original parent project folder again.',close:'Close',choose:'Select a file',unknown:'Original filename unknown',matched:'Matched',missing:'Missing',prepared:'Ready',idle:'Open your project folder.',unsupported:'Open this app in desktop Chrome or Edge.',working:'Verifying / moving: ',done:'Prepared. Upload this folder: ',retained:'Originals retained (destination verified): ',stored:'Already placed',empty:'mv-video-plan.json was not found.',busy:'Processing. Keep this page open.'}
+ ja:{heading:'Colab用の素材を整理',intro:'企画JSONと素材を照合し、作品フォルダーへ移動します。',open:'プロジェクトフォルダーを開く',refresh:'再確認',folder:'MVフォルダー名',id:'素材ID',expected:'必要なファイル',selected:'使用するファイル',state:'状態',preview:'確認',cuts:'カット',section:'セクション / 内容',time:'時間（秒）',mode:'モード',move:'確認した素材を移動',moveHelp:'移動先への保存と照合後に、元のファイルを削除します。',help:'使い方',instructions:'プロジェクトの親フォルダーを開きます。展開したサブフォルダー内の mv-video-plan.json、画像、音源も検索します。企画JSONの内容が異なる場合は使用するパスを選びます。Drive用の作品フォルダーは開いたフォルダーの直下に作成します。同名候補は相対パスで選べます。初期選択は直下を優先し、直下にない場合は相対パス順です。ただし、連番付きの名前で複数候補がすべてサブフォルダー内にある場合は手動で選びます。準備できたカットだけでも進められます。作成されたMVフォルダー全体を、Driveのマイドライブ / LTX25_Colab へアップロードしてください。整理を再開するときも元のプロジェクトフォルダーを開きます。',close:'閉じる',choose:'選択してください',unknown:'元ファイル名未確認',matched:'対応済み',missing:'不足',prepared:'準備済み',idle:'プロジェクトフォルダーを開いてください。',unsupported:'このアプリはPC版ChromeまたはEdgeで開いてください。',working:'照合・移動中：',done:'整理しました。アップロードするフォルダー：',retained:'元ファイルが残っています（保存先は照合済み）：',stored:'配置済み',empty:'mv-video-plan.json が見つかりません。',busy:'処理中です。画面を閉じないでください。'},
+ en:{heading:'Prepare media for Colab',intro:'Match your plan to local media, then move it into an MV folder.',open:'Open project folder',refresh:'Check again',folder:'MV folder name',id:'Asset ID',expected:'Expected file',selected:'Use file',state:'Status',preview:'Preview',cuts:'Cuts',section:'Section / Description',time:'Time (seconds)',mode:'Mode',move:'Move matched media',moveHelp:'Originals are deleted only after the saved copies are verified.',help:'How to use',instructions:'Open the project root. Plans and media in extracted subfolders are included. Choose a plan if the files differ. The Drive folder is created directly inside the selected project root. Duplicate names show relative paths. The root file is selected first, otherwise the first relative path in sorted order. For numbered filenames with multiple candidates only in subfolders, choose a file manually. You may continue with ready cuts while others are missing. Upload the entire resulting MV folder to My Drive / LTX25_Colab. To resume, open the original parent project folder again.',close:'Close',choose:'Select a file',unknown:'Original filename unknown',matched:'Matched',missing:'Missing',prepared:'Ready',idle:'Open your project folder.',unsupported:'Open this app in desktop Chrome or Edge.',working:'Verifying / moving: ',done:'Prepared. Upload this folder: ',retained:'Originals retained (destination verified): ',stored:'Already placed',empty:'mv-video-plan.json was not found.',busy:'Processing. Keep this page open.'}
 };
 Object.assign(words.ja, {
   guide:'利用ガイド・ダウンロード',
   planFile:'使用する企画JSON', selectPlan:'内容の異なる企画JSONがあります。使用するファイルを選んでください。',
-  cloudName:'添付時の表示名', ambiguous:'連番あり・なしの両方があります。使用するファイルを選んでください。',
+  cloudName:'添付時の表示名', multipleNumbered:'複数の候補があります。使用するファイルを選んでください。', rootCandidate:'プロジェクト直下の候補',
   suffixMatch:'添付時の連番を除いた候補（仮選択）', candidates:'ファイル名の候補',
   main:'本編', inserts:'カットイン', startFrame:'開始画像', endFrame:'終了画像',
   referenceAudio:'共通音源', silent:'音源なし', seconds:'秒', other:'未使用の素材',
@@ -397,7 +400,7 @@ Object.assign(words.ja, {
 Object.assign(words.en, {
   guide:'User guide & downloads',
   planFile:'Plan JSON to use', selectPlan:'Different plan files were found. Choose the plan to use.',
-  cloudName:'Upload name', ambiguous:'Both numbered and unnumbered names exist. Choose the file to use.',
+  cloudName:'Upload name', multipleNumbered:'Multiple candidates found. Choose the file to use.', rootCandidate:'Project root candidate',
   suffixMatch:'Suggested match without the upload number', candidates:'Matching names',
   main:'Main sequence', inserts:'Cut-ins', startFrame:'Starting image', endFrame:'Ending image',
   referenceAudio:'Shared audio', silent:'No audio', seconds:'s', other:'Unused assets',
@@ -550,7 +553,10 @@ function syncSelections(){
     state.classList.toggle('missing',!available.has(id));
     const suggestion=suggestions.get(id);
     let label=matched.has(id)?'matched':stored.has(id)?'stored':'missing';
-    if(label==='missing' && suggestion?.state==='ambiguous') label='ambiguous';
+    if(suggestion?.state==='multipleNumbered'){
+      if(label==='missing') label='multipleNumbered';
+      if(label==='matched' && matched.get(id)===suggestion.rootPath) label='rootCandidate';
+    }
     if(label==='matched' && suggestion?.state==='suffixMatch' && suggestion.paths.includes(matched.get(id))) label='suffixMatch';
     state.textContent=t(label);
     const image=box.querySelector('img');

@@ -1,4 +1,4 @@
-# MV Clip Workflow v0.2.6
+# MV Clip Workflow v0.2.7
 
 ## 日本語
 
@@ -18,7 +18,7 @@ ZIPを展開したら、PC版ChromeまたはEdgeで [素材整理アプリ](inde
 素材を追加したら親フォルダーへ置き、同じMVフォルダー名で整理を再実行します。移動記録から再開し、無関係な同名ファイルは上書きしません。別作品の同名フォルダーがある場合は名前を変更してください。
 手動で対応を選んだあと「再確認」を押すと、まだ移動していない対応は完全一致に戻ります。
 モデル用models・通常生成用outputというMVフォルダー名は使用できません。
-新規フォルダー名では、作品名のピリオドと空白をアンダースコアにまとめます。同じ作品を旧版の初期名で整理済みの場合はその場所から再開します。同名候補は相対パスで表示します。直下を優先し、直下にない場合は相対パス順の先頭を選択します。選択したファイルだけを移動します。整理済みの作品フォルダーは検索から除きます。
+新規フォルダー名では、作品名のピリオドと空白をアンダースコアにまとめます。同じ作品を旧版の初期名で整理済みの場合はその場所から再開します。同名候補は相対パスで表示します。直下を優先し、直下にない場合は相対パス順の先頭を選択します。ただし連番付きの名前に複数の候補があり、すべてサブフォルダー内にある場合は手動で選びます。選択したファイルだけを移動します。整理済みの作品フォルダーは検索から除きます。
 
 ```
 親プロジェクト/
@@ -49,7 +49,7 @@ Open [MV Clip Prep](index.html) in desktop Chrome or Edge. The [English user gui
 
 The storyboard lists the main sequence in time order, followed by cut-ins. Select and preview each starting image within its cut. FLF2V cuts also show an ending image. Cuts that reuse an asset ID share its selection. When choosing a project folder again in the same browser, the picker starts in the last opened project folder. Choose the shared soundtrack once at the top and use each cut’s status to see which cuts are ready.
 
-New folder names replace periods and whitespace with underscores. Previously organized projects can resume in their original folders. Media matching includes subfolders and skips prepared MV folders. Duplicates show relative paths. The root file wins by default, followed by the first relative path in sorted order.
+New folder names replace periods and whitespace with underscores. Previously organized projects can resume in their original folders. Media matching includes subfolders and skips prepared MV folders. Duplicates show relative paths. The root file wins by default, followed by the first relative path in sorted order. For numbered filenames with multiple candidates only in subfolders, select a file manually.
 
 Create the Markdown production plan and mv-video-plan.json with the updated planner. Place the extracted image folder inside your project. The app finds the plan JSON and media in subfolders. If plans differ, select one by its relative path. The Drive folder is created directly inside the project root. Open index.html in desktop Chrome or Edge, select that folder, resolve any missing names and move matched media. No server, Python, Node or Google authentication is needed.
 
