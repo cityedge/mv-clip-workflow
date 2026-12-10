@@ -1,15 +1,16 @@
 import '../browser_editor/recent-folder.js';
 import {validate,accepts,ready} from './contract.js';
-import {readJSON,scan,organize,initialFolder,loadExisting,optional,reusable} from './files.js';
+import {readJSON,scanProject,choosePlan,matchAssets,organize,initialFolder,loadExisting,optional,reusable} from './files.js';
 const $=id=>document.getElementById(id);
 const recentFolder=new globalThis.MVRecentFolder({databaseName:'mv-clip-prep-preferences',pickerId:'mv-clip-prep-project'});
 let pickerReady=false;
 const words={
- ja:{heading:'Colab用の素材を整理',intro:'企画JSONと素材を照合し、作品フォルダーへ移動します。',open:'プロジェクトフォルダーを開く',refresh:'再確認',folder:'MVフォルダー名',id:'素材ID',expected:'必要なファイル',selected:'使用するファイル',state:'状態',preview:'確認',cuts:'カット',section:'セクション / 内容',time:'時間（秒）',mode:'モード',move:'確認した素材を移動',moveHelp:'移動先への保存と照合後に、元のファイルを削除します。',help:'使い方',instructions:'mv-video-plan.json はプロジェクトフォルダー直下に置きます。画像・音源はサブフォルダーも検索します。同名候補は相対パスで選べます。初期選択は直下を優先し、直下にない場合は相対パス順です。準備できたカットだけでも進められます。作成されたMVフォルダー全体を、Driveのマイドライブ / LTX25_Colab へアップロードしてください。整理を再開するときも元のプロジェクトフォルダーを開きます。',close:'閉じる',choose:'選択してください',unknown:'元ファイル名未確認',matched:'対応済み',missing:'不足',prepared:'準備済み',idle:'プロジェクトフォルダーを開いてください。',unsupported:'このアプリはPC版ChromeまたはEdgeで開いてください。',working:'照合・移動中：',done:'整理しました。アップロードするフォルダー：',retained:'元ファイルが残っています（保存先は照合済み）：',stored:'配置済み',empty:'mv-video-plan.json が見つかりません。',busy:'処理中です。画面を閉じないでください。'},
- en:{heading:'Prepare media for Colab',intro:'Match your plan to local media, then move it into an MV folder.',open:'Open project folder',refresh:'Check again',folder:'MV folder name',id:'Asset ID',expected:'Expected file',selected:'Use file',state:'Status',preview:'Preview',cuts:'Cuts',section:'Section / Description',time:'Time (seconds)',mode:'Mode',move:'Move matched media',moveHelp:'Originals are deleted only after the saved copies are verified.',help:'How to use',instructions:'Place mv-video-plan.json in the project folder. Media in subfolders is included. Duplicate names show relative paths. The root file is selected first, otherwise the first relative path in sorted order. You may continue with ready cuts while others are missing. Upload the entire resulting MV folder to My Drive / LTX25_Colab. To resume, open the original parent project folder again.',close:'Close',choose:'Select a file',unknown:'Original filename unknown',matched:'Matched',missing:'Missing',prepared:'Ready',idle:'Open your project folder.',unsupported:'Open this app in desktop Chrome or Edge.',working:'Verifying / moving: ',done:'Prepared. Upload this folder: ',retained:'Originals retained (destination verified): ',stored:'Already placed',empty:'mv-video-plan.json was not found.',busy:'Processing. Keep this page open.'}
+ ja:{heading:'Colab用の素材を整理',intro:'企画JSONと素材を照合し、作品フォルダーへ移動します。',open:'プロジェクトフォルダーを開く',refresh:'再確認',folder:'MVフォルダー名',id:'素材ID',expected:'必要なファイル',selected:'使用するファイル',state:'状態',preview:'確認',cuts:'カット',section:'セクション / 内容',time:'時間（秒）',mode:'モード',move:'確認した素材を移動',moveHelp:'移動先への保存と照合後に、元のファイルを削除します。',help:'使い方',instructions:'プロジェクトの親フォルダーを開きます。展開したサブフォルダー内の mv-video-plan.json、画像、音源も検索します。企画JSONの内容が異なる場合は使用するパスを選びます。Drive用の作品フォルダーは開いたフォルダーの直下に作成します。同名候補は相対パスで選べます。初期選択は直下を優先し、直下にない場合は相対パス順です。準備できたカットだけでも進められます。作成されたMVフォルダー全体を、Driveのマイドライブ / LTX25_Colab へアップロードしてください。整理を再開するときも元のプロジェクトフォルダーを開きます。',close:'閉じる',choose:'選択してください',unknown:'元ファイル名未確認',matched:'対応済み',missing:'不足',prepared:'準備済み',idle:'プロジェクトフォルダーを開いてください。',unsupported:'このアプリはPC版ChromeまたはEdgeで開いてください。',working:'照合・移動中：',done:'整理しました。アップロードするフォルダー：',retained:'元ファイルが残っています（保存先は照合済み）：',stored:'配置済み',empty:'mv-video-plan.json が見つかりません。',busy:'処理中です。画面を閉じないでください。'},
+ en:{heading:'Prepare media for Colab',intro:'Match your plan to local media, then move it into an MV folder.',open:'Open project folder',refresh:'Check again',folder:'MV folder name',id:'Asset ID',expected:'Expected file',selected:'Use file',state:'Status',preview:'Preview',cuts:'Cuts',section:'Section / Description',time:'Time (seconds)',mode:'Mode',move:'Move matched media',moveHelp:'Originals are deleted only after the saved copies are verified.',help:'How to use',instructions:'Open the project root. Plans and media in extracted subfolders are included. Choose a plan if the files differ. The Drive folder is created directly inside the selected project root. Duplicate names show relative paths. The root file is selected first, otherwise the first relative path in sorted order. You may continue with ready cuts while others are missing. Upload the entire resulting MV folder to My Drive / LTX25_Colab. To resume, open the original parent project folder again.',close:'Close',choose:'Select a file',unknown:'Original filename unknown',matched:'Matched',missing:'Missing',prepared:'Ready',idle:'Open your project folder.',unsupported:'Open this app in desktop Chrome or Edge.',working:'Verifying / moving: ',done:'Prepared. Upload this folder: ',retained:'Originals retained (destination verified): ',stored:'Already placed',empty:'mv-video-plan.json was not found.',busy:'Processing. Keep this page open.'}
 };
 Object.assign(words.ja, {
   guide:'利用ガイド・ダウンロード',
+  planFile:'使用する企画JSON', selectPlan:'内容の異なる企画JSONがあります。使用するファイルを選んでください。',
   cloudName:'添付時の表示名', ambiguous:'連番あり・なしの両方があります。使用するファイルを選んでください。',
   suffixMatch:'添付時の連番を除いた候補（仮選択）', candidates:'ファイル名の候補',
   main:'本編', inserts:'カットイン', startFrame:'開始画像', endFrame:'終了画像',
@@ -18,6 +19,7 @@ Object.assign(words.ja, {
 });
 Object.assign(words.en, {
   guide:'User guide & downloads',
+  planFile:'Plan JSON to use', selectPlan:'Different plan files were found. Choose the plan to use.',
   cloudName:'Upload name', ambiguous:'Both numbered and unnumbered names exist. Choose the file to use.',
   suffixMatch:'Suggested match without the upload number', candidates:'Matching names',
   main:'Main sequence', inserts:'Cut-ins', startFrame:'Starting image', endFrame:'Ending image',
@@ -27,6 +29,7 @@ Object.assign(words.en, {
 let lang='ja',root=null,plan=null,files=new Map(),matched=new Map(),stored=new Map(),busy=false,url=null;
 let byName = new Map();
 let suggestions = new Map();
+let requestedPlan='', activePlanPath='';
 const t=k=>words[lang][k];
 const status=s=>$('status').textContent=s;
 const sourceFor=id=>files.get(matched.get(id)) || stored.get(id);
@@ -39,9 +42,11 @@ function element(tag, className='', value=''){
 }
 function lock(on){
   busy=on;
-  for(const id of ['open','refresh','folder','move','language']) {
-    $(id).disabled=on || (!plan && !['open','language'].includes(id));
-  }
+  $('refresh').disabled=on || !root;
+  $('folder').disabled=on || !activePlanPath;
+  $('move').disabled=on || !plan;
+  $('planPath').disabled=on;
+  $('language').disabled=on;
   $('open').disabled=on || !pickerReady || !window.showDirectoryPicker;
   $('storyboard').querySelectorAll('select').forEach(select=>select.disabled=on);
   $('storyboard').querySelectorAll('button[data-asset]').forEach(button=>{
@@ -244,36 +249,61 @@ async function preview(asset){
 }
 $('close').onclick=()=>$('preview').close();$('preview').onclose=()=>{if(url)URL.revokeObjectURL(url);url=null;$('media').replaceChildren();};
 async function check(reset=false){
- const h=await optional(root,'mv-video-plan.json');if(!h)throw new Error(t('empty'));
- plan=validate(await readJSON(h));
- if(reset||!$('folder').value)$('folder').value=await initialFolder(root,plan);
- stored.clear();const old=await loadExisting(root,$('folder').value,plan);
- const found=await scan(root,plan,$('folder').value);
+ const previousPath=activePlanPath;
+ plan=null;activePlanPath='';stored.clear();render();
+ $('location').textContent=root.name;
+ $('planChoice').hidden=true;
+ const inventory=await scanProject(root);
+ const paths=[...inventory.plans.keys()].sort();
+ const path=await choosePlan(inventory.plans,requestedPlan);
+ if(!inventory.plans.has(requestedPlan)) requestedPlan='';
+ $('planPath').replaceChildren(new Option(t('choose'),''));
+ for(const name of paths) $('planPath').add(new Option(name,name));
+ $('planPath').value=path;
+ $('planChoice').hidden=paths.length<2;
+ if(!path){
+   $('folder').value='';
+   status(t(paths.length?'selectPlan':'empty'));
+   return;
+ }
+ $('location').textContent=root.name+' / '+path;
+ const nextPlan=validate(await readJSON(inventory.plans.get(path)));
+ activePlanPath=path;
+ if(reset||path!==previousPath||!$('folder').value)$('folder').value=await initialFolder(root,nextPlan);
+ const old=await loadExisting(root,$('folder').value,nextPlan);
+ const found=matchAssets(inventory,nextPlan);
  files=found.files; matched=found.matched; byName=found.byName; suggestions=found.suggestions;
- if(old?.p)for(const a of old.p.assets){const current=plan.assets.find(x=>x.id===a.id);if(!current||!reusable(current,a))continue;const [sub,name]=a.path.split('/'),d=await optional(old.dir,sub,'directory'),f=d&&await optional(d,name);if(f&&(await f.getFile()).size===a.bytes)stored.set(a.id,f);}
- for(const a of plan.assets) {
+ if(old?.p)for(const a of old.p.assets){const current=nextPlan.assets.find(x=>x.id===a.id);if(!current||!reusable(current,a))continue;const [sub,name]=a.path.split('/'),d=await optional(old.dir,sub,'directory'),f=d&&await optional(d,name);if(f&&(await f.getFile()).size===a.bytes)stored.set(a.id,f);}
+ for(const a of nextPlan.assets) {
    const placed=old?.p?.assets.find(x=>x.id===a.id);
    const unfinished=old?.j?.entries?.find(e=>!e.deleted && files.has(e.source) &&
      (placed?.path ? reusable(a,placed) && e.path===placed.path : e.assetIds?.includes(a.id)));
    if(unfinished) matched.set(a.id,unfinished.source);
    else if(stored.has(a.id)) matched.delete(a.id);
  }
- $('location').textContent=root.name+' / mv-video-plan.json';render();status(plan.title);
+ plan=nextPlan;render();status(plan.title);
 }
 async function run(fn){if(busy)return;lock(true);try{await fn();}catch(e){if(e.name!=='AbortError')status(e.message);}finally{lock(false);}}
 $('open').onclick=()=>run(async()=>{
   root=await recentFolder.pick();
+  requestedPlan='';
   plan=null;$('folder').value='';$('location').textContent='';render();
   await check(true);
   await recentFolder.remember(root);
 });
 $('refresh').onclick=()=>run(()=>check());
+$('planPath').onchange=()=>run(async()=>{requestedPlan=$('planPath').value;await check();});
 $('folder').onchange=()=>run(()=>check());
 $('move').onclick=()=>run(async()=>{
  const result=await navigator.locks.request('mv-clip-prep:'+plan.project_id,{ifAvailable:true},async lock=>{if(!lock)throw new Error(t('busy'));return organize(root,plan,$('folder').value,matched,name=>status(t('working')+name));});
  const destination=root.name+'/'+$('folder').value;await check();status(t('done')+destination+(result.retained.length?'\n'+t('retained')+result.retained.join(', '):''));
 });
-$('language').onchange=()=>{lang=$('language').value;render();if(!plan)status(t('idle'));};
+$('language').onchange=()=>{
+  lang=$('language').value;render();
+  if($('planPath').options.length) $('planPath').options[0].text=t('choose');
+  if(!root)status(t('idle'));
+  else if(!$('planChoice').hidden && !$('planPath').value)status(t('selectPlan'));
+};
 window.addEventListener('beforeunload',e=>{if(busy){e.preventDefault();e.returnValue='';}});
 render();status(t('idle'));if(!window.showDirectoryPicker){$('open').disabled=true;status(t('unsupported'));}
 recentFolder.ready.then(()=>{pickerReady=true;lock(busy);});

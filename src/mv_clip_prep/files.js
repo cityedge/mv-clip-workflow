@@ -24,11 +24,12 @@ export async function equalFiles(a,b) {
   }
   return true;
 }
-export async function scan(root, plan, destination) {
-  const files = new Map(), byName = new Map(), matched = new Map();
+export async function scanProject(root) {
+  const files = new Map(), byName = new Map(), plans = new Map();
   async function visit(directory, prefix) {
     const children = [];
     const media = [];
+    let planFile;
     for await (const [name, handle] of directory.entries()) {
       if (prefix && name === 'move-journal.json' && handle.kind === 'file') return;
       if (prefix && name === 'project.json' && handle.kind === 'file' && (await handle.getFile()).size <= JSON_LIMIT) {
@@ -38,11 +39,14 @@ export async function scan(root, plan, destination) {
       if (name.startsWith('.')) continue;
       const relative = prefix + name;
       if (handle.kind === 'directory') {
-        if (relative !== destination) children.push([handle, relative + '/']);
+        children.push([handle, relative + '/']);
+      } else if (name === 'mv-video-plan.json') {
+        planFile = handle;
       } else if (accepts('image', name) || accepts('audio', name)) {
         media.push([relative, handle]);
       }
     }
+    if (planFile) plans.set(prefix + planFile.name, planFile);
     for (const [relative, handle] of media) {
       files.set(relative, handle);
       if (!byName.has(handle.name)) byName.set(handle.name, []);
@@ -52,6 +56,25 @@ export async function scan(root, plan, destination) {
   }
   await visit(root, '');
   for (const paths of byName.values()) paths.sort();
+  return {files, byName, plans};
+}
+
+export async function choosePlan(plans, requestedPath) {
+  if (plans.has(requestedPath)) return requestedPath;
+  if (!plans.size) return '';
+  const paths = [...plans.keys()].sort();
+  const first = plans.has('mv-video-plan.json') ? 'mv-video-plan.json' : paths[0];
+  if (paths.length === 1) return first;
+  const file = await plans.get(first).getFile();
+  if (file.size > JSON_LIMIT) return '';
+  for (const path of paths) {
+    if (path !== first && !await equalFiles(file, await plans.get(path).getFile())) return '';
+  }
+  return first;
+}
+
+export function matchAssets({files, byName}, plan) {
+  const matched = new Map();
   const suggestions = new Map();
   for (const asset of plan.assets) {
     const name = asset.filename ?? asset.filename_hint;
