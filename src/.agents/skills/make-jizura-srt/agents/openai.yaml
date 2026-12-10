@@ -1,0 +1,4 @@
+interface:
+  display_name: "JIZURA歌詞字幕"
+  short_description: "歌詞の時刻を保ち、前奏・間奏・後奏にMVの演出語を添えた字幕を制作"
+  default_prompt: "$make-jizura-srt を使って、元の歌詞SRTとこのMV企画からJIZURA用字幕を作ってください。"

@@ -26,6 +26,9 @@ SKILLS = {
         'references/state-and-delivery.md',
         'scripts/checkpoint.py',
     ],
+    'make-jizura-srt': [
+        'SKILL.md', 'LICENSE', 'agents/openai.yaml', 'scripts/jizura.py',
+    ],
 }
 
 

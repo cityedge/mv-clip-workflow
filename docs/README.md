@@ -1,4 +1,4 @@
-# MV Clip Workflow v0.2.7
+# MV Clip Workflow v0.2.8
 
 ## 日本語
 
@@ -6,7 +6,7 @@ ZIPを展開したら、PC版ChromeまたはEdgeで [素材整理アプリ](inde
 
 音源と歌詞を用意し、Sunoの同期歌詞があれば <a href="https://cityedge.github.io/suno_srt_downloader/" target="_blank" rel="noopener noreferrer">Suno SRT Downloader</a> でSRTの下書きを取得します。歌詞からタイミングを付ける場合や下書きを直す場合は、<a href="https://cityedge.github.io/srt-tap-timer/" target="_blank" rel="noopener noreferrer">SRT Tap Timer</a> で音源に合わせて記録し、SRTを保存します。初回のモデル準備は同梱の `01_Prepare_Models_CPU.ipynb` の①〜④で行い、Driveへの保存確定を待ちます。
 
-1. 更新版のplan-colab-mvスキルで、`mv-production-plan.md` と `mv-video-plan.json` を作ります。既存企画はその内容からJSONを追加できます。
+1. 更新版のplan-colab-mvスキルで、`mv-production-plan.md`、`mv-video-plan.json`、JIZURA用の `jizura.srt` を受け取ります。字幕は編集用にプロジェクトフォルダーへ保存します。既存企画はその内容からJSONを追加できます。
 2. 画像生成ZIPを解凍したフォルダーごと親プロジェクトに置けます。企画JSON・画像・音源はサブフォルダー内も検索します。内容の異なる企画JSONは相対パスで選べます。Drive用フォルダーは選んだ親プロジェクトの直下に作ります。編集開始前に行ってください。
 3. `index.html` をPC版ChromeまたはEdgeで開きます。インストール・サーバー起動・Google認証は不要です。
 4. 親プロジェクトフォルダーを開き、本編とカットインのコンテで素材を確認します。各カットに開始画像、FLF2Vには終了画像も並びます。ファイル名が一致すれば自動で対応し、別名の画像はその場で選択・プレビューできます。複数カットで同じ素材IDを使う場合、選択は連動します。共通音源はコンテ上部で選択・試聴できます。次回のフォルダー選択は、同じブラウザーで前回開いたプロジェクトフォルダーから始まります。
@@ -51,7 +51,7 @@ The storyboard lists the main sequence in time order, followed by cut-ins. Selec
 
 New folder names replace periods and whitespace with underscores. Previously organized projects can resume in their original folders. Media matching includes subfolders and skips prepared MV folders. Duplicates show relative paths. The root file wins by default, followed by the first relative path in sorted order. For numbered filenames with multiple candidates only in subfolders, select a file manually.
 
-Create the Markdown production plan and mv-video-plan.json with the updated planner. Place the extracted image folder inside your project. The app finds the plan JSON and media in subfolders. If plans differ, select one by its relative path. The Drive folder is created directly inside the project root. Open index.html in desktop Chrome or Edge, select that folder, resolve any missing names and move matched media. No server, Python, Node or Google authentication is needed.
+Create the Markdown production plan, mv-video-plan.json and jizura.srt with the planner. Keep the subtitles in the project folder for JIZURA. Place the extracted image folder inside your project. The app finds the plan JSON and media in subfolders. If plans differ, select one by its relative path. The Drive folder is created directly inside the project root. Open index.html in desktop Chrome or Edge, select that folder, resolve any missing names and move matched media. No server, Python, Node or Google authentication is needed.
 
 Upload the entire resulting MV folder to My Drive/LTX25_Colab. Open the MV GPU notebook, initialize as usual, refresh the project list, select a ready cut, apply it and press Generate MV clip. The upper button shows status and saves only an MP4 directly in renders. The lower Generate video button always saves the full package under output. Run the included 01_Prepare_Models_CPU.ipynb to prepare models before opening 02_Generate_Clips_GPU.ipynb. Missing cuts stay disabled; retrying a generation creates another take. Save failures use the existing retry-save action.
 
