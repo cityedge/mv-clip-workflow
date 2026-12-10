@@ -12,7 +12,6 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 PLUGIN = 'mv-clip-workflow'
-RELEASE = ROOT / 'release' / PLUGIN
 SKILLS = {
     'plan-colab-mv': [
         'SKILL.md', 'LICENSE', 'agents/openai.yaml',
@@ -25,6 +24,7 @@ SKILLS = {
         'SKILL.md', 'LICENSE', 'agents/openai.yaml',
         'references/plan-input.md', 'references/image-execution.md',
         'references/state-and-delivery.md',
+        'scripts/checkpoint.py',
     ],
 }
 
@@ -36,11 +36,12 @@ def utf8(path):
     return raw.decode('utf-8').replace('\r\n', '\n').encode('utf-8')
 
 
-def collect():
-    contents = {name: utf8(RELEASE / name) for name in ['plugin.json', 'assets/icon.svg']}
+def collect(plugin=PLUGIN, skills=SKILLS):
+    release = ROOT / 'release' / plugin
+    contents = {name: utf8(release / name) for name in ['plugin.json', 'assets/icon.svg']}
     manifest = json.loads(contents['plugin.json'])
     assert manifest['$schema'] == 'https://agent-plugins.org/schemas/1.0.0/plugin.schema.json'
-    assert manifest['name'] == PLUGIN
+    assert manifest['name'] == plugin
     assert re.fullmatch(r'\d+\.\d+\.\d+', manifest['version'])
     assert not {'skills', 'mcpServers', 'apps', 'interface'} & manifest.keys()
     ui = manifest['extensions']['com.openai']['interface']
@@ -59,9 +60,10 @@ def collect():
     assert icon.get('width') == icon.get('height') == '256'
     assert len(contents['assets/icon.svg']) < 5 * 1024 * 1024
     links = 0
-    for name, files in SKILLS.items():
+    for name, files in skills.items():
         source = ROOT / '.agents/skills' / name
-        actual = {p.relative_to(source).as_posix() for p in source.rglob('*') if p.is_file()}
+        actual = {p.relative_to(source).as_posix() for p in source.rglob('*')
+                  if p.is_file() and '__pycache__' not in p.relative_to(source).parts}
         assert actual == set(files), (name, actual ^ set(files))
         for relative in files:
             path = source / relative
@@ -71,7 +73,7 @@ def collect():
                 body = data.decode('utf-8')
                 assert sum(line.startswith('```') for line in body.splitlines()) % 2 == 0
                 for link in re.findall(r'\[[^\]]*\]\(([^)]+)\)', body):
-                    if link.startswith('https://'):
+                    if link.startswith(('https://', '#')):
                         continue
                     target = (path.parent / link.split('#')[0]).resolve()
                     assert target.is_relative_to(source.resolve()) and target.is_file(), (name, link)
@@ -84,30 +86,30 @@ def collect():
         assert 25 <= len(agent['interface']['short_description']) <= 64
         assert f'${name}' in agent['interface']['default_prompt']
         assert agent.get('policy', {}).get('allow_implicit_invocation', True) is True
-    license_data = contents['skills/plan-colab-mv/LICENSE']
-    assert license_data == contents['skills/generate-mv-images/LICENSE']
+    license_data = contents[f'skills/{next(iter(skills))}/LICENSE']
+    assert all(contents[f'skills/{skill}/LICENSE'] == license_data for skill in skills)
     contents['LICENSE'] = license_data
     return manifest, contents, links
 
 
-def package(output):
+def package(output, plugin=PLUGIN, skills=SKILLS):
     output = output.resolve()
     if output.is_relative_to(ROOT.resolve()):
         raise ValueError('Use the workspace output/ directory outside MV_Studio_Next for releases')
-    manifest, contents, links = collect()
+    manifest, contents, links = collect(plugin, skills)
     output.parent.mkdir(parents=True, exist_ok=True)
     with zipfile.ZipFile(output, 'x') as archive:
         for relative, data in sorted(contents.items()):
-            entry = zipfile.ZipInfo(f'{PLUGIN}/{relative}')
+            entry = zipfile.ZipInfo(f'{plugin}/{relative}')
             entry.create_system = 3
             entry.external_attr = 0o100644 << 16
             archive.writestr(entry, data, compress_type=zipfile.ZIP_DEFLATED)
     with zipfile.ZipFile(output) as archive:
-        expected = {f'{PLUGIN}/{key}': data for key, data in contents.items()}
+        expected = {f'{plugin}/{key}': data for key, data in contents.items()}
         assert archive.testzip() is None
         assert set(archive.namelist()) == set(expected)
         assert all(archive.read(key) == data for key, data in expected.items())
-    return dict(path=str(output), name=PLUGIN, version=manifest['version'], skills=list(SKILLS),
+    return dict(path=str(output), name=plugin, version=manifest['version'], skills=list(skills),
                 files=len(contents), local_links=links, bytes=output.stat().st_size,
                 sha256=hashlib.sha256(output.read_bytes()).hexdigest(),
                 utf8_no_bom=True, zip_matches_source=True)

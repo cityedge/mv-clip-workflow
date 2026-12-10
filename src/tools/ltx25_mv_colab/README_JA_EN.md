@@ -1,4 +1,4 @@
-# MV Clip Workflow v0.2.4
+# MV Clip Workflow v0.2.5
 
 ## 日本語
 
