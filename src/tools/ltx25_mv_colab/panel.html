@@ -1,9 +1,16 @@
-<section class="panel" style="margin:18px 0" aria-label="MV project">
- <h3 data-i18n="mvHeading"></h3><p class="small" data-i18n="mvHelp"></p>
+<style>
+#ltx25 #mvHeading{margin:0;color:#f1f5ff;font:600 20px/1.4 system-ui,sans-serif}
+#ltx25 #mvProject{display:block}
+#ltx25 #mvRefresh{align-self:flex-end}
+#ltx25 #mvFinishNote{margin:12px 0 0;padding-top:10px;border-top:1px solid #30394a;color:#f0d5a4}
+</style>
+<section class="panel" style="margin:18px 0" aria-labelledby="mvHeading">
+ <h3 id="mvHeading" data-i18n="mvHeading"></h3><p class="small" data-i18n="mvHelp"></p>
  <div class="row"><div><label for="mvProject" data-i18n="mvProject"></label><select id="mvProject" data-edit><option value="">—</option></select></div><button id="mvRefresh" data-edit data-i18n="mvRefresh"></button></div>
  <label for="mvCut" data-i18n="mvCut"></label><select id="mvCut" data-edit><option value="">—</option></select>
  <div class="row actions"><button id="mvApply" data-edit data-i18n="mvApply"></button><button id="mvNext" data-edit data-i18n="mvNext"></button><button id="mvManual" data-edit data-i18n="mvManual"></button>
   <button id="mvGenerate" type="button" class="primary" style="margin-inline-start:auto" data-edit disabled aria-live="polite"></button>
  </div>
  <p id="mvCurrent" class="small" style="overflow-wrap:anywhere"></p><p id="mvMessage" class="small" role="status" style="white-space:pre-wrap;overflow-wrap:anywhere"></p>
+ <p id="mvFinishNote" class="small" data-i18n="mvFinishNote"></p>
 </section>

@@ -1,4 +1,4 @@
-# MV Clip Workflow v0.2.1
+# MV Clip Workflow v0.2.2
 
 ## 日本語
 
@@ -38,7 +38,7 @@ ZIPを展開したら、PC版ChromeまたはEdgeで [素材整理アプリ](inde
 音源あり本編は従来の自動命名を初期値にし、実際の開始・終了時刻をファイル名に残します。配置自由のカットインはKI01等の名前とし、本編の0秒へ誤配置される時刻名を付けません。
 保存失敗時は既存の再保存ボタンを使い、生成し直さないでください。進捗ファイルだけの失敗にも対応します。
 
-全手動モード（I2V/FLF2V/LF2V/T2V、音源有無、長尺、復号方法、アップロード、プレビュー、取得、再保存、エンジン再起動、終了）を既存フォームから継承します。「手動入力に切り替え」で通常のoutputへ保存します。
+全手動モード（I2V/FLF2V/LF2V/T2V、音源有無、長尺、復号方法、アップロード、プレビュー、取得、再保存、エンジン再起動、終了）を既存フォームから継承します。「カットの適用を解除」は現在の設定をカットの下書きに保存し、フォームの入力値を残します。解除後の編集は元のカットに反映されません。
 作品・カットの切替ではモデルをアンロードしません。全画像の一括サムネイル化、音源全体のRAM読込、生成エンジンの二重起動はありません。JSONは最大2MiB、素材・カットは各1000件まで。素材選択後の前処理と生成は通常版のままです。**12秒超の生成前に行う既存のエンジン再起動ルールは維持**しています。
 
 MDを機械解析しません。企画JSONの契約はスキル内のvideo-plan.md / video-plan.schema.jsonにあります。画像・音源の読める内容かどうかはColabの既存前処理でも検査されます。ローカル整理では存在・サイズ・コピー内容を検証します。
@@ -55,6 +55,6 @@ Create the Markdown production plan and mv-video-plan.json with the updated plan
 
 Upload the entire resulting MV folder to My Drive/LTX25_Colab. Open the MV GPU notebook, initialize as usual, refresh the project list, select a ready cut, apply it and press Generate MV clip. The upper button shows status and saves only an MP4 directly in renders. The lower Generate video button always saves the full package under output. Run the included 01_Prepare_Models_CPU.ipynb to prepare models before opening 02_Generate_Clips_GPU.ipynb. Missing cuts stay disabled; retrying a generation creates another take. Save failures use the existing retry-save action.
 
-The app verifies copies in bounded 1MiB chunks before deleting originals. Interrupted moves can resume. Unrelated files are never overwritten. Draft prompt/seed/time edits save when switching cuts or returning to manual mode; closing the page does not save current edits. Original plans remain unchanged; ordinary output packages include actual settings and seeds.
+The app verifies copies in bounded 1MiB chunks before deleting originals. Interrupted moves can resume. Unrelated files are never overwritten. Draft prompt/seed/time edits save when switching cuts or choosing Unapply cut. Unapplying keeps the form values for independent edits. Closing the page does not save current edits. Original plans remain unchanged; ordinary output packages include actual settings and seeds.
 
 All existing manual controls remain available. Navigation adds only small JSON and form state; it does not preload media, create another engine or unload models. The existing pre-generation restart policy for clips over 12 seconds remains unchanged. Local verification cannot establish real Colab GPU/RAM performance; validate a short project on Colab before a full production run.
