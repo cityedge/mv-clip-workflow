@@ -92,12 +92,20 @@ class MVColabApp(ColabApp):
            'shape':p['shape'],'fit':'crop','prompt':c['prompt'],'seed':-1,'title':c['id'],
            'auto_name':c['kind']=='main' and c['audio_mode']=='file','long_mode':c['seconds']>12,'mv_context':context}
         draft=root/'progress'/(cut_id+'.draft.json')
+        if c['mode'] == 'flf2v':
+            v['guide_memory'] = True
         if draft.is_file():
             saved=load_json(draft)
             if saved.get('fingerprint')==context['fingerprint']:
                 # Restore edits except machine-local/Drive paths. Planned paths are resolved afresh.
-                for k in ('prompt','seed','start','end','seconds','shape','fit','title','auto_name','long_mode','tiled','guide_memory'):
-                    if k in saved.get('values',{}): v[k]=saved['values'][k]
+                edits = saved.get('values', {})
+                for k in ('prompt','seed','start','end','seconds','shape','fit','title','auto_name','long_mode','tiled'):
+                    if k in edits: v[k]=edits[k]
+                # Older I2V drafts contain the generator's effective false even though
+                # the checkbox was hidden. Only restore an applicable FLF2V preference.
+                if c['mode'] == 'flf2v' and edits.get('mode', c['mode']) == 'flf2v':
+                    if isinstance(edits.get('guide_memory'), bool):
+                        v['guide_memory'] = edits['guide_memory']
         return v
 
     def dispatch(self, action, values=None):
@@ -140,6 +148,8 @@ class MVColabApp(ColabApp):
                     # Preserve an old-plan draft without applying it to the new plan.
                     # Missing/replaced inputs must not trap the user in the current cut.
                     draft={k:v for k,v in values.items() if k!='mv_context'}
+                    if draft.get('mode') != 'flf2v':
+                        draft.pop('guide_memory', None)
                     if len(json.dumps(draft))>64000: raise ValueError('Draft too large')
                     atomic_json(root/'progress'/(ctx['cut_id']+'.draft.json'),{'fingerprint':ctx['fingerprint'],'values':draft})
                     return {'saved':True}
