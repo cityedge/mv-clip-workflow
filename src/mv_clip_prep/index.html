@@ -7,6 +7,19 @@
 <div id="planChoice" hidden><label class="folder"><span data-t="planFile"></span><select id="planPath"></select></label></div>
 <label class="folder"><span data-t="folder"></span><input id="folder" maxlength="100" disabled></label>
 <div id="storyboard"></div>
+<section id="sequence-preview" aria-labelledby="sequence-title" hidden>
+  <h2 id="sequence-title" data-t="sequencePreview"></h2>
+  <div class="sequence-screen">
+    <div class="sequence-frame"><img alt="" hidden><span></span></div>
+    <div class="sequence-frame"><img alt="" hidden><span></span></div>
+  </div>
+  <div class="sequence-caption"><strong id="sequence-cut"></strong><small id="sequence-audio" class="muted"></small></div>
+  <div class="sequence-controls">
+    <button type="button" id="sequence-play"></button>
+    <input type="range" id="sequence-seek" min="0" value="0" step="0.01" aria-labelledby="sequence-title sequence-time">
+    <span id="sequence-time"></span>
+  </div>
+</section>
 <div class="actions"><button id="move" class="primary" data-t="move" disabled></button><span class="muted" data-t="moveHelp"></span></div>
 <p id="status" role="status" aria-live="polite"></p>
 <details><summary data-t="help"></summary><p data-t="instructions"></p></details>

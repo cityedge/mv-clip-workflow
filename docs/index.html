@@ -33,6 +33,18 @@
 .scene-prompt p{color:#cbd8e1;margin:5px 0 0;overflow-wrap:anywhere}
 summary{cursor:pointer}
 .unused .asset{margin-top:6px}
+#sequence-preview{padding:0 0 16px;border-bottom:1px solid #344657}
+.sequence-screen{--ratio:16/9;position:relative;width:100%;max-width:min(640px,calc(48vh * var(--aspect,1.7778)));aspect-ratio:var(--ratio);background:#091019;border-radius:7px;overflow:hidden}
+.sequence-screen[data-shape="portrait"]{--ratio:9/16;--aspect:.5625}
+.sequence-screen[data-shape="square"]{--ratio:1;--aspect:1}
+.sequence-frame{position:absolute;inset:0;display:grid;place-items:center;background:#091019;color:#afc2d0;text-align:center}
+.sequence-frame:last-child{opacity:0}
+.sequence-frame img{width:100%;height:100%;object-fit:contain;position:absolute;inset:0}
+.sequence-frame img:not([hidden])+span{visibility:hidden}
+.sequence-caption,.sequence-controls{display:flex;align-items:center;gap:12px;max-width:640px;margin-top:8px}
+.sequence-caption{flex-wrap:wrap;overflow-wrap:anywhere}
+.sequence-controls input{flex:1;min-width:0;padding:0;accent-color:#7edac8;cursor:pointer}
+#sequence-time{font-variant-numeric:tabular-nums;white-space:nowrap}
 @media(max-width:600px){.scene{padding:12px}.asset{gap:8px;padding:8px}.scene h3{font-size:18px}.scene-head{gap:5px}.scene-side{font-size:12px}.frames{grid-template-columns:1fr}}
 </style>
 <header><strong>MV Clip Prep</strong><nav class="header-tools"><a class="audio-ref" href="manual.html" data-t="guide"></a><select id="language" aria-label="Language"><option value="ja">日本語</option><option value="en">English</option></select></nav></header>
@@ -42,6 +54,19 @@ summary{cursor:pointer}
 <div id="planChoice" hidden><label class="folder"><span data-t="planFile"></span><select id="planPath"></select></label></div>
 <label class="folder"><span data-t="folder"></span><input id="folder" maxlength="100" disabled></label>
 <div id="storyboard"></div>
+<section id="sequence-preview" aria-labelledby="sequence-title" hidden>
+  <h2 id="sequence-title" data-t="sequencePreview"></h2>
+  <div class="sequence-screen">
+    <div class="sequence-frame"><img alt="" hidden><span></span></div>
+    <div class="sequence-frame"><img alt="" hidden><span></span></div>
+  </div>
+  <div class="sequence-caption"><strong id="sequence-cut"></strong><small id="sequence-audio" class="muted"></small></div>
+  <div class="sequence-controls">
+    <button type="button" id="sequence-play"></button>
+    <input type="range" id="sequence-seek" min="0" value="0" step="0.01" aria-labelledby="sequence-title sequence-time">
+    <span id="sequence-time"></span>
+  </div>
+</section>
 <div class="actions"><button id="move" class="primary" data-t="move" disabled></button><span class="muted" data-t="moveHelp"></span></div>
 <p id="status" role="status" aria-live="polite"></p>
 <details><summary data-t="help"></summary><p data-t="instructions"></p></details>
@@ -381,6 +406,184 @@ async function organize(root, plan, folder, selected, notify=()=>{}) {
   return {project:out,retained};
 }
 
+// A read-only player. Only the current cut's two images and the shared song are opened.
+function createSequencePreview(panel, sourceFor, t) {
+  const find = selector => panel.querySelector(selector);
+  const screen = find('.sequence-screen');
+  const play = find('#sequence-play');
+  const seek = find('#sequence-seek');
+  const time = find('#sequence-time');
+  const caption = find('#sequence-cut');
+  const audioNote = find('#sequence-audio');
+  const layers = [...panel.querySelectorAll('.sequence-frame')].map(node => ({
+    node, image:node.querySelector('img'), message:node.querySelector('span')
+  }));
+  let project, cuts = [], cut, position = 0;
+  let track, playing = false, animation, clockOrigin = 0, playAttempt = 0;
+
+  function clearLayer(layer) {
+    layer.handle = null;
+    layer.id = null;
+    layer.image.onload = layer.image.onerror = null;
+    layer.image.removeAttribute('src');
+    layer.image.hidden = true;
+    if (layer.url) URL.revokeObjectURL(layer.url);
+    layer.url = null;
+  }
+
+  async function showImage(layer, id) {
+    const handle = id && sourceFor(id);
+    layer.message.textContent = id ? t('missingFrame') + ' · ' + id : '';
+    if (layer.id === id && layer.handle === handle) return;
+    clearLayer(layer);
+    layer.id = id;
+    layer.handle = handle;
+    if (!handle) return;
+    try {
+      const file = await handle.getFile();
+      if (layer.handle !== handle || layer.id !== id || layer.url) return;
+      layer.url = URL.createObjectURL(file);
+      layer.image.onload = () => { layer.image.hidden = false; };
+      layer.image.onerror = () => { layer.image.hidden = true; };
+      layer.image.src = layer.url;
+    } catch { /* Keep the missing-frame label visible. */ }
+  }
+
+  function updateCut() {
+    cut = cuts.find(item => position < item.end) || cuts[cuts.length - 1];
+    caption.textContent = [cut.id, cut.section, cut.label].filter(Boolean).join(' · ');
+    void showImage(layers[0], cut.start_image);
+    void showImage(layers[1], cut.end_image);
+  }
+
+  function stamp(seconds) {
+    const tenths = Math.floor(seconds * 10);
+    return Math.floor(tenths / 600) + ':' + String(Math.floor(tenths / 10) % 60).padStart(2,'0') + '.' + tenths % 10;
+  }
+
+  function draw() {
+    if (!cut || position < cut.start || position >= cut.end) updateCut();
+    const width = Math.min(1, (cut.end - cut.start) / 2);
+    const midpoint = (cut.start + cut.end) / 2;
+    const mix = cut.end_image ? Math.min(1, Math.max(0, (position - midpoint) / width + 0.5)) : 0;
+    layers[1].node.style.opacity = String(mix);
+    seek.value = String(position);
+    const label = stamp(position) + ' / ' + stamp(project.song_duration);
+    if (time.textContent !== label) {
+      time.textContent = label;
+      seek.setAttribute('aria-valuetext', label);
+    }
+  }
+
+  function controls() {
+    play.textContent = t(playing ? 'pause' : 'playback');
+    play.disabled = Boolean(track && !track.ready && !track.failed);
+    audioNote.textContent = !track ? t('silentPreview') : track.failed ? t('audioFailed') : '';
+  }
+
+  function pause() {
+    playing = false;
+    playAttempt++;
+    cancelAnimationFrame(animation);
+    track?.audio.pause();
+    controls();
+  }
+
+  function tick() {
+    if (!playing) return;
+    const audio = track?.audio;
+    if (audio && !track.failed && !audio.paused && !audio.ended) {
+      position = audio.currentTime;
+      clockOrigin = performance.now() - position * 1000;
+    } else {
+      position = (performance.now() - clockOrigin) / 1000;
+    }
+    position = Math.min(project.song_duration, position);
+    draw();
+    if (position >= project.song_duration) pause();
+    else animation = requestAnimationFrame(tick);
+  }
+
+  function start() {
+    if (position >= project.song_duration) position = 0;
+    const attempt = ++playAttempt;
+    clockOrigin = performance.now() - position * 1000;
+    playing = true;
+    if (track?.ready && !track.failed && position < track.audio.duration) {
+      track.audio.currentTime = position;
+      track.audio.play().catch(error => {
+        if (attempt !== playAttempt) return;
+        if (error.name === 'NotAllowedError') pause();
+        else { track.failed = true; controls(); }
+      });
+    }
+    controls();
+    tick();
+  }
+
+  function clearTrack() {
+    if (!track) return;
+    const {audio, url} = track;
+    track = null;
+    audio.onloadedmetadata = audio.onerror = null;
+    audio.pause();
+    audio.removeAttribute('src');
+    audio.load();
+    if (url) URL.revokeObjectURL(url);
+  }
+
+  async function useTrack(handle) {
+    const audio = new Audio();
+    const current = track = {handle, audio};
+    audio.preload = 'metadata';
+    audio.onloadedmetadata = () => { current.ready = true; controls(); };
+    audio.onerror = () => { current.failed = true; controls(); };
+    try {
+      const file = await handle.getFile();
+      if (track !== current) return;
+      current.url = URL.createObjectURL(file);
+      audio.src = current.url;
+    } catch {
+      if (track === current) { current.failed = true; controls(); }
+    }
+  }
+
+  play.onclick = () => playing ? pause() : start();
+  seek.oninput = () => {
+    const resume = playing;
+    pause();
+    position = Number(seek.value);
+    draw();
+    if (resume && position < project.song_duration) start();
+  };
+
+  function sync(next) {
+    if (next !== project) {
+      pause();
+      clearTrack();
+      layers.forEach(clearLayer);
+      project = next;
+      position = 0;
+      cut = null;
+      cuts = next?.cuts.filter(item => item.kind === 'main') || [];
+    }
+    panel.hidden = !cuts.length;
+    if (panel.hidden) return;
+    screen.dataset.shape = project.shape;
+    seek.max = String(project.song_duration);
+    const handle = sourceFor(project.audio_id);
+    if (handle !== track?.handle) {
+      pause();
+      clearTrack();
+      if (handle) void useTrack(handle);
+    }
+    updateCut();
+    draw();
+    controls();
+  }
+  return {sync, pause};
+}
+
 const $=id=>document.getElementById(id);
 const recentFolder=new globalThis.MVRecentFolder({databaseName:'mv-clip-prep-preferences',pickerId:'mv-clip-prep-project'});
 let pickerReady=false;
@@ -390,6 +593,7 @@ const words={
 };
 Object.assign(words.ja, {
   guide:'利用ガイド・ダウンロード',
+  sequencePreview:'本編プレビュー', playback:'再生', pause:'一時停止', missingFrame:'画像なし', silentPreview:'音源なし・無音で再生', audioFailed:'音源を再生できません・無音で再生',
   planFile:'使用する企画JSON', selectPlan:'内容の異なる企画JSONがあります。使用するファイルを選んでください。',
   cloudName:'添付時の表示名', multipleNumbered:'複数の候補があります。使用するファイルを選んでください。', rootCandidate:'プロジェクト直下の候補',
   suffixMatch:'添付時の連番を除いた候補（仮選択）', candidates:'ファイル名の候補',
@@ -399,6 +603,7 @@ Object.assign(words.ja, {
 });
 Object.assign(words.en, {
   guide:'User guide & downloads',
+  sequencePreview:'Main sequence preview', playback:'Play', pause:'Pause', missingFrame:'Image unavailable', silentPreview:'No audio · silent playback', audioFailed:'Audio unavailable · silent playback',
   planFile:'Plan JSON to use', selectPlan:'Different plan files were found. Choose the plan to use.',
   cloudName:'Upload name', multipleNumbered:'Multiple candidates found. Choose the file to use.', rootCandidate:'Project root candidate',
   suffixMatch:'Suggested match without the upload number', candidates:'Matching names',
@@ -413,6 +618,7 @@ let requestedPlan='', activePlanPath='';
 const t=k=>words[lang][k];
 const status=s=>$('status').textContent=s;
 const sourceFor=id=>files.get(matched.get(id)) || stored.get(id);
+const sequencePreview=createSequencePreview($('sequence-preview'),sourceFor,t);
 let assetsById=new Map();
 function element(tag, className='', value=''){
   const node=document.createElement(tag);
@@ -580,6 +786,7 @@ function syncSelections(){
     }
   }
   lock(busy);
+  sequencePreview.sync(plan);
 }
 function render(){
   document.documentElement.lang=lang;
@@ -590,7 +797,7 @@ function render(){
   for(const image of thumbState.keys()) clearThumb(image);
   const board=$('storyboard');
   board.replaceChildren();
-  if(!plan)return;
+  if(!plan){sequencePreview.sync(null);return;}
   assetsById=new Map(plan.assets.map(asset=>[asset.id,asset]));
   const used=new Set();
   if(plan.cuts.some(cut=>cut.audio_mode==='file')){
@@ -621,6 +828,7 @@ function render(){
 }
 async function preview(asset){
   try{
+    sequencePreview.pause();
     if(url)URL.revokeObjectURL(url);
     url=URL.createObjectURL(await sourceFor(asset.id).getFile());
     const media=element(asset.kind==='image'?'img':'audio');
@@ -678,8 +886,11 @@ $('refresh').onclick=()=>run(()=>check());
 $('planPath').onchange=()=>run(async()=>{requestedPlan=$('planPath').value;await check();});
 $('folder').onchange=()=>run(()=>check());
 $('move').onclick=()=>run(async()=>{
+ sequencePreview.sync(null);
+ try {
  const result=await navigator.locks.request('mv-clip-prep:'+plan.project_id,{ifAvailable:true},async lock=>{if(!lock)throw new Error(t('busy'));return organize(root,plan,$('folder').value,matched,name=>status(t('working')+name));});
  const destination=root.name+'/'+$('folder').value;await check();status(t('done')+destination+(result.retained.length?'\n'+t('retained')+result.retained.join(', '):''));
+ } finally { sequencePreview.sync(plan); }
 });
 $('language').onchange=()=>{
   lang=$('language').value;render();

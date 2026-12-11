@@ -1,6 +1,7 @@
 import '../browser_editor/recent-folder.js';
 import {validate,accepts,ready} from './contract.js';
 import {readJSON,scanProject,choosePlan,matchAssets,organize,initialFolder,loadExisting,optional,reusable} from './files.js';
+import {createSequencePreview} from './sequence-preview.js';
 const $=id=>document.getElementById(id);
 const recentFolder=new globalThis.MVRecentFolder({databaseName:'mv-clip-prep-preferences',pickerId:'mv-clip-prep-project'});
 let pickerReady=false;
@@ -10,6 +11,7 @@ const words={
 };
 Object.assign(words.ja, {
   guide:'利用ガイド・ダウンロード',
+  sequencePreview:'本編プレビュー', playback:'再生', pause:'一時停止', missingFrame:'画像なし', silentPreview:'音源なし・無音で再生', audioFailed:'音源を再生できません・無音で再生',
   planFile:'使用する企画JSON', selectPlan:'内容の異なる企画JSONがあります。使用するファイルを選んでください。',
   cloudName:'添付時の表示名', multipleNumbered:'複数の候補があります。使用するファイルを選んでください。', rootCandidate:'プロジェクト直下の候補',
   suffixMatch:'添付時の連番を除いた候補（仮選択）', candidates:'ファイル名の候補',
@@ -19,6 +21,7 @@ Object.assign(words.ja, {
 });
 Object.assign(words.en, {
   guide:'User guide & downloads',
+  sequencePreview:'Main sequence preview', playback:'Play', pause:'Pause', missingFrame:'Image unavailable', silentPreview:'No audio · silent playback', audioFailed:'Audio unavailable · silent playback',
   planFile:'Plan JSON to use', selectPlan:'Different plan files were found. Choose the plan to use.',
   cloudName:'Upload name', multipleNumbered:'Multiple candidates found. Choose the file to use.', rootCandidate:'Project root candidate',
   suffixMatch:'Suggested match without the upload number', candidates:'Matching names',
@@ -33,6 +36,7 @@ let requestedPlan='', activePlanPath='';
 const t=k=>words[lang][k];
 const status=s=>$('status').textContent=s;
 const sourceFor=id=>files.get(matched.get(id)) || stored.get(id);
+const sequencePreview=createSequencePreview($('sequence-preview'),sourceFor,t);
 let assetsById=new Map();
 function element(tag, className='', value=''){
   const node=document.createElement(tag);
@@ -200,6 +204,7 @@ function syncSelections(){
     }
   }
   lock(busy);
+  sequencePreview.sync(plan);
 }
 function render(){
   document.documentElement.lang=lang;
@@ -210,7 +215,7 @@ function render(){
   for(const image of thumbState.keys()) clearThumb(image);
   const board=$('storyboard');
   board.replaceChildren();
-  if(!plan)return;
+  if(!plan){sequencePreview.sync(null);return;}
   assetsById=new Map(plan.assets.map(asset=>[asset.id,asset]));
   const used=new Set();
   if(plan.cuts.some(cut=>cut.audio_mode==='file')){
@@ -241,6 +246,7 @@ function render(){
 }
 async function preview(asset){
   try{
+    sequencePreview.pause();
     if(url)URL.revokeObjectURL(url);
     url=URL.createObjectURL(await sourceFor(asset.id).getFile());
     const media=element(asset.kind==='image'?'img':'audio');
@@ -298,8 +304,11 @@ $('refresh').onclick=()=>run(()=>check());
 $('planPath').onchange=()=>run(async()=>{requestedPlan=$('planPath').value;await check();});
 $('folder').onchange=()=>run(()=>check());
 $('move').onclick=()=>run(async()=>{
+ sequencePreview.sync(null);
+ try {
  const result=await navigator.locks.request('mv-clip-prep:'+plan.project_id,{ifAvailable:true},async lock=>{if(!lock)throw new Error(t('busy'));return organize(root,plan,$('folder').value,matched,name=>status(t('working')+name));});
  const destination=root.name+'/'+$('folder').value;await check();status(t('done')+destination+(result.retained.length?'\n'+t('retained')+result.retained.join(', '):''));
+ } finally { sequencePreview.sync(plan); }
 });
 $('language').onchange=()=>{
   lang=$('language').value;render();

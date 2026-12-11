@@ -125,7 +125,7 @@ def app_html():
     app=NEXT/'mv_clip_prep'
     import re
     scripts=[(NEXT/'browser_editor'/'recent-folder.js').read_text('utf-8')]
-    for filename in ('contract.js','files.js','app.js'):
+    for filename in ('contract.js','files.js','sequence-preview.js','app.js'):
         text=(app/filename).read_text('utf-8')
         text=re.sub(r'^import .*?;\n','',text,flags=re.M)
         text=re.sub(r'\bexport (?=(?:async )?function|const )','',text)

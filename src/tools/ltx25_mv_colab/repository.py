@@ -25,7 +25,7 @@ def export_repository(destination, site, source, plugin):
             "repository-readme.md", "contract.py", "mv_runtime.py", "panel.html", "panel.js"),
         "tools": ("package_mv_clip_workflow.py",),
         "MV_Still_Studio": ("workflow_ltx_i2v.json",),
-        "mv_clip_prep": ("index.html", "style.css", "app.js", "contract.js", "files.js"),
+        "mv_clip_prep": ("index.html", "style.css", "app.js", "contract.js", "files.js", "sequence-preview.js"),
         "browser_editor": ("recent-folder.js",),
         "release/" + plugin.PLUGIN: ("plugin.json", "assets/icon.svg"),
     }
