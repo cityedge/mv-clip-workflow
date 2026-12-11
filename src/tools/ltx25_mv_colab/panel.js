@@ -1,5 +1,9 @@
   // Injected inside the existing form closure: one form and one engine, no media preload.
   let mvContext = null, mvCuts = [], mvRequest = false;
+  let mvBatch = null;
+  const batchButtons = [...root.querySelectorAll('[data-mv-count]')];
+  Object.assign(text.ja,{mvFive:'未生成を5件',mvTen:'未生成を10件',mvAll:'未生成を全件',mvDrain:'このカットが終わったら停止',mvStopping:'停止予約済み',mvSavedCount:'保存済み',mvStopped:'停止',mvBatchError:'バッチを停止しました'});
+  Object.assign(text.en,{mvFive:'Generate 5 pending',mvTen:'Generate 10 pending',mvAll:'Generate all pending',mvDrain:'Stop after current cut',mvStopping:'Stop requested',mvSavedCount:'Saved',mvStopped:'Stopped',mvBatchError:'Batch stopped'});
   Object.assign(text.ja,{mvHeading:'MVクリップ生成フォーム',mvHelp:'作品フォルダーをマイドライブ / LTX25_Colab に置き、「一覧を更新」を押してください。カットを適用し、「MVクリップを生成」を押すと renders にMP4を保存します。',mvProject:'作品',mvRefresh:'一覧を更新',mvCut:'カット（準備状況）',mvApply:'このカットを適用',mvNext:'次の未生成カット',mvManual:'カットの適用を解除',mvFinishNote:'作業終了時は「Drive保存を確定して終了」の完了を待ち、Colabの「ランタイム → ランタイムを接続解除して削除」を実行してください。',mvSelected:'適用中：',mvManualNow:'手動入力：通常の output フォルダーへ保存します。',mvReady:'準備済み',mvMissing:'素材不足',mvDone:'生成済み',mvNoNext:'未生成で準備済みのカットはありません。',mvChoose:'作品とカットを選択してください。'});
   Object.assign(text.en,{mvHeading:'MV Clip Generation Form',mvHelp:'Upload your MV folder to My Drive / LTX25_Colab, then refresh the list. Apply a cut and press Generate MV clip to save an MP4 in renders.',mvProject:'Project',mvRefresh:'Refresh list',mvCut:'Cut (readiness)',mvApply:'Apply this cut',mvNext:'Next ungenerated cut',mvManual:'Unapply cut',mvFinishNote:'When finished, wait for “Finish and save to Drive” to complete, then choose Runtime → Disconnect and delete runtime in Colab.',mvSelected:'Applied: ',mvManualNow:'Manual input: saves to the usual output folder.',mvReady:'Ready',mvMissing:'Missing media',mvDone:'Generated',mvNoNext:'No ready, ungenerated cuts remain.',mvChoose:'Select a project and cut.'});
   Object.assign(text.ja,{mvReset:'元の設定をロード',mvRestored:'元の企画設定を読み込みました。'});
@@ -85,5 +89,56 @@
     void start('mv_generate');
   };
   $('mvManual').onclick=()=>mvRun(async()=>{await mvDraft();mvContext=null;mvSetNotice('');mvRender();});
+  function batchNotice(batch, note=''){
+    $('mvBatchInfo').textContent=[mt('mvSavedCount')+' '+batch.saved+'/'+batch.total,batch.cut,note].filter(Boolean).join(' · ');
+  }
+  function stopAfterCut(){
+    if(!mvBatch)return;
+    mvBatch.stop=true;
+    batchNotice(mvBatch,mt('mvStopping'));
+    disable(busy);
+  }
+  $('mvDrain').onclick=stopAfterCut;
+  $('cancel').addEventListener('click',stopAfterCut);
+  async function generatePending(limit){
+    if(mvBatch||requesting||busy||finished)return;
+    const first=$('mvCut').value, folder=$('mvProject').value;
+    const batch=mvBatch={stop:false,saved:0,total:0,cut:''};
+    disable(busy);
+    try{
+      await mvList();
+      const index=mvCuts.findIndex(c=>c.id===first);
+      if(index<0)throw new Error(mt('mvChoose'));
+      const queue=mvCuts.slice(index).filter(c=>c.ready&&!c.completed).slice(0,limit);
+      batch.total=queue.length;
+      for(const c of queue){
+        if(batch.stop||!root.isConnected)break;
+        batch.cut=c.id;batchNotice(batch);
+        if(mvContext?.folder!==folder||mvContext.cut_id!==c.id)await mvApply(c.id);
+        if(batch.stop||!root.isConnected)break;
+        mvSetNotice('sending');
+        if(!await start('mv_generate')){
+          if(batch.stop)break;
+          throw new Error(mvDetail||mt('mvBatchError'));
+        }
+        // Read a fresh status after dispatch: lastState may still describe an earlier take.
+        let state;
+        do{
+          if(!root.isConnected)return;
+          state=await call('status');
+          if(state.mv_cut_id!==c.id)throw new Error(mt('mvBatchError'));
+          if(state.busy)await new Promise(resolve=>setTimeout(resolve,1800));
+        }while(state.busy);
+        disable(false);
+        if(state.phase!=='complete'||!state.result?.video_saved)throw new Error(state.error||state.message||state.phase);
+        batch.saved++;
+      }
+      await mvList();
+      batch.cut='';
+      batchNotice(batch,batch.stop?mt('mvStopped'):queue.length?'':mt('mvNoNext'));
+    }catch(error){batchNotice(batch,mt('mvBatchError')+' · '+error.message);}
+    finally{mvBatch=null;disable(busy);}
+  }
+  for(const button of batchButtons)button.onclick=()=>generatePending(button.dataset.mvCount==='all'?Infinity:Number(button.dataset.mvCount));
   $('language').addEventListener('change',mvRender);
   mvRender();

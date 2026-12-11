@@ -70,10 +70,16 @@ def build_notebook():
     form=replace_once(form,anchor,(HERE/'panel.html').read_text('utf-8')+'\n'+anchor)
     form=replace_once(form,"v.tiled = $('tiled').checked; return v;","v.tiled = $('tiled').checked; if(mvContext) v.mv_context=mvContext; return v;")
     form=replace_once(form,'if (rangeRevision === rangeAtRequest) {','if (rangeRevision === rangeAtRequest && !mvContext) {')
+    form=replace_once(form,'const blocked = uploading','const blocked = !!mvBatch || uploading')
     form=replace_once(form,"    $('cancel').disabled = !busy || blocked;",
                       "    $('mvGenerate').disabled = busy || blocked || !mvContext;\n"
                       "    $('mvReset').disabled = busy || blocked || !$('mvCut').value;\n"
-                      "    $('cancel').disabled = !busy || blocked;")
+                      "    for(const b of batchButtons)b.disabled=busy||blocked||!$('mvCut').value;\n"
+                      "    $('mvDrain').disabled=!mvBatch||mvBatch.stop;\n"
+                      "    $('cancel').disabled = !busy || requesting || finished || (!mvBatch && blocked);")
+    form=replace_once(form,"await call(action, values()); seenResult", "if (mvBatch && (mvBatch.stop || !root.isConnected)) { requesting=false; disable(false); return; }\n      await call(action, values()); seenResult")
+    form=replace_once(form,"if (!state.busy && previewAttempt", "if (!mvBatch && !state.busy && previewAttempt")
+    form=replace_once(form,"disable(true); await poll();\n    } catch(error)", "disable(true); await poll(); return true;\n    } catch(error)")
     form=replace_once(form,"lastState = state; disable(state.busy);",
                       "lastState = state; disable(state.busy); if (!requesting) mvProgress(state);")
     form=replace_once(form,"requesting = false; disable(false); fail(error); }\n  }\n  for (const kind",
