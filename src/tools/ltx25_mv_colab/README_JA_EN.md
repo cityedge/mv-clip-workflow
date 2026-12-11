@@ -1,4 +1,4 @@
-# MV Clip Workflow v0.2.10
+# MV Clip Workflow v0.3.0
 
 ## 日本語
 
@@ -58,3 +58,9 @@ Upload the entire resulting MV folder to My Drive/LTX25_Colab. Open the MV GPU n
 The app verifies copies in bounded 1MiB chunks before deleting originals. Interrupted moves can resume. Unrelated files are never overwritten. Draft prompt/seed/time edits save when switching cuts or choosing Unapply cut. Unapplying keeps the form values for independent edits. Closing the page does not save current edits. Original plans remain unchanged; ordinary output packages include actual settings and seeds.
 
 All existing manual controls remain available. Navigation adds only small JSON and form state; it does not preload media, create another engine or unload models. The existing pre-generation restart policy for clips over 12 seconds remains unchanged. Local verification cannot establish real Colab GPU/RAM performance; validate a short project on Colab before a full production run.
+
+## v0.3.0 の使い方 / Preview and batch generation
+
+Prepで素材を照合したら、移動ボタン直前の「本編プレビュー」で曲に合わせて静止画を再生・シークできます。Colabではまず1本生成して演出を確認し、次に開始したいカットを選んで「未生成を5件／10件／全件」を押します。「このカットが終わったら停止」で、現在のMP4を保存して区切れます。
+
+Preview the timed storyboard with the shared song before moving media. In Colab, try a single take, then select the starting cut and generate up to 5, 10 or all remaining ready cuts. Keep the form open. Stop after current cut lets the current MP4 finish saving.
