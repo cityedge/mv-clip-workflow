@@ -38,5 +38,8 @@ def export_repository(destination, site, source, plugin):
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(source / relative, target)
     shutil.copyfile(source / "tools/ltx25_mv_colab/repository-readme.md", destination / "README.md")
+    notes = source.parent if source.name == "src" else source / "tools/ltx25_mv_colab"
+    for name in ("CHANGELOG.md", "TECHNICAL_NOTES.md"):
+        shutil.copyfile(notes / name, destination / name)
     shutil.copyfile(site / "LICENSE", destination / "LICENSE")
     (destination / ".gitignore").write_text("/output/\n/.venv/\n__pycache__/\n*.pyc\n", encoding="utf-8")

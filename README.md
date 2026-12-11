@@ -12,9 +12,11 @@ For offline use, extract the repository and open `docs/index.html` in desktop Ch
 
 ## 配布と更新
 
+- 素材の配置例、2種類のJSONの仕様、CPU・GPUノートブックの処理、生成物と下書きの保存先は技術ノートにあります。[技術ノート / Technical notes](TECHNICAL_NOTES.md)
+- 公開版ごとの変更点と配布ZIPは変更履歴から確認できます。[変更履歴 / Changelog](CHANGELOG.md)
 - `docs/` はそのまま配信できる静的サイト。各ノートブックは実行コードを内包し、モデルは利用者のDriveに保存します。作品や認証情報をリポジトリに追加する必要はありません。
 - `src/` はこのパッケージのビルド用ソースです。通常版Colabや編集アプリのリポジトリをチェックアウトする作業は不要です。
 - 開発者はPython 3.10以降とPyYAMLを用意し、ルートで `python -B src/tools/ltx25_mv_colab/build.py --refresh-pages` を実行します。`docs/` と `output/mv-clip-workflow/` の配布ZIPが更新されます。企画スキルが出力JSONを検査する実行環境には `jsonschema>=4.18` も必要です。
-- GitHubで公開するときは Settings → Pages → **Deploy from a branch** で `main` と `/docs` を選びます。相対リンクを使っているので、リポジトリ名や公開URLの埋め込みは不要です。<a href="https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site" target="_blank" rel="noopener noreferrer">GitHub Pagesの公開元設定</a>
+- GitHubで公開するときは Settings → Pages → **Deploy from a branch** で `main` と `/docs` を選びます。<a href="https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site" target="_blank" rel="noopener noreferrer">GitHub Pagesの公開元設定</a>
 
 ソフトウェアの配布条件は[LICENSE](LICENSE)にあります。モデルの利用条件はCPUノートブックに記載の配布元で確認してください。

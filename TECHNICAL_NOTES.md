@@ -1,0 +1,121 @@
+# MV Clip Workflow 技術ノート
+
+対象はパッケージ **v0.2.10**、同梱プラグイン **v0.6.0**、LTX生成フォーム **v1.0.20**。例には配布物の24秒のサンプル作品「雨の街」を使います。[企画JSONの完全な例](docs/mv-video-plan.example.json) · [変更履歴](CHANGELOG.md)
+
+## どこで何を処理するか
+
+| 実行場所 | 入力 | 処理と出力 |
+|---|---|---|
+| チャットの企画・字幕スキル | セクション付き歌詞、歌詞SRT、正確な曲尺、必要に応じて参照画像 | コンテと画像指示を `mv-production-plan.md`、カットの時刻・素材ID・英語プロンプトを `mv-video-plan.json` に保存。企画JSONを検査し、リリックモーション用の `jizura.srt` も渡す。 |
+| 画像生成スキル、または外部の画像生成サービス | 指示書の日本語プロンプトと参照画像 | カットの開始画像と、FLF2Vで使う終了画像を制作。画像生成スキルの累積ZIPには画像・状態・企画ファイルが入り、途中再開に使える。 |
+| ブラウザのMV Clip Prep | ローカルの親プロジェクトフォルダー | File System Access APIで、利用者が選んだディレクトリ配下を検索。企画の素材IDと実ファイルを対応付け、アップロード用の作品フォルダーを作る。Driveへのアップロードは利用者が行う。 |
+| Colab CPU | モデルマニフェスト、Google Drive | 初回にモデルをDriveの共通フォルダーへ配置して検査。作品を追加したときも同じモデルを使える。 |
+| Colab GPU | 作品の `project.json`、配置済み画像・音源、共通モデル | 選択カットをフォームへ適用。生成ボタンで素材を前処理し、ComfyUIでLTX-2.5を実行。テイクをMP4としてDriveへ戻す。 |
+| 編集 | 採用したMP4と元のフル音源 | MV Clip Studio Webで本編とカットインを配置。歌詞のリリックモーションには、企画時に保存した字幕をJIZURAで開く。 |
+
+## ファイル配置
+
+**1. ローカルでPrepに開かせるのは親プロジェクトです。** 素材は直下にもサブフォルダーにも置けます。以下は画像ZIPを展開した場合の一例です。
+
+```text
+雨の街プロジェクト/
+  song.wav
+  mv-production-plan.md
+  jizura.srt
+  生成画像/
+    mv-video-plan.json
+    images/
+      C001_start.png
+      C002_start.png
+      C002_end.png
+      KI01_start.png
+```
+
+**2. Prepで整理したら、親直下にできた「雨の街」フォルダー全体をDriveへアップロードします。** GPU版は `LTX25_Colab` の直下で、直下に `project.json` を持つ作品を探します。フォルダーをもう一段包むと一覧に現れません。
+
+```text
+マイドライブ/LTX25_Colab/
+  models/                         CPU版が準備。全作品で共有
+    diffusion_models/
+    text_encoders/
+    vae/
+    latent_upscale_models/
+  雨の街/                         Prepが作った作品フォルダー
+    project.json                  配置済み素材とカット設定
+    move-journal.json             Prepがローカルでの移動を再開するための記録
+    audio/song.wav
+    images/C001_start.png
+    images/C002_start.png
+    images/C002_end.png
+    images/KI01_start.png
+    renders/C001_T01_song_000_000-012_000.mp4
+    progress/C001.json            生成の進捗・保存済みテイクへのパス
+    progress/C001.draft.json      フォームの下書き
+  output/                         下段の通常生成。ジョブごとに保存
+```
+
+`renders/` と `progress/` のファイルはGPU版の操作時に作られます。Markdown・元歌詞・SRT・人物参照専用の画像はローカルで保管できます。GPU版が参照する生成素材は `project.json` の `assets` で決まります。
+
+## 企画JSONから配置済みJSONまで
+
+| 項目 | 規則 |
+|---|---|
+| 形式 | 企画スキルの出力は `mv-video-plan.json`（`format: "mv-video-plan/1"`）。Prepの出力は `project.json`（`format: "mv-colab-project/1"`）。どちらもUTF-8のJSON。読み込み上限は2 MiB、素材・カットはそれぞれ最大1,000件。 |
+| 作品 | `project_id` は企画更新時も維持する識別子。`title` は表示名。`shape` は `landscape`、`portrait`、`square`。`song_duration` は曲全体の秒数。`audio_id` は共通音源の素材IDで、全編音源なしなら `null`。 |
+| 素材 | `assets[]` の `id` は素材内で一意。`kind` は `image` または `audio`。対応形式は画像がPNG/JPEG/WebP、音源がWAV/MP3/FLAC/M4A/OGG。`filename` と `filename_hint` は拡張子を含むファイル名。ディレクトリの指定は配置後の `path` が担う。 |
+| カット | `cuts[]` に一意な `id`、`kind`、`section`、`label`、`mode`、`start_image`、`end_image`、`audio_mode`、`start`、`end`、`seconds`、`prompt` を記載。`prompt` は英語の動画指示。I2Vは開始画像IDと終了側 `null`、FLF2Vは両方の画像IDを持つ。複数カットから同じ素材IDを参照できる。 |
+| 時刻 | `main` は曲頭基準の秒数で、0から曲末まで連続し、`seconds = end − start`。企画JSONでは本編の後に `cutin` を並べる。カットインは `start` と `end` が `null`、`audio_mode: "none"` で尺だけを持つ。各カットは1〜30秒。本編の間奏でも曲音源を使うなら `audio_mode: "file"`。 |
+| 配置情報 | Prepが各素材に作品フォルダー相対の `path` と実サイズ `bytes` を追加。例は `"path": "images/C002_end.png"`。未配置の素材は両方 `null`。GPU版は開始画像・必要な終了画像・使用音源のパスとバイト数が合うカットを「準備済み」にする。 |
+
+たとえば「雨の街」の `C002` を適用すると、`C002_START` と `C002_END` を各画像の `path` に解決し、`SONG` の12秒から24秒を使ってFLF2Vを生成します。`KI01` は画像1枚と3秒の尺だけで生成し、編集時に挿入位置を決めます。
+
+スキルは保存した企画JSONにスキーマ検査とID・タイムラインの照合を実行します。開発者が再検査する場合は、Pythonと `jsonschema>=4.18` を用意し、リポジトリ直下で次を実行できます。[JSON Schema](src/.agents/skills/plan-colab-mv/references/video-plan.schema.json) · [ファイル名と各フィールドの詳細](src/.agents/skills/plan-colab-mv/references/video-plan.md)
+
+```shell
+python -X utf8 src/.agents/skills/plan-colab-mv/scripts/validate_video_plan.py docs/mv-video-plan.example.json
+```
+
+## Prepがファイルを選び、移動する手順
+
+1. 親フォルダー配下を再帰検索します。ドットで始まる項目と整理済み作品フォルダーは探索から外します。企画JSONが複数あってバイト単位で同一なら直下を優先し、内容が異なる場合は相対パスで選びます。
+2. ローカル名が確定していれば `filename` を使います。添付時の表示名だけが判明していれば `filename: null` と `filename_hint` を使います。たとえば `song (1).wav` が添付表示名なら、番号あり・なしの両方を候補にできます。旧JSONの連番付き名称も照合できます。複数候補は直下を優先し、連番付きの候補がすべてサブフォルダーにある場合は手動選択です。
+3. 選ばれた実ファイルを `audio/` または `images/` へコピーし、1 MiBずつ内容を照合します。途中経過を `move-journal.json` に記録し、配置済みJSONを書いた後、元ファイルをもう一度照合して削除します。中断時は同じ親・作品フォルダーで再開できます。無関係な同名フォルダーへの書き込みは拒否します。[検索・照合・移動の実装](src/mv_clip_prep/files.js)
+
+## CPUとGPUの処理
+
+- **CPU版**　Driveにモデル用ディレクトリを作り、利用条件の確認後にモデルを取得します。対象はTransformer、テキストエンコーダ、映像VAE、音声VAE、空間アップスケーラの5ファイル。手動配置も可能です。④でファイルの配置・サイズを確認し、Driveへの保存を確定してからCPUランタイムを終了します。正確なファイル名・保存先・バイト数・取得元リビジョンはマニフェストにあります。[モデルマニフェスト](src/tools/ltx25_colab/manifest.json)
+- **GPU版**　①でDriveを接続し、Colabランタイム内で専用のComfyUIを起動します。②のフォームは選択カットの画像パス・音源パス・時刻をそのエンジンに渡します。フル音源をUIにアップロードし直す手順は不要です。企画選択のたびに全画像や音源をRAMへ展開する処理はありません。[MVフォームとカット読込](src/tools/ltx25_mv_colab/mv_runtime.py) · [エンジンの初期化・実行](src/tools/ltx25_colab/runtime.py)
+- **生成**　画像を指定サイズへ合わせ、音源ありなら指定区間を切り出します。出力は24 fps、横896×512・縦512×896・正方形640×640。完成フレーム数を24 fpsに合わせ、内部生成用には必要な `8n+1` フレームに広げ、完成尺に切り戻します。第1パス8ステップ、空間拡大後の第2パス3ステップ。入力Seedが `-1` なら生成ごとに抽選し、第2パスのSeedは0です。音源なしは音声条件を外したグラフで無音MP4を作ります。[前処理とグラフ構築](src/tools/ltx25_colab/core.py) · [元のComfyUIグラフ](src/MV_Still_Studio/workflow_ltx_i2v.json)
+- **方式とメモリ**　企画カットはI2VとFLF2Vに対応。手動フォームではT2Vと、終了画像だけのLF2Vも使えます。FLF2V/LF2Vの「参照画像の処理前にGPUメモリを確保」は参照画像のエンコード時に使う設定で、出力時のタイル復号とは独立しています。通常は最大12秒、長尺モードは最大30秒です。完成尺が12秒を超え、現在のエンジンで生成を試行済みなら、生成前にエンジンを再起動します。
+
+## カットを開き直したときの値
+
+| 操作 | 読み書きする内容 |
+|---|---|
+| このカットを適用 | 企画の方式、素材、時刻、プロンプトを読み、同じカットの下書きが有効なら編集値を復元します。画像・音源パスは配置情報から毎回解決します。 |
+| カットを切り替える・解除する | 適用中カットのプロンプト・Seed・時刻などを `progress/<ID>.draft.json` に保存します。作品切替や一覧更新でも保存します。入力直後・生成ボタンを押した瞬間・ブラウザを閉じた時点は下書きの保存契機ではありません。 |
+| 元の設定をロード | 一覧で選んだカットの下書きをリセットして企画値を適用します。Colab側の初期値はSeed `-1`、タイル復号オフ、FLF2VのGPUメモリ確保オン。長尺は企画尺が12秒を超えるとオンになります。 |
+| 生成済みの判定 | `progress/<ID>.json` の直近成功記録と出力先の存在を確認します。作品ID・画面比率・カット定義・参照素材の配置情報から計算した指紋を照合します。これは設定情報のハッシュで、素材本体の内容ハッシュではありません。 |
+
+通常適用で下書きにタイル復号の指定がない場合はフォームの現在値を使います。またI2V復元後に手動でFLF2Vへ変更すると、その方式で前に編集したプロンプトや非表示だったチェック状態が現れる場合があります。企画のFLF2Vカットを初期化するには、そのカットを選んで「元の設定をロード」を使います。
+
+## 出力と再試行
+
+| ボタン | 保存先 | 使い道 |
+|---|---|---|
+| 上段「MVクリップを生成」 | `作品/renders/<カットID>_T01_<名前>.mp4` | 編集用の動画。再生成すると `T02` 以降になります。本編の自動命名では末尾に音源の開始・終了時刻が付きます。 |
+| 下段「動画を生成」 | `LTX25_Colab/output/<ジョブ名>/` | 手動生成や設定確認。MP4、実際のSeedを含む `settings.json`、`workflow.api.json`、`performance.json`、ログ、使用素材、ZIPを保存します。 |
+
+「作品」に出ない場合はDrive上の階層と `project.json` の位置を確認します。特定のカットだけ「素材不足」なら、そのカットのIDから `assets[].path` を引き、ファイルの存在と `bytes` を確認してください。生成成功後にDrive保存だけ失敗した場合は、ランタイムを維持したまま「Drive保存を再試行」を使うと、そのテイクの保存を続行できます。
+
+## ソースと配布物
+
+公開サイトは `docs/`。ブラウザアプリのソースは [mv_clip_prep](src/mv_clip_prep)、ノートブックの共通生成処理は [ltx25_colab](src/tools/ltx25_colab)、MV専用のフォーム・保存処理は [ltx25_mv_colab](src/tools/ltx25_mv_colab) にあります。公開ノートブックはPython・フォーム・グラフを埋め込んだ生成物です。再ビルドはリポジトリ直下で次を実行します。[ビルダー](src/tools/ltx25_mv_colab/build.py) · [開発環境と公開方法](README.md)
+
+```shell
+python -B src/tools/ltx25_mv_colab/build.py --refresh-pages
+```
+
+## English quick reference
+
+Open the local parent project in Prep. It locates the plan and media recursively and creates a child folder containing `project.json`, `audio/` and `images/`. Upload **that child folder** directly into `My Drive/LTX25_Colab/`. The CPU notebook prepares the shared models. The GPU notebook reads the prepared project, resolves the selected cut’s media by relative path and size, and submits one generation job when requested. Use the upper button for numbered MP4 takes under the project’s `renders/`, or the lower button for a full diagnostic package under the shared `output/`. The editable draft and last successful take are recorded separately under `progress/`.
