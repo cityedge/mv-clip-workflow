@@ -1,4 +1,4 @@
-# MV Clip Workflow v0.3.0
+# MV Clip Workflow v0.3.1
 
 ## 日本語
 
@@ -59,8 +59,12 @@ The app verifies copies in bounded 1MiB chunks before deleting originals. Interr
 
 All existing manual controls remain available. Navigation adds only small JSON and form state; it does not preload media, create another engine or unload models. The existing pre-generation restart policy for clips over 12 seconds remains unchanged. Local verification cannot establish real Colab GPU/RAM performance; validate a short project on Colab before a full production run.
 
-## v0.3.0 の使い方 / Preview and batch generation
+## v0.3.1 の使い方 / Preview and batch generation
 
 Prepで素材を照合したら、移動ボタン直前の「本編プレビュー」で曲に合わせて静止画を再生・シークできます。Colabではまず1本生成して演出を確認し、次に開始したいカットを選んで「未生成を5件／10件／全件」を押します。「このカットが終わったら停止」で、現在のMP4を保存して区切れます。
 
 Preview the timed storyboard with the shared song before moving media. In Colab, try a single take, then select the starting cut and generate up to 5, 10 or all remaining ready cuts. Keep the form open. Stop after current cut lets the current MP4 finish saving.
+
+「末尾まで進んだら先頭に戻って未生成を探す」をオンにすると、選択位置より前も一度だけ確認します。既定はオフで、5件・10件の上限は折り返し前後の合計です。
+
+Enable batch wraparound to include earlier cuts once. The option defaults to off. The batch limit applies across both parts of the list.

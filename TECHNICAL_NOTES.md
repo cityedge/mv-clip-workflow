@@ -1,6 +1,6 @@
 # MV Clip Workflow 技術ノート
 
-対象はパッケージ **v0.3.0**、同梱プラグイン **v0.6.0**、LTX生成フォーム **v1.0.20**。例には配布物の24秒のサンプル作品「雨の街」を使います。[企画JSONの完全な例](docs/mv-video-plan.example.json) · [変更履歴](CHANGELOG.md)
+対象はパッケージ **v0.3.1**、同梱プラグイン **v0.6.0**、LTX生成フォーム **v1.0.20**。例には配布物の24秒のサンプル作品「雨の街」を使います。[企画JSONの完全な例](docs/mv-video-plan.example.json) · [変更履歴](CHANGELOG.md)
 
 ## どこで何を処理するか
 
