@@ -557,6 +557,9 @@ class ColabApp:
             self.recorder = PerformanceRecorder()
             self.recorder.start()
         try:
+            if not self.ready and action == "generate":
+                self.update(phase="restarting", message="中止後のエンジンを起動 / Starting engine after cancellation")
+                self.start_backend(cancelable=True)
             self.update(message="入力素材を準備 / Preparing inputs", phase="preparing")
             guide_memory = values.get("guide_memory", True)
             if type(guide_memory) is not bool:
@@ -741,7 +744,8 @@ class ColabApp:
                     self.upload_names[str(Path(result["path"]))] = result["name"]
                 return result
             if action in ("preview", "generate"):
-                if not self.ready:
+                resume_cancelled = action == "generate" and self.state["phase"] == "cancelled" and self.info
+                if not self.ready and not resume_cancelled:
                     raise RuntimeError("①を実行してください / Run setup cell ① first")
                 if getattr(self, "pending_save", None):
                     raise RuntimeError("先にDrive保存を再試行してください / Retry the pending Drive save first")
