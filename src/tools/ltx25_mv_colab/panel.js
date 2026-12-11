@@ -2,6 +2,8 @@
   let mvContext = null, mvCuts = [], mvRequest = false;
   let mvBatch = null;
   const batchButtons = [...root.querySelectorAll('[data-mv-count]')];
+  text.ja.mvWrap='末尾まで進んだら先頭に戻って未生成を探す';
+  text.en.mvWrap='Wrap to the beginning to find remaining cuts';
   Object.assign(text.ja,{mvFive:'未生成を5件',mvTen:'未生成を10件',mvAll:'未生成を全件',mvDrain:'このカットが終わったら停止',mvStopping:'停止予約済み',mvSavedCount:'保存済み',mvStopped:'停止',mvBatchError:'バッチを停止しました'});
   Object.assign(text.en,{mvFive:'Generate 5 pending',mvTen:'Generate 10 pending',mvAll:'Generate all pending',mvDrain:'Stop after current cut',mvStopping:'Stop requested',mvSavedCount:'Saved',mvStopped:'Stopped',mvBatchError:'Batch stopped'});
   Object.assign(text.ja,{mvHeading:'MVクリップ生成フォーム',mvHelp:'作品フォルダーをマイドライブ / LTX25_Colab に置き、「一覧を更新」を押してください。カットを適用し、「MVクリップを生成」を押すと renders にMP4を保存します。',mvProject:'作品',mvRefresh:'一覧を更新',mvCut:'カット（準備状況）',mvApply:'このカットを適用',mvNext:'次の未生成カット',mvManual:'カットの適用を解除',mvFinishNote:'作業終了時は「Drive保存を確定して終了」の完了を待ち、Colabの「ランタイム → ランタイムを接続解除して削除」を実行してください。',mvSelected:'適用中：',mvManualNow:'手動入力：通常の output フォルダーへ保存します。',mvReady:'準備済み',mvMissing:'素材不足',mvDone:'生成済み',mvNoNext:'未生成で準備済みのカットはありません。',mvChoose:'作品とカットを選択してください。'});
@@ -109,7 +111,9 @@
       await mvList();
       const index=mvCuts.findIndex(c=>c.id===first);
       if(index<0)throw new Error(mt('mvChoose'));
-      const queue=mvCuts.slice(index).filter(c=>c.ready&&!c.completed).slice(0,limit);
+      const ordered=mvCuts.slice(index);
+      if($('mvWrap').checked)ordered.push(...mvCuts.slice(0,index));
+      const queue=ordered.filter(c=>c.ready&&!c.completed).slice(0,limit);
       batch.total=queue.length;
       for(const c of queue){
         if(batch.stop||!root.isConnected)break;
