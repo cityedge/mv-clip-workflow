@@ -5,7 +5,7 @@ import re
 import shutil
 import uuid
 from pathlib import Path
-from ltx25_runtime import ColabApp
+from ltx25_runtime import ColabApp, MANIFEST
 from mv_contract import load_json, validate, inside, leaf
 
 
@@ -22,12 +22,19 @@ def fingerprint(p, c):
     return hashlib.sha256(json.dumps([p['project_id'],p['shape'],assets,c],sort_keys=True,ensure_ascii=False).encode()).hexdigest()
 
 
-def save_flat_video(directory, video, cut_id):
+def save_flat_video(directory, video, cut_id, model):
     """Prefix the take number so the editor can still read the time range at the end."""
     directory.mkdir(parents=True, exist_ok=True)
-    take = 1
+    # Older builds used the first 24 characters and no model tag. Keep those
+    # takes in the sequence even if the title, time range or engine changes.
+    prefix = cut_id[:24]
+    if len(cut_id) > 24:
+        prefix = cut_id[:15] + '_' + hashlib.sha256(cut_id.encode()).hexdigest()[:8]
+    pattern = re.compile(rf'(?:{re.escape(prefix)}|{re.escape(cut_id[:24])})_T([0-9]+)_.+\.mp4', re.I)
+    take = 1 + max((int(m[1]) for p in directory.iterdir() if (m := pattern.fullmatch(p.name))), default=0)
     while True:
-        target = directory / f'{cut_id[:24]}_T{take:02d}_{video.name}'
+        filename = video.name.removeprefix(model + '_')
+        target = directory / f'{prefix}_T{take:02d}_{model}_{filename}'
         partial = target.with_suffix('.mp4.partial')
         take += 1
         if target.exists():
@@ -49,6 +56,9 @@ def save_flat_video(directory, video, cut_id):
 
 
 class MVColabApp(ColabApp):
+    model_tag = MANIFEST.get('model', 'LTX25')
+    supports_full8 = True
+
     def project(self, folder):
         if not leaf(folder) or folder.lower() in ('models','output'):
             raise ValueError('Invalid MV folder')
@@ -86,7 +96,7 @@ class MVColabApp(ColabApp):
             raise ValueError('素材が不足しています / Cut is not ready')
         original=next(x for x in p['cuts'] if x['id']==cut_id)
         context={'folder':folder,'project_id':p['project_id'],'cut_id':cut_id,'fingerprint':fingerprint(p,original),'planned':original}
-        v={'mode':c['mode'],'audio_mode':c['audio_mode'],'image':available[c['start_image']],
+        v={'method':'8plus3','mode':c['mode'],'audio_mode':c['audio_mode'],'image':available[c['start_image']],
            'end_image':available.get(c['end_image'],''),'audio':available.get(p['audio_id'],'') if c['audio_mode']=='file' else '',
            'start':c['start'] or 0,'end':c['end'] or c['seconds'],'seconds':c['seconds'],
            'shape':p['shape'],'fit':'crop','prompt':c['prompt'],'seed':-1,'title':c['id'],
@@ -104,6 +114,8 @@ class MVColabApp(ColabApp):
             if saved.get('fingerprint')==context['fingerprint']:
                 # Restore edits except machine-local/Drive paths. Planned paths are resolved afresh.
                 edits = saved.get('values', {})
+                if edits.get('method') == 'full8':
+                    v['method'] = 'full8'
                 for k in ('prompt','seed','start','end','seconds','shape','fit','title','auto_name','long_mode','tiled'):
                     if k in edits: v[k]=edits[k]
                 # Older I2V drafts contain the generator's effective false even though
@@ -174,16 +186,18 @@ class MVColabApp(ColabApp):
         root,_=self.project(ctx['folder'])
         path=root/'progress'/(ctx['cut_id']+'.json')
         old=load_json(path) if path.exists() else {}
-        record={**old,'status':status,'attempt':ctx['attempt'],'fingerprint':ctx['fingerprint']}
+        record={**old,'status':status,'attempt':ctx['attempt'],'fingerprint':ctx['fingerprint'],
+                'model':self.model_tag,'method':ctx.get('method','8plus3')}
         if status=='complete':
-            record['last_success']={'fingerprint':ctx['fingerprint'],'destination':destination,'attempt':ctx['attempt']}
+            record['last_success']={'fingerprint':ctx['fingerprint'],'destination':destination,
+                                    'attempt':ctx['attempt'],'model':self.model_tag,'method':record['method']}
         atomic_json(path,record)
 
     def work(self, action, values):
         ctx=values.get('mv_context') if action=='generate' else None
         self.mv_active=None
         if ctx:
-            ctx={**ctx,'attempt':uuid.uuid4().hex}
+            ctx={**ctx,'attempt':uuid.uuid4().hex,'method':values.get('method','8plus3')}
             try:
                 self.record(ctx,'running')
                 self.mv_active=ctx
@@ -217,7 +231,7 @@ class MVColabApp(ColabApp):
             if p['project_id']!=ctx['project_id']:
                 raise ValueError('作品フォルダーが入れ替わっています / Project folder changed')
             if not context['video_saved']:
-                context['mv_file']=save_flat_video(inside(root,'renders'),context['video'],ctx['cut_id'])
+                context['mv_file']=save_flat_video(inside(root,'renders'),context['video'],ctx['cut_id'],self.model_tag)
                 context['video_saved']=True
             self.record(ctx,'complete',context['mv_file'].relative_to(root).as_posix())
             context['saved']=True

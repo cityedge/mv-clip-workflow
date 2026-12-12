@@ -573,6 +573,12 @@ class ColabApp:
                                   mode=values.get("mode", "i2v"), audio_mode=values.get("audio_mode", "file"),
                                   long_mode=values.get("long_mode", False), end_image_path=values.get("end_image", ""))
             plan["guide_memory"] = guide_memory and plan["mode"] in ("flf2v", "lf2v")
+            model_tag = getattr(self, "model_tag", None)
+            if model_tag:
+                plan["method"] = values.get("method", "8plus3")
+                if plan["method"] not in ("8plus3", "full8"):
+                    raise ValueError("生成方式が不正です / Invalid generation method")
+            full8 = plan.get("method") == "full8"
             if plan["audio_mode"] == "file":
                 plan["source_audio"] = self.source_file_name(values.get("audio", ""))
             for source_key, input_key in (("source_image", "image"), ("source_end_image", "end_image")):
@@ -599,6 +605,8 @@ class ColabApp:
             if not 0 <= seed <= 2**53 - 1:
                 raise ValueError("Seedは-1または0〜9007199254740991 / Invalid seed")
             title = automatic_name(plan["source_audio"], plan) if auto_name else safe_name(values.get("title", "clip"))
+            if model_tag:
+                title = model_tag + ("_F8_" if full8 else "_") + title
             stamp = datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%d_%H%M%S")
             name = f"{stamp}_{title}_{job[:8]}"
             graph = build_graph(TEMPLATE, MANIFEST, plan, job, prompt, seed, name, bool(values.get("tiled", False)))
@@ -624,13 +632,17 @@ class ColabApp:
             settings = {"version": MANIFEST["version"], "mode": plan["mode"], "audio_mode": plan["audio_mode"],
                         "auto_name": auto_name, "output_name": video.name,
                         "output_audio": "source" if plan["audio_mode"] == "file" else "none", "created_utc": stamp, "prompt": prompt,
-                        "seed": seed, "pass2_seed": 0, "steps": [8, 3], "cfg": 1, "sampler": "euler_ancestral",
+                        "seed": seed, "pass2_seed": None if full8 else 0, "steps": [8] if full8 else [8, 3],
+                        "cfg": 1, "sampler": "euler_ancestral",
                         "clip": plan, "long_mode": plan["long_mode"], "tiled_decode": bool(values.get("tiled", False)),
                         "guide_memory": plan["guide_memory"],
                         "engine_restarted_before_generation": restarted,
                         "models": MANIFEST, "runtime": self.info,
                         "elapsed_seconds": self.operation_elapsed(),
                         "elapsed_scope": "Start through local MP4, including model loading; excluding packaging and Drive save"}
+            if model_tag:
+                settings["model"] = model_tag
+                settings["method"] = plan["method"]
             performance = self.recorder.stop()
             self.recorder = None
             self.update(performance=performance)

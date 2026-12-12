@@ -1,6 +1,12 @@
   // Injected inside the existing form closure: one form and one engine, no media preload.
   let mvContext = null, mvCuts = [], mvRequest = false;
   let mvBatch = null;
+  Object.assign(text.ja,{intro:'24 fps · 8＋3 / フル8 · MV Clip Workflow v__MV_VERSION__',
+    method:'生成方式',standard:'8＋3（標準・2パス）',full8:'フル8（F8・1パス）',
+    methodHelp:'フル8は最終解像度で生成するため、時間がかかります。方式の変更は適用中のカットに保存されます。'});
+  Object.assign(text.en,{intro:'24 fps · 8 + 3 / Full 8 · MV Clip Workflow v__MV_VERSION__',
+    method:'Generation method',standard:'8 + 3 (default, two passes)',full8:'Full 8 (F8, one pass)',
+    methodHelp:'Full 8 samples at output resolution and takes longer. Changes are saved to the applied cut.'});
   const batchButtons = [...root.querySelectorAll('[data-mv-count]')];
   text.ja.mvWrap='末尾まで進んだら先頭に戻って未生成を探す';
   text.en.mvWrap='Wrap to the beginning to find remaining cuts';
@@ -38,6 +44,10 @@
     $('mvCurrent').textContent=mvContext?mt('mvSelected')+mvContext.folder+' / '+mvContext.cut_id:mt('mvManualNow');
   }
   async function mvDraft(){if(mvContext)await call('mv_draft',values());}
+  for(const id of ['standard','full8']) $(id).onchange=()=>{
+    invalidatePreview();
+    if(mvContext)void mvRun(mvDraft);
+  };
   async function mvList(){
     const folder=$('mvProject').value;
     mvCuts=folder?(await call('mv_cuts',{folder})).cuts:[];
@@ -61,6 +71,8 @@
     for(const key of ['image','audio','start','end','seconds','shape','fit','seed','title'])$(key).value=v[key];
     $('endImage').value=v.end_image;
     for(const [key,id]of [['long_mode','longMode'],['auto_name','autoName'],['tiled','tiled'],['guide_memory','guideMemory']])if(key in v)$(id).checked=v[key];
+    // Always assign a method, including for old drafts and automatic batch navigation.
+    $(v.method==='full8'?'full8':'standard').checked=true;
     mvContext=v.mv_context;mvSetNotice('');renderMode();$('prompt').value=v.prompt;prompts[promptKey]=v.prompt;
     $('mvCut').value=cutId;mvRender();renderRange();
     // Only the selected images get thumbnails. No all-scene image/audio/video loading.

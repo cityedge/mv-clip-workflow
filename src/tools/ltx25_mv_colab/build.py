@@ -11,10 +11,13 @@ import zipfile
 HERE=Path(__file__).resolve().parent
 NEXT=HERE.parents[1]
 WORKSPACE=NEXT.parent
-VERSION='0.3.1'
+VERSION='0.5.0'
 OUTPUT=WORKSPACE/'output'/'mv-clip-workflow'/('v'+VERSION)
 CPU_NAME='01_Prepare_Models_CPU.ipynb'
 GPU_NAME='02_Generate_Clips_GPU.ipynb'
+CPU23_NAME='03_Prepare_Models_CPU_LTX23.ipynb'
+GPU23_NAME='04_Generate_Clips_GPU_LTX23.ipynb'
+MANIFEST23=json.loads((HERE/'manifest23.json').read_text('utf-8'))
 PLUGIN_ZIP='mv-clip-workflow.zip'
 
 
@@ -57,7 +60,65 @@ def fold_manual_input_guide(nb):
     nb['metadata']['colab'].setdefault('collapsed_sections', []).append('mv-manual-guide')
 
 
-def build_notebook():
+def cpu23_notebook():
+    helpers='\n\n'.join(p.read_text('utf-8') for p in
+        (base.HERE/'prepare.py',base.HERE/'maintenance.py',HERE/'prepare23.py'))
+    setup='''#@title ① Driveに接続 / Connect Drive
+DRIVE_ROOT = "/content/drive/MyDrive/LTX25_Colab" #@param {type:"string"}
+''' + helpers + '\nMANIFEST_23 = ' + repr(MANIFEST23) + '\nprepare_folders(MANIFEST_23, DRIVE_ROOT)\n'
+    check='''if "MANIFEST_23" not in globals():
+    raise RuntimeError("先に①を実行してください / Run ① first")
+'''
+    links=['## 手動ダウンロード / Manual downloads',
+           '①の後、各ファイルを表示のフォルダーへ同名で配置し、④へ進みます。サイズが違う既存ファイルは退避してから③を再実行してください。',
+           'After ①, upload each file under its original name and run ④. Move any wrong-sized file aside before retrying ③.',
+           '| File | GB | LTX25_Colab/models/ |','|---|---:|---|']
+    for spec in MANIFEST23['files']:
+        url=f"https://huggingface.co/{spec['repo_id']}/blob/{spec['revision']}/{spec['path']}"
+        links.append(f"| [{spec['name']}]({url}) | {spec['bytes']/1e9:.2f} | {spec['folder']}/ |")
+    return base.notebook([
+        ('markdown',f'''# MV Clip Workflow — LTX 2.3 / v{VERSION} · モデル準備 / Prepare models
+
+初回のみCPUで実行します。Driveに約41 GBのモデルと作品用の空き、一時ディスクに約22 GBの空きが必要です。2.5版と同じ **LTX25_Colab** を使います。2.5の導入や作品のコピーは不要です。
+
+Use a CPU runtime once. Allow ~41 GB on Drive plus space for projects and ~22 GB of local temporary disk. The shared LTX25_Colab folder works with or without 2.5.
+
+## ① 保存先を準備 / Create folders
+'''),
+        ('code',setup),
+        ('markdown','''## ② 配布元と利用条件を確認 / Review model terms
+
+[Lightricks LTX-2.3](https://huggingface.co/Lightricks/LTX-2.3) · [Kijai INT8 ConvRot / VAE / projection](https://huggingface.co/Kijai/LTX2.3_comfy) · [Stick9190 Gemma 3 12B IT INT8 ConvRot](https://huggingface.co/Stick9190/gemma-3-12b-it-int8-convrot) · [Gemma terms](https://ai.google.dev/gemma/terms)
+
+旧試作版でテキストエンコーダー以外の5ファイルを配置済みなら、③で新しいテキストエンコーダーだけを追加します（約14.08 GB）。以前のエンコーダーはそのまま残せます。
+If the other five files are already present, ③ adds only the new text encoder (~14.08 GB). You can keep the previous encoder.
+
+利用条件を確認してから③を実行します。自動取得できない場合は末尾の手動手順を使えます。
+Review the terms before running ③. See manual links below if automatic downloads fail.
+
+## ③ 2.3用の6ファイルを取得 / Download six files for 2.3
+
+新規取得分のSHA-256を確認し、1ファイルずつ保存します。中断後は①と③を再実行すると、配置済みでサイズが合うファイルを再利用します。
+New downloads are verified by SHA-256. Rerun ① and ③ after interruption to reuse completed files of the expected size.
+'''),
+        ('code','#@title ③ モデルを取得 / Download models\n'+check+'download_23(MANIFEST_23, DRIVE_ROOT)\n'),
+        ('markdown','## ④ サイズ確認とDrive保存確定 / Check sizes and finish saving\n'),
+        ('code','#@title ④ 保存を確定 / Finish saving\n'+check+'''if check_23(MANIFEST_23, DRIVE_ROOT):
+    finish_drive()
+'''),
+        ('markdown',f'''## ⑤ 動画生成へ / Generate clips
+
+④の完了を待ち、「ランタイム → ランタイムを接続解除して削除」で終了し、`{GPU23_NAME}` を開きます。
+
+Wait for ④ to finish, disconnect and delete the CPU runtime, then open `{GPU23_NAME}`.
+'''),
+        ('markdown','\n'.join(links)+'\n'),
+    ],CPU23_NAME)
+
+
+def build_notebook(model='LTX25'):
+    cpu_name,gpu_name,label={'LTX25':(CPU_NAME,GPU_NAME,'LTX 2.5'),
+                             'LTX23':(CPU23_NAME,GPU23_NAME,'LTX 2.3')}[model]
     nb=base.gpu_notebook()
     cell=next(c for c in nb['cells'] if c['cell_type']=='code')
     source=''.join(cell['source'])
@@ -65,10 +126,23 @@ def build_notebook():
     assignment=next(n for n in ast.walk(tree) if isinstance(n,ast.Assign) and any(isinstance(t,ast.Name) and t.id=='_sources' for t in n.targets))
     bundle=ast.literal_eval(assignment.value)
     original=ast.get_source_segment(source,assignment.value)
+    if model=='LTX23':
+        bundle['manifest.json']=json.dumps(MANIFEST23,ensure_ascii=False)
+        # Do not ship stale Studio loader defaults in the portable template.
+        # Use the same model binding as the notebook's runtime.
+        template=json.loads(bundle['workflow.json'])
+        core=load_builder('mv_ltx_core',base.HERE/'core.py')
+        bound=core.build_graph(template,MANIFEST23,dict(width=896,height=512,frames=96,generation_frames=97),
+                               'input','',0,'output')
+        for key in ('271:215','271:216'):
+            template[key]=bound[key]
+        bundle['workflow.json']=json.dumps(template,ensure_ascii=False,indent=2)
+        for filename in ('form.html','ltx25_tiled_decode.py','ltx25_guide.py'):
+            bundle[filename]=bundle[filename].replace('LTX 2.5',label).replace('[LTX25]','[LTX23]')
     form=bundle['form.html']
     anchor='  <fieldset class="modes"><legend data-i18n="mode">'
     form=replace_once(form,anchor,(HERE/'panel.html').read_text('utf-8')+'\n'+anchor)
-    form=replace_once(form,"v.tiled = $('tiled').checked; return v;","v.tiled = $('tiled').checked; if(mvContext) v.mv_context=mvContext; return v;")
+    form=replace_once(form,"v.tiled = $('tiled').checked; return v;","v.tiled = $('tiled').checked; v.method = $('full8').checked ? 'full8' : '8plus3'; if(mvContext) v.mv_context=mvContext; return v;")
     form=replace_once(form,'if (rangeRevision === rangeAtRequest) {','if (rangeRevision === rangeAtRequest && !mvContext) {')
     form=replace_once(form,'const blocked = uploading','const blocked = !!mvBatch || uploading')
     form=replace_once(form,"    $('cancel').disabled = !busy || blocked;",
@@ -89,42 +163,58 @@ def build_notebook():
     }
   }
   function resultView(result)""")
-    form=replace_once(form,'  localize(); poll();',(HERE/'panel.js').read_text('utf-8')+'\n  localize(); poll();')
+    panel=(HERE/'panel.js').read_text('utf-8').replace('__MV_VERSION__', VERSION)
+    form=replace_once(form,'  localize(); poll();',panel+'\n  localize(); poll();')
     bundle.update({'form.html':form,'mv_contract.py':(HERE/'contract.py').read_text('utf-8'),'mv_runtime.py':(HERE/'mv_runtime.py').read_text('utf-8')})
     source=replace_once(source,'from ltx25_runtime import ColabApp','from mv_runtime import MVColabApp as ColabApp')
     source=replace_once(source,'/content/ltx25_colab/app_v','/content/ltx25_colab/app_mv_v')
     source=replace_once(source,'_LTX25.initialize()', 'if not hasattr(_LTX25, "listing"):\n    raise RuntimeError("このランタイムは通常版です。専用版を新しいランタイムで開いてください / Open the MV notebook in a fresh runtime")\n_LTX25.initialize()')
+    source=replace_once(source,'_LTX25.initialize()',f'''if getattr(_LTX25, "model_tag", None) != "{model}" or not getattr(_LTX25, "supports_full8", False):
+    raise RuntimeError("別モデルまたは旧版のランタイムです。新規に接続してください / Connect a fresh runtime for this model and version")
+_LTX25.initialize()''')
     source=replace_once(source,original,repr(bundle))
     cell['source']=source.splitlines(keepends=True)
     for guide in nb['cells']:
+        if guide['cell_type']=='code' and guide is not cell:
+            guide['source']=[line.replace('or not _LTX25.ready:',f'or getattr(_LTX25, "model_tag", None) != "{model}" or not getattr(_LTX25, "supports_full8", False) or not _LTX25.ready:') for line in guide['source']]
         if guide['cell_type']!='markdown':
             continue
-        body=''.join(guide['source'])
+        body=''.join(guide['source']).replace('LTX 2.5',label)
         if body.startswith('## 保存・終了'):
             body=body.replace('生成に成功すると、','上段の「MVクリップを生成」は作品フォルダーの renders/ にテイク番号付きMP4を保存します。下段の「動画を生成」で成功すると、',1)
             body=body.replace('Successful generations automatically','The upper Generate MV clip button saves a numbered MP4 to the project’s renders/ folder. Successful runs with the lower Generate video button automatically',1)
         guide['source']=body.splitlines(keepends=True)
     fold_manual_input_guide(nb)
-    intro=f'''# MV Clip Workflow — LTX 2.5 / v{VERSION}
+    intro=f'''# MV Clip Workflow — {label} / v{VERSION}
 
-初回は同梱の `{CPU_NAME}` でモデルの保存を完了してから、このGPUノートブックを開きます。
+初回は同梱の `{cpu_name}` でモデルの保存を完了してから、このGPUノートブックを開きます。
+2.3版と2.5版は作品・下書き・生成済み判定を共有します。切り替え時は保存確定後にランタイムを削除してください。同じ作品を同時に生成しないでください。
+MP4には `{model}` が入り、上段のテイク番号は両版で通算します。
 MV Clip Prepで作った作品フォルダー全体を `マイドライブ/LTX25_Colab/` にアップロードしてください。
 フォーム上部で一覧を更新し、作品→カット→適用→MVクリップを生成の順に進みます。
 上段は `作品/renders/` 直下にMP4を保存します。進捗は `作品/progress/` です。
 下段の「動画を生成」は適用中のカットでも従来の `output/` に素材・設定・ZIPと一緒に保存します。企画JSONは変更しません。
 プロンプト等の編集はカット切替時に保存し、同じ企画の再選択時に復元します。
+「生成方式」は標準の8＋3と、最終解像度で1パスのフル8（F8）から選べます。変更は適用中のカットに保存され、バッチでもカットごとに復元します。未設定と「元の設定をロード」は8＋3です。F8のMP4にはモデル名の後に `_F8_` が入ります。
 
 作品・カット選択でモデルの追加読込、アンロード、再起動は行いません。素材の一括読込も行いません。
 **従来の12秒超の生成前再起動ルールは維持しています。** フォーム追加のメモリは小さなJSON・文字列だけです。
 
-For first-time setup, finish saving models with the included `{CPU_NAME}`, then open this GPU notebook.
+For first-time setup, finish saving models with the included `{cpu_name}`, then open this GPU notebook.
+Both versions share projects, drafts, completion and take numbers. MP4 names include `{model}`. Finish saving and delete the runtime before switching. Use one runtime per project at a time.
 Upload the entire prepared MV folder to My Drive/LTX25_Colab. Refresh, select a project and cut, apply, then generate.
 Generate MV clip saves one MP4 directly in renders. Progress and drafts use progress. The lower Generate video button saves the full package in output.
+Choose 8 + 3 (default) or Full 8 (F8, one pass at output resolution). Changing the method saves it to the applied cut. Batches restore each cut's method. Unset cuts and Load original settings use 8 + 3. F8 MP4 names include `_F8_` after the model.
 Navigation does not load/unload models or preload media. The existing restart policy for clips over 12 seconds is unchanged.
 '''
+    if model=='LTX23':
+        intro+='''
+**Stick9190 · Gemma 3 12B IT INT8 ConvRot** を使用します。旧試作版から更新する場合は、先に新しいCPU版を実行し、新規ランタイムでこのGPU版を開いてください。
+This build uses Stick9190 Gemma 3 12B IT INT8 ConvRot. When upgrading from the earlier preview, run the updated CPU notebook first, then start this notebook in a fresh runtime.
+'''
     nb['cells'].insert(0,{'cell_type':'markdown','metadata':{},'id':'mv-intro','source':intro.splitlines(keepends=True)})
-    nb['metadata']['colab']['name']=GPU_NAME
-    return GPU_NAME,nb,form
+    nb['metadata']['colab']['name']=gpu_name
+    return gpu_name,nb,form
 
 
 def app_html():
@@ -144,10 +234,11 @@ def app_html():
 def build():
     OUTPUT.mkdir(parents=True,exist_ok=True)
     _,gpu,_=build_notebook()
+    _,gpu23,_=build_notebook('LTX23')
     cpu=base.cpu_notebook(CPU_NAME,GPU_NAME)
     with TemporaryDirectory(dir=OUTPUT.parent) as stage:
         site=Path(stage)
-        for name,nb in [(CPU_NAME,cpu),(GPU_NAME,gpu)]:
+        for name,nb in [(CPU_NAME,cpu),(GPU_NAME,gpu),(CPU23_NAME,cpu23_notebook()),(GPU23_NAME,gpu23)]:
             (site/name).write_text(json.dumps(nb,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
         plugin.package(site/PLUGIN_ZIP)
         (site/'index.html').write_text(app_html(),encoding='utf-8')

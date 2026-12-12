@@ -1,10 +1,12 @@
-# MV Clip Workflow v0.3.1
+# MV Clip Workflow v0.5.0
 
 ## 日本語
 
-ZIPを展開したら、PC版ChromeまたはEdgeで [素材整理アプリ](index.html) を開きます。初めての方は [利用ガイド・ダウンロード](manual.html) から始めてください。企画・画像生成プラグインと、モデル準備用CPU／クリップ生成用GPUの両ノートブックを同梱しています。
+ZIPを展開したら、PC版ChromeまたはEdgeで [素材整理アプリ](index.html) を開きます。初めての方は [利用ガイド・ダウンロード](manual.html) から始めてください。企画・画像生成プラグインと、モデル準備用CPU／クリップ生成用GPUを2組同梱しています。
 
-音源と歌詞を用意し、Sunoの同期歌詞があれば <a href="https://cityedge.github.io/suno_srt_downloader/" target="_blank" rel="noopener noreferrer">Suno SRT Downloader</a> でSRTの下書きを取得します。歌詞からタイミングを付ける場合や下書きを直す場合は、<a href="https://cityedge.github.io/srt-tap-timer/" target="_blank" rel="noopener noreferrer">SRT Tap Timer</a> で音源に合わせて記録し、SRTを保存します。初回のモデル準備は同梱の `01_Prepare_Models_CPU.ipynb` の①〜④で行い、Driveへの保存確定を待ちます。
+**モデル選択**　2.3は `03_Prepare_Models_CPU_LTX23.ipynb` と `04_Generate_Clips_GPU_LTX23.ipynb`、2.5は下記の従来名の2冊です。使う組だけ準備します。作品・下書き・生成済み判定は共通です。切替時はDrive保存を確定し、ランタイムを削除してください。
+
+音源と歌詞を用意し、Sunoの同期歌詞があれば <a href="https://cityedge.github.io/suno_srt_downloader/" target="_blank" rel="noopener noreferrer">Suno SRT Downloader</a> でSRTの下書きを取得します。歌詞からタイミングを付ける場合や下書きを直す場合は、<a href="https://cityedge.github.io/srt-tap-timer/" target="_blank" rel="noopener noreferrer">SRT Tap Timer</a> で音源に合わせて記録し、SRTを保存します。2.5の初回のモデル準備は同梱の `01_Prepare_Models_CPU.ipynb` の①〜④で行い、Driveへの保存確定を待ちます。
 
 1. 更新版のplan-colab-mvスキルで、`mv-production-plan.md`、`mv-video-plan.json`、JIZURA用の `jizura.srt` を受け取ります。字幕は編集用にプロジェクトフォルダーへ保存します。既存企画はその内容からJSONを追加できます。
 2. 画像生成ZIPを解凍したフォルダーごと親プロジェクトに置けます。企画JSON・画像・音源はサブフォルダー内も検索します。内容の異なる企画JSONは相対パスで選べます。Drive用フォルダーは選んだ親プロジェクトの直下に作ります。編集開始前に行ってください。
@@ -12,7 +14,7 @@ ZIPを展開したら、PC版ChromeまたはEdgeで [素材整理アプリ](inde
 4. 親プロジェクトフォルダーを開き、本編とカットインのコンテで素材を確認します。各カットに開始画像、FLF2Vには終了画像も並びます。ファイル名が一致すれば自動で対応し、別名の画像はその場で選択・プレビューできます。複数カットで同じ素材IDを使う場合、選択は連動します。共通音源はコンテ上部で選択・試聴できます。次回のフォルダー選択は、同じブラウザーで前回開いたプロジェクトフォルダーから始まります。
 5. MVフォルダー名と各カットの準備状況を確認して「確認した素材を移動」を押します。コピーした内容を1MiBずつ照合し、project.jsonを書いた後で元ファイルを削除します。不足素材は未配置として残り、揃ったカットから生成できます。
 6. 作成されたMVフォルダー**全体**を、Driveの `マイドライブ/LTX25_Colab/` にアップロードします。同名作品を重複アップロードしないよう、Drive側の配置を確認してください。
-7. `02_Generate_Clips_GPU.ipynb` をColabで開き、CPU側と同じDriveに接続します。①でGPU環境を起動し、②で生成フォームを開きます。
+7. 選んだ組のGPU版 をColabで開き、CPU側と同じDriveに接続します。①でGPU環境を起動し、②で生成フォームを開きます。
 8. フォーム上部の「一覧を更新」→作品→カット→「このカットを適用」→同じ行の右端の「MVクリップを生成」。受付・生成・保存の状態をボタンに表示します。下段の「動画を生成」は同じ入力で通常のoutputへ素材・設定・ZIPも保存します。生成後は「次の未生成カット」で進めます。生成は自動開始しません。
 
 素材を追加したら親フォルダーへ置き、同じMVフォルダー名で整理を再実行します。移動記録から再開し、無関係な同名ファイルは上書きしません。別作品の同名フォルダーがある場合は名前を変更してください。
@@ -29,7 +31,7 @@ ZIPを展開したら、PC版ChromeまたはEdgeで [素材整理アプリ](inde
     move-journal.json
     audio/
     images/
-    renders/C001_T01_曲名_000_000-012_000.mp4   ← Colabで生成後
+    renders/C001_T01_LTX25_曲名_000_000-012_000.mp4   ← Colabで生成後
     progress/                  ← Colabの進捗・下書き
 ```
 
@@ -53,13 +55,23 @@ New folder names replace periods and whitespace with underscores. Previously org
 
 Create the Markdown production plan, mv-video-plan.json and jizura.srt with the planner. Keep the subtitles in the project folder for JIZURA. Place the extracted image folder inside your project. The app finds the plan JSON and media in subfolders. If plans differ, select one by its relative path. The Drive folder is created directly inside the project root. Open index.html in desktop Chrome or Edge, select that folder, resolve any missing names and move matched media. No server, Python, Node or Google authentication is needed.
 
-Upload the entire resulting MV folder to My Drive/LTX25_Colab. Open the MV GPU notebook, initialize as usual, refresh the project list, select a ready cut, apply it and press Generate MV clip. The upper button shows status and saves only an MP4 directly in renders. The lower Generate video button always saves the full package under output. Run the included 01_Prepare_Models_CPU.ipynb to prepare models before opening 02_Generate_Clips_GPU.ipynb. Missing cuts stay disabled; retrying a generation creates another take. Save failures use the existing retry-save action.
+Upload the entire resulting MV folder to My Drive/LTX25_Colab. Open the MV GPU notebook, initialize as usual, refresh the project list, select a ready cut, apply it and press Generate MV clip. The upper button shows status and saves only an MP4 directly in renders. The lower Generate video button always saves the full package under output. Use notebooks 03 and 04 for 2.3 or 01 and 02 for 2.5. Both share drafts, completion and take numbers. Finish saving and delete the runtime before switching. Missing cuts stay disabled; retrying a generation creates another take. Save failures use the existing retry-save action.
 
 The app verifies copies in bounded 1MiB chunks before deleting originals. Interrupted moves can resume. Unrelated files are never overwritten. Draft prompt/seed/time edits save when switching cuts or choosing Unapply cut. Unapplying keeps the form values for independent edits. Closing the page does not save current edits. Original plans remain unchanged; ordinary output packages include actual settings and seeds.
 
 All existing manual controls remain available. Navigation adds only small JSON and form state; it does not preload media, create another engine or unload models. The existing pre-generation restart policy for clips over 12 seconds remains unchanged. Local verification cannot establish real Colab GPU/RAM performance; validate a short project on Colab before a full production run.
 
-## v0.3.1 の使い方 / Preview and batch generation
+## v0.5.0 の生成方式 / Generation methods
+
+カットを適用してから「生成方式」を選びます。標準の8＋3は縦横を半分にして8ステップ、拡大後に3ステップ実行します。フル8（F8）は最終解像度で8ステップを1回実行します。時間がかかるため、まず短いカットで試してください。
+
+方式を変えると適用中のカットの下書きが保存され、両モデルで共有されます。未設定のカットと「元の設定をロード」は8＋3です。バッチでも各カットの方式を使います。生成済みのカットを比較するときは同じ数値のSeedを指定し、方式を切り替えて「MVクリップを生成」を押します。F8のMP4にはモデル名の直後に `_F8_` が入ります。
+
+Apply a cut, then choose a generation method. Standard 8 + 3 runs eight steps at half width and height, upscales, then runs three more steps. Full 8 (F8) runs eight steps at output resolution. It takes longer, so try a short clip first.
+
+Changing the method saves the applied cut’s draft for both models. Batches use each cut’s method. Unset cuts and Load original settings use 8 + 3. To compare takes, use a fixed seed, switch methods and press Generate MV clip for each take. F8 filenames include `_F8_` after the model.
+
+## プレビューと連続生成 / Preview and batch generation
 
 Prepで素材を照合したら、移動ボタン直前の「本編プレビュー」で曲に合わせて静止画を再生・シークできます。Colabではまず1本生成して演出を確認し、次に開始したいカットを選んで「未生成を5件／10件／全件」を押します。「このカットが終わったら停止」で、現在のMP4を保存して区切れます。
 

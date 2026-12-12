@@ -214,6 +214,9 @@ def add_frame_pair(graph, end_image, *, include_start=True, guide_memory=True):
 
 
 def build_graph(template, manifest, plan, input_prefix, prompt, seed, output_prefix, tiled=False):
+    method = plan.get("method", "8plus3")
+    if method not in ("8plus3", "full8"):
+        raise ValueError("生成方式が不正です / Invalid generation method")
     guide_memory = plan.get("guide_memory", True)
     if type(guide_memory) is not bool:
         raise ValueError("参照画像のメモリ確保設定が不正です / Invalid reference-image memory setting")
@@ -227,8 +230,12 @@ def build_graph(template, manifest, plan, input_prefix, prompt, seed, output_pre
     names = {m["role"]: m["name"] for m in manifest["files"]}
     graph["271:215"] = {"class_type": "UNETLoader", "inputs": {
         "unet_name": names["transformer"], "weight_dtype": "default"}}
-    graph["271:216"] = {"class_type": "CLIPLoader", "inputs": {
-        "clip_name": names["text"], "type": "ltxv", "device": "default"}}
+    if "projection" in names:
+        graph["271:216"] = {"class_type": "DualCLIPLoader", "inputs": {
+            "clip_name1": names["text"], "clip_name2": names["projection"], "type": "ltxv"}}
+    else:
+        graph["271:216"] = {"class_type": "CLIPLoader", "inputs": {
+            "clip_name": names["text"], "type": "ltxv", "device": "default"}}
     for node, role in (("271:254", "audio_vae"), ("271:256", "video_vae")):
         graph[node] = {"class_type": "VAELoader", "inputs": {"vae_name": names[role]}}
     graph["271:211"]["inputs"]["model_name"] = names["upscaler"]
@@ -274,7 +281,31 @@ def build_graph(template, manifest, plan, input_prefix, prompt, seed, output_pre
     graph["save_video"] = {"class_type": "SaveVideo", "inputs": {
         "video": ["create_video", 0], "filename_prefix": output_prefix, "format": "mp4",
         "format.codec": "h264", "format.codec.encoding": "re-encode", "format.codec.encoding.crf": 19.0}}
-    return graph
+    return _direct_graph(graph, plan) if method == "full8" else graph
+
+
+def _direct_graph(graph, plan):
+    if graph['219:220']['inputs']['av_latent'] != ['218:206', 1]:
+        raise ValueError('Unexpected first-pass output')
+    graph['218:183']['inputs'].update(width=plan['width'], height=plan['height'])
+    # FLF and last-frame-only guidance append extra latent frames. Crop them
+    # before decoding, just as the upscaler input does in the two-pass graph.
+    guided = plan.get('mode', 'i2v') in ('flf2v', 'lf2v')
+    graph['936']['inputs']['samples'] = ['219:903', 2] if guided else ['219:220', 0]
+    kept = {}
+
+    def visit(key):
+        if key in kept:
+            return
+        node = kept[key] = graph[key]
+        for link in node['inputs'].values():
+            if isinstance(link, list) and len(link) == 2 and isinstance(link[0], str):
+                visit(link[0])
+
+    visit('save_video')
+    if '218:206' not in kept or {'219:207', '219:192', '271:211'} & kept.keys():
+        raise ValueError('Unexpected full-resolution graph')
+    return kept
 
 
 def output_video(entry, output_root):
