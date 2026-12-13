@@ -1,6 +1,6 @@
 # MV Clip Workflow 技術ノート
 
-対象はパッケージ **v0.5.0**、同梱プラグイン **v0.6.0**、LTX生成フォーム **v1.0.20**。例には配布物の24秒のサンプル作品「雨の街」を使います。[企画JSONの完全な例](docs/mv-video-plan.example.json) · [変更履歴](CHANGELOG.md)
+対象はパッケージ **v0.6.0**、同梱プラグイン **v0.6.0**、LTX生成フォーム **v1.0.20**。例には配布物の24秒のサンプル作品「雨の街」を使います。[企画JSONの完全な例](docs/mv-video-plan.example.json) · [変更履歴](CHANGELOG.md)
 
 ## どこで何を処理するか
 
@@ -90,6 +90,14 @@ python -X utf8 src/.agents/skills/plan-colab-mv/scripts/validate_video_plan.py d
 - **生成**　画像を指定サイズへ合わせ、音源ありなら指定区間を切り出します。出力は24 fps、横896×512・縦512×896・正方形640×640。完成フレーム数を24 fpsに合わせ、内部生成用には必要な `8n+1` フレームに広げ、完成尺に切り戻します。標準の `8plus3` は第1パス8ステップ、空間拡大後の第2パス3ステップ。入力Seedが `-1` なら生成ごとに抽選し、第2パスのSeedは0です。`full8` は最終解像度で第1パスを実行し、FLF2V・LF2Vでガイドを除去して復号します。拡大と第2パスのノードは実行グラフから除外します。手動生成の `settings.json` は `method`、`steps`（`[8, 3]` または `[8]`）、`pass2_seed`（`0` または `null`）を記録します。音源なしは音声条件を外したグラフで無音MP4を作ります。[前処理とグラフ構築](src/tools/ltx25_colab/core.py) · [元のComfyUIグラフ](src/MV_Still_Studio/workflow_ltx_i2v.json)
 - **方式とメモリ**　企画カットはI2VとFLF2Vに対応。手動フォームではT2Vと、終了画像だけのLF2Vも使えます。FLF2V/LF2Vの「参照画像の処理前にGPUメモリを確保」は参照画像のエンコード時に使う設定で、出力時のタイル復号とは独立しています。通常は最大12秒、長尺モードは最大30秒です。完成尺が12秒を超え、現在のエンジンで生成を試行済みなら、生成前にエンジンを再起動します。
 
+### GPU版①の高速読み込み
+
+02と04は `FAST_MODEL_LOADING` が標準でオンです。Drive接続後、同じアカウントでDrive APIを追加認証します。環境構築と並行して、開いた版の全モデルを1ファイルずつ2つの範囲に分けて取得します。作業先はランタイム内の `/content/ltx25_colab/model_cache/` です。モデル容量約40～41 GBに加えて環境・動画用に12 GiBを残します。重みのロードは初回生成時です。
+
+一時的な通信障害では各範囲の未受信部分から最大2回再試行します。応答範囲、受信量、転送前後のDrive IDと版、サイズ、safetensorsのヘッダーとオフセットを確認し、一時ファイルを確定します。全量ハッシュ照合は行わないため、同サイズで構造に影響のない破損は検出できません。
+
+認証・転送失敗や空き容量不足では、完了済みカテゴリを保持し、残りはマウントから読み込みます。映像・音声VAE、および2.3のテキストエンコーダーと投影ファイルは各組が揃ったときだけ一時ディスクを使います。Drive原本の欠損・サイズ異常や、直接参照するモデルのヘッダー異常は起動を停止します。オフでは追加認証を呼びません。①の再実行や同一ランタイムのエンジン再起動では再転送しません。設定やモデルを変えるときは保存を確定してランタイムを削除します。
+
 ## カットを開き直したときの値
 
 | 操作 | 読み書きする内容 |
@@ -130,5 +138,7 @@ python -B src/tools/ltx25_mv_colab/build.py --refresh-pages
 ```
 
 ## English quick reference
+
+GPU cell ① stages all models by default using two Drive API ranges per file during setup. Leave ~40–41 GB for models plus 12 GiB for work files. If authorization, transfer or validation fails, complete groups stay local and remaining groups use mounted Drive. Size and structural checks do not verify every byte. Disable fast loading to use Drive directly. Start a fresh runtime to change modes.
 
 Open the local parent project in Prep. It locates the plan and media recursively and creates a child folder containing `project.json`, `audio/` and `images/`. Upload **that child folder** directly into `My Drive/LTX25_Colab/`. The CPU notebook prepares the shared models. The GPU notebook reads the prepared project, resolves the selected cut’s media by relative path and size, and submits one generation job when requested. Use the upper button for numbered MP4 takes under the project’s `renders/`, or the lower button for a full diagnostic package under the shared `output/`. The editable draft and last successful take are recorded separately under `progress/`.

@@ -11,7 +11,7 @@ import zipfile
 HERE=Path(__file__).resolve().parent
 NEXT=HERE.parents[1]
 WORKSPACE=NEXT.parent
-VERSION='0.5.0'
+VERSION='0.6.0'
 OUTPUT=WORKSPACE/'output'/'mv-clip-workflow'/('v'+VERSION)
 CPU_NAME='01_Prepare_Models_CPU.ipynb'
 GPU_NAME='02_Generate_Clips_GPU.ipynb'
@@ -36,6 +36,26 @@ def load_builder(name, path):
 
 base=load_builder('ltx_base_builder',HERE.parent/'ltx25_colab'/'build.py')
 plugin=load_builder('mv_plugin_builder',HERE.parent/'package_mv_clip_workflow.py')
+
+
+def fold_startup_guide(nb):
+    # Keep the notebook title and both executable steps outside the saved fold.
+    title, _, instructions = ''.join(nb['cells'][0]['source']).partition('\n\n')
+    engine_title, _, requirements = ''.join(nb['cells'][1]['source']).partition('\n\n')
+    if not instructions or not engine_title.startswith('# LTX ') or not requirements:
+        raise ValueError('Cannot locate the MV and GPU startup guides')
+    sections = [
+        ('mv-intro', title + '\n'),
+        ('mv-startup-guide', '## 初回準備・使い方 / Setup and usage guide\n'),
+        ('mv-startup-text', instructions),
+        ('mv-runtime-notes', '### GPUの要件と注意点 / GPU requirements\n\n' + requirements),
+        ('mv-start-gpu', '## ① GPU環境を起動 / Start GPU runtime\n\n'
+                         'L4 / A100 · ハイメモリ / High RAM · T4は自動解放 / T4 auto-release\n'),
+    ]
+    nb['cells'][:2] = [
+        {'cell_type': 'markdown', 'id': key, 'metadata': {'id': key},
+         'source': text.splitlines(keepends=True)} for key, text in sections]
+    nb['metadata']['colab'].setdefault('collapsed_sections', []).insert(0, 'mv-startup-guide')
 
 
 def fold_manual_input_guide(nb):
@@ -116,7 +136,7 @@ Wait for ④ to finish, disconnect and delete the CPU runtime, then open `{GPU23
     ],CPU23_NAME)
 
 
-def build_notebook(model='LTX25'):
+def build_notebook(model='LTX25', *, trial=False):
     cpu_name,gpu_name,label={'LTX25':(CPU_NAME,GPU_NAME,'LTX 2.5'),
                              'LTX23':(CPU23_NAME,GPU23_NAME,'LTX 2.3')}[model]
     nb=base.gpu_notebook()
@@ -172,6 +192,23 @@ def build_notebook(model='LTX25'):
     source=replace_once(source,'_LTX25.initialize()',f'''if getattr(_LTX25, "model_tag", None) != "{model}" or not getattr(_LTX25, "supports_full8", False):
     raise RuntimeError("別モデルまたは旧版のランタイムです。新規に接続してください / Connect a fresh runtime for this model and version")
 _LTX25.initialize()''')
+    bundle['drive_transfer.py']=(HERE/'drive_transfer.py').read_text('utf-8')
+    if not trial:
+        bundle['drive_models.py']=(HERE/'drive_models.py').read_text('utf-8')
+        source=replace_once(source,'DRIVE_ROOT = "', '''#@markdown **モデルの高速読み込みを使用する（推奨） / Fast model loading (recommended)**
+FAST_MODEL_LOADING = True #@param {type:"boolean"}
+#@markdown Drive接続後、同じアカウントで追加認証してください。オフの場合はDriveから直接読み込みます。 / Authorize the same account again after mounting. Uncheck to use Drive directly.
+DRIVE_ROOT = "''')
+        source=replace_once(source,'/app_mv_v','/app_mv_fast_v')
+        source=replace_once(source,'_LTX25.initialize()', '''if not hasattr(_LTX25, "install_environment") or hasattr(_LTX25, "trial"):
+    raise RuntimeError("新しいランタイムで開いてください / Use a fresh runtime")
+from drive_models import ModelLoader
+from ltx25_runtime import MANIFEST
+if not hasattr(_LTX25, "model_loader"):
+    _LTX25.model_loader = ModelLoader(_LTX25, MANIFEST, FAST_MODEL_LOADING)
+elif _LTX25.model_loader.enabled != FAST_MODEL_LOADING:
+    raise RuntimeError("読み込み方法の変更は、保存を確定して新規ランタイムで行ってください / Finish saving and use a fresh runtime to change loading mode")
+_LTX25.initialize(model_loader=_LTX25.model_loader)''')
     source=replace_once(source,original,repr(bundle))
     cell['source']=source.splitlines(keepends=True)
     for guide in nb['cells']:
@@ -212,7 +249,15 @@ Navigation does not load/unload models or preload media. The existing restart po
 **Stick9190 · Gemma 3 12B IT INT8 ConvRot** を使用します。旧試作版から更新する場合は、先に新しいCPU版を実行し、新規ランタイムでこのGPU版を開いてください。
 This build uses Stick9190 Gemma 3 12B IT INT8 ConvRot. When upgrading from the earlier preview, run the updated CPU notebook first, then start this notebook in a fresh runtime.
 '''
+    if not trial:
+        intro+='''
+**① 高速読み込み（標準オン）**　Drive接続後に同じGoogleアカウントで追加認証します。環境構築と並行してこの版の全モデル（約40～41 GB）を一時ディスクに転送します。認証できない場合や転送失敗時も、検査済みの組はそのまま使い、残りはDriveから読み込みます。①の最後に参照先を表示します。オフにすると追加認証はありません。設定変更は新しいランタイムで行います。
+
+**① Fast loading (on by default)** uses additional authorization with the same account. While setting up, Colab copies this version’s models (~40–41 GB) to temporary disk. Verified groups stay local. Unavailable groups use Drive directly. Check the locations printed in ①. Uncheck for direct loading without extra authorization. Use a fresh runtime to change modes.
+'''
     nb['cells'].insert(0,{'cell_type':'markdown','metadata':{},'id':'mv-intro','source':intro.splitlines(keepends=True)})
+    if not trial:
+        fold_startup_guide(nb)
     nb['metadata']['colab']['name']=gpu_name
     return gpu_name,nb,form
 

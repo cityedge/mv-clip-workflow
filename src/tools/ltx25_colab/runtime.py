@@ -145,10 +145,9 @@ class ColabApp:
         except urllib.error.HTTPError as exc:
             raise RuntimeError(exc.read().decode("utf-8", errors="replace")[-5000:]) from None
 
-    def initialize(self):
+    def initialize(self, *, model_loader=None):
         from google.colab import drive
         import torch
-        import shutil
         started = time.monotonic()
         if self.state["busy"]:
             raise RuntimeError("処理の完了を待ってください / Wait for the current operation")
@@ -184,13 +183,37 @@ class ColabApp:
         if ram is not None and ram < 40:
             raise RuntimeError("大容量RAMのランタイムを選択してください（試作版は40GiB以上を条件とします） / Choose a high-RAM runtime (40+ GiB prototype guard)")
         drive.mount("/content/drive")
-        existing_models(self.models, MANIFEST)
-        print("5モデルの存在を確認しました。内容検査はしません / Five files found; integrity scanning skipped.", flush=True)
+        if model_loader is None:
+            existing_models(self.models, MANIFEST)
+            print("5モデルの存在を確認しました。内容検査はしません / Five files found; integrity scanning skipped.", flush=True)
         for path in (self.root, self.input_root, self.backend_output, self.drive_root / "output"):
             path.mkdir(parents=True, exist_ok=True)
         if self.process is not None and self.process.poll() is None and self.ready:
+            if model_loader is not None:
+                model_loader.confirm()
             print("準備完了 / Ready (existing session)")
             return
+        if model_loader is None:
+            versions = self.install_environment()
+            categories = sorted({m["folder"] for m in MANIFEST["files"]})
+            paths = {"ltx25": {"base_path": str(self.models), **{name: name for name in categories}}}
+            model_info = {"model_integrity_check": "skipped; existence only", "model_storage": "Google Drive (direct)"}
+        else:
+            versions, paths, model_info = model_loader.prepare(self.install_environment)
+        # JSON is a subset of YAML; paths are escaped without handwritten YAML quoting.
+        config = self.root / "model_paths.yaml"
+        config.write_text(json.dumps(paths), encoding="utf-8")
+        install_decode_extension(self.comfy)
+        self.start_backend()
+        self.info = {"gpu": gpu.name, "vram_gib": gpu.total_memory / 1024**3, "ram_gib": ram,
+                     "torch": versions["torch"], "comfy_tag": COMFY_TAG, "comfy_pin": COMFY_PIN,
+                     **model_info, "version": MANIFEST["version"],
+                     "colab_validation_note": "See technical notes for user-reported Colab measurements"}
+        print(f"準備完了 / Ready · {time.monotonic() - started:.0f}秒 / seconds", flush=True)
+        print("モデルは最初の生成時にロードします / Models load on the first generation.")
+
+    def install_environment(self):
+        import shutil
         if not (self.comfy / ".git").is_dir():
             self.command(["git", "clone", "--depth", "1", "--branch", COMFY_TAG,
                           "https://github.com/Comfy-Org/ComfyUI.git", self.comfy], "実行環境を取得 / Fetching the engine")
@@ -228,20 +251,7 @@ class ColabApp:
         if not shutil.which("ffmpeg") or not shutil.which("ffprobe"):
             self.command(["apt-get", "-qq", "update"], "音声処理を準備 / Preparing audio tools")
             self.command(["apt-get", "-qq", "install", "-y", "ffmpeg"], "音声処理を準備 / Installing audio tools")
-        config = self.root / "model_paths.yaml"
-        # JSON is a subset of YAML; paths are escaped without handwritten YAML quoting.
-        categories = sorted({m["folder"] for m in MANIFEST["files"]})
-        config.write_text(json.dumps({"ltx25": {"base_path": str(self.models),
-                                                **{name: name for name in categories}}}), encoding="utf-8")
-        install_decode_extension(self.comfy)
-        self.start_backend()
-        self.info = {"gpu": gpu.name, "vram_gib": gpu.total_memory / 1024**3, "ram_gib": ram,
-                     "torch": versions["torch"], "comfy_tag": COMFY_TAG, "comfy_pin": pin,
-                     "model_integrity_check": "skipped; existence only", "model_storage": "Google Drive (direct)",
-                     "version": MANIFEST["version"],
-                     "colab_validation_note": "See technical notes for user-reported Colab measurements"}
-        print(f"準備完了 / Ready · {time.monotonic() - started:.0f}秒 / seconds", flush=True)
-        print("モデルは最初の生成時にロードします / Models load on the first generation.")
+        return versions
 
     def start_backend(self, *, cancelable=False):
         """Start only our private engine; installation and Drive mounting belong to ①."""

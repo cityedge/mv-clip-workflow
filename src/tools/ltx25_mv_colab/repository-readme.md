@@ -21,7 +21,13 @@ For offline use, extract the repository and open `docs/index.html` in desktop Ch
 
 ソフトウェアの配布条件は[LICENSE](LICENSE)にあります。モデルの利用条件はCPUノートブックに記載の配布元で確認してください。
 
-## v0.5.0 の生成方式 / Generation methods
+## v0.6.0 の高速読み込み / Fast model loading
+
+02（LTX-2.5）と04（LTX-2.3）の①で高速読み込みが標準になりました。Drive接続後、同じアカウントで追加認証すると、環境構築と並行してモデルを一時ディスクに転送します。認証や転送ができない場合は、準備できた組を残して他のモデルをDriveから読み込みます。オフにすると追加認証はありません。v0.5.0でモデルを準備済みならGPU版だけを新しいランタイムで開いてください。
+
+Fast loading is enabled by default in GPU notebooks 02 and 04. Authorize the same account after mounting Drive. Colab copies models to temporary disk during setup and reads any incomplete groups from Drive. Uncheck the option to skip the extra authorization. With models already prepared in v0.5.0, open the updated GPU notebook in a fresh runtime.
+
+## 生成方式 / Generation methods
 
 カットを適用してから「生成方式」を選びます。標準の8＋3は縦横を半分にして8ステップ、拡大後に3ステップ実行します。フル8（F8）は最終解像度で8ステップを1回実行します。時間がかかるため、まず短いカットで試してください。
 

@@ -1,4 +1,4 @@
-# MV Clip Workflow v0.5.0
+# MV Clip Workflow v0.6.0
 
 ## 日本語
 
@@ -14,7 +14,7 @@ ZIPを展開したら、PC版ChromeまたはEdgeで [素材整理アプリ](inde
 4. 親プロジェクトフォルダーを開き、本編とカットインのコンテで素材を確認します。各カットに開始画像、FLF2Vには終了画像も並びます。ファイル名が一致すれば自動で対応し、別名の画像はその場で選択・プレビューできます。複数カットで同じ素材IDを使う場合、選択は連動します。共通音源はコンテ上部で選択・試聴できます。次回のフォルダー選択は、同じブラウザーで前回開いたプロジェクトフォルダーから始まります。
 5. MVフォルダー名と各カットの準備状況を確認して「確認した素材を移動」を押します。コピーした内容を1MiBずつ照合し、project.jsonを書いた後で元ファイルを削除します。不足素材は未配置として残り、揃ったカットから生成できます。
 6. 作成されたMVフォルダー**全体**を、Driveの `マイドライブ/LTX25_Colab/` にアップロードします。同名作品を重複アップロードしないよう、Drive側の配置を確認してください。
-7. 選んだ組のGPU版 をColabで開き、CPU側と同じDriveに接続します。①でGPU環境を起動し、②で生成フォームを開きます。
+7. 選んだ組のGPU版をColabで開き、①でCPU側と同じDriveに接続します。高速読み込み（標準オン）では同じアカウントで追加認証し、モデルを一時ディスクに転送します。認証や転送ができなくても、揃った組は一時ディスク、残りはDriveから読み込みます。オフでは追加認証はありません。①の参照先を確認し、②で生成フォームを開きます。
 8. フォーム上部の「一覧を更新」→作品→カット→「このカットを適用」→同じ行の右端の「MVクリップを生成」。受付・生成・保存の状態をボタンに表示します。下段の「動画を生成」は同じ入力で通常のoutputへ素材・設定・ZIPも保存します。生成後は「次の未生成カット」で進めます。生成は自動開始しません。
 
 素材を追加したら親フォルダーへ置き、同じMVフォルダー名で整理を再実行します。移動記録から再開し、無関係な同名ファイルは上書きしません。別作品の同名フォルダーがある場合は名前を変更してください。
@@ -47,6 +47,8 @@ MDを機械解析しません。企画JSONの契約はスキル内のvideo-plan.
 
 ## English
 
+Fast loading in GPU cell ① is enabled by default. Authorize the same account again to copy models to temporary disk. If authorization or transfer fails, complete groups stay local and the remainder use Drive. Uncheck to skip the extra authorization and read directly from Drive.
+
 Open [MV Clip Prep](index.html) in desktop Chrome or Edge. The [English user guide](manual.html#en) covers timing lyrics with Suno SRT Downloader or SRT Tap Timer, planning shots, preparing images and models, generating MP4 takes and handing them to MV Clip Studio Web. Both notebooks and the planning plugin are included.
 
 The storyboard lists the main sequence in time order, followed by cut-ins. Select and preview each starting image within its cut. FLF2V cuts also show an ending image. Cuts that reuse an asset ID share its selection. When choosing a project folder again in the same browser, the picker starts in the last opened project folder. Choose the shared soundtrack once at the top and use each cut’s status to see which cuts are ready.
@@ -61,7 +63,7 @@ The app verifies copies in bounded 1MiB chunks before deleting originals. Interr
 
 All existing manual controls remain available. Navigation adds only small JSON and form state; it does not preload media, create another engine or unload models. The existing pre-generation restart policy for clips over 12 seconds remains unchanged. Local verification cannot establish real Colab GPU/RAM performance; validate a short project on Colab before a full production run.
 
-## v0.5.0 の生成方式 / Generation methods
+## 生成方式 / Generation methods
 
 カットを適用してから「生成方式」を選びます。標準の8＋3は縦横を半分にして8ステップ、拡大後に3ステップ実行します。フル8（F8）は最終解像度で8ステップを1回実行します。時間がかかるため、まず短いカットで試してください。
 
