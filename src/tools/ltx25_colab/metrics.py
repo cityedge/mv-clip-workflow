@@ -52,6 +52,7 @@ class PerformanceRecorder:
         self.since = self.clock()
         self.ram_source = None
         self.thread = None
+        self.latest = None
 
     def set_phase(self, name):
         with self.lock:
@@ -84,11 +85,15 @@ class PerformanceRecorder:
                 return
             record = self.phases[self.current]
             record["samples"] += 1
+            current = {}
             for field in ("gpu_used_mib", "ram_used_mib"):
                 value = values.get(field)
                 if isinstance(value, (int, float)) and math.isfinite(value) and value >= 0:
+                    current[field] = value
                     key = "peak_" + field
                     record[key] = max(record[key] or 0, value)
+            # Transient readout, deliberately excluded from saved stage statistics.
+            self.latest = (time.monotonic(), current)
             self.ram_source = values.get("ram_source") or self.ram_source
 
     def _loop(self):

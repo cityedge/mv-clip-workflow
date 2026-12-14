@@ -2,6 +2,23 @@
 
 バージョン番号は素材整理アプリ・プラグイン・Colabノートブックをまとめた配布パッケージのものです。同梱プラグインとLTX生成フォームには個別のバージョンがあります。各見出しのリンクから、その版の配布ZIPを取得できます。
 
+## [v0.7.0](https://github.com/cityedge/mv-clip-workflow/releases/tag/v0.7.0) · 2026-12-14
+
+### #05でLTX 2.5と2.3を使い分ける
+
+- CPU版の01と03で両方のモデルを準備すると、GPU版の05で作品の標準エンジンとカットごとの例外を指定できます。両方を準備済みなら再取得は不要です。単独利用は従来どおり01＋02または03＋04です。
+- 05の高速読み込みは11ファイル、計約80.4 GBを対象にし、作業用に別途12 GiBを確保します。切り替えが必要な生成の直前にComfyUIを再起動します。バッチはカット順で進みます。
+
+### GPU版02・04・05の共通変更
+
+- 作品の標準生成方式は8＋3です。カットごとに「標準に従う」、8＋3、フル8を選べます。旧版の8＋3は標準に従い、フル8は個別指定として残ります。
+- 「生成済みも再生成」で既存MP4を残して別テイクを作れます。「末尾で先頭に戻る」と併用しても1回のバッチで各カットは最大1回です。
+- 作品の `renders/` から全テイクの単体再生と、本編の最新テイクの連続再生ができます。プレビューの読み込みだけを中止できます。
+- 選択したカットが未適用のときは「未ロード」と表示します。ステータスと工程表を個別設定の上に移し、現在のメモリ使用量と合計時間を追加しました。
+- 02・04で同じカットの下書きを保存しても、05で指定したエンジンを保持します。作品フォルダーと企画JSONはそのまま使えます。
+
+**English** — Use 01 and 03 to prepare both model sets for the new dual GPU notebook 05. Single-model pairs 01/02 and 03/04 still work. GPU notebooks now support project and cut method choices, batch retakes, cancellable clip previews, selection warnings, current memory and total stage time.
+
 ## [v0.6.0](https://github.com/cityedge/mv-clip-workflow/releases/tag/v0.6.0)
 
 - LTX-2.5（02）とLTX-2.3（04）で高速読み込みを標準でオンにしました。①でDriveに接続したら、同じアカウントで追加認証してください。環境構築と並行してモデルをColabの一時ディスクへ転送します。

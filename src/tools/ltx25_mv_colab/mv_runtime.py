@@ -3,10 +3,14 @@ import hashlib
 import json
 import re
 import shutil
+import threading
+import time
 import uuid
 from pathlib import Path
+import ltx25_runtime
 from ltx25_runtime import ColabApp, MANIFEST
 from mv_contract import load_json, validate, inside, leaf
+from mv_preview import RenderReader, take_prefix
 
 
 def atomic_json(path, value):
@@ -27,9 +31,7 @@ def save_flat_video(directory, video, cut_id, model):
     directory.mkdir(parents=True, exist_ok=True)
     # Older builds used the first 24 characters and no model tag. Keep those
     # takes in the sequence even if the title, time range or engine changes.
-    prefix = cut_id[:24]
-    if len(cut_id) > 24:
-        prefix = cut_id[:15] + '_' + hashlib.sha256(cut_id.encode()).hexdigest()[:8]
+    prefix = take_prefix(cut_id)
     pattern = re.compile(rf'(?:{re.escape(prefix)}|{re.escape(cut_id[:24])})_T([0-9]+)_.+\.mp4', re.I)
     take = 1 + max((int(m[1]) for p in directory.iterdir() if (m := pattern.fullmatch(p.name))), default=0)
     while True:
@@ -58,6 +60,61 @@ def save_flat_video(directory, video, cut_id, model):
 class MVColabApp(ColabApp):
     model_tag = MANIFEST.get('model', 'LTX25')
     supports_full8 = True
+
+    def __init__(self,*args,**kwargs):
+        super().__init__(*args,**kwargs)
+        self.render_reader=RenderReader()
+        self._idle_reader = None
+        self._idle_memory = None
+
+    def _sample_idle_memory(self):
+        try:
+            # Use the same platform-specific probe as a job, without starting a recorder.
+            values = ltx25_runtime.PerformanceRecorder().probe()
+            self._idle_memory = (time.monotonic(), values)
+        except Exception:
+            self._idle_memory = None
+
+    def current_memory(self):
+        # Called under the status lock. Never run nvidia-smi on the callback thread.
+        recorder = self.recorder
+        if recorder is not None:
+            latest = recorder.latest
+            self._idle_memory = latest
+        else:
+            latest = self._idle_memory
+            if (self.state['phase'] != 'finished'
+                    and not (self._idle_reader and self._idle_reader.is_alive())
+                    and (not latest or time.monotonic() - latest[0] >= 1)):
+                self._idle_reader = threading.Thread(target=self._sample_idle_memory, daemon=True,
+                                                     name='mv-idle-memory')
+                try:
+                    self._idle_reader.start()
+                except RuntimeError:
+                    self._idle_reader = None
+        return latest[1] if latest and time.monotonic() - latest[0] <= 6 else None
+
+    @staticmethod
+    def check_method(value, *, allow_inherit=False):
+        if value in ('8plus3','full8') or (allow_inherit and value=='inherit'):
+            return value
+        raise ValueError('生成方式が不正です / Invalid generation method')
+
+    def project_method(self, root, plan):
+        path=inside(root,'progress/method.default.json')
+        if path.is_file():
+            saved=load_json(path)
+            if saved.get('project_id')==plan['project_id']:
+                return self.check_method(saved.get('method'))
+        return '8plus3'
+
+    def resolve_method(self, values, default):
+        choice=self.check_method(values.get('method','inherit'),allow_inherit=True)
+        if choice!='inherit':
+            return choice
+        if values.get('method_default',default)!=default:
+            raise ValueError('標準の生成方式が変わりました。一覧を更新してください / Default method changed. Refresh the list.')
+        return default
 
     def project(self, folder):
         if not leaf(folder) or folder.lower() in ('models','output'):
@@ -96,7 +153,8 @@ class MVColabApp(ColabApp):
             raise ValueError('素材が不足しています / Cut is not ready')
         original=next(x for x in p['cuts'] if x['id']==cut_id)
         context={'folder':folder,'project_id':p['project_id'],'cut_id':cut_id,'fingerprint':fingerprint(p,original),'planned':original}
-        v={'method':'8plus3','mode':c['mode'],'audio_mode':c['audio_mode'],'image':available[c['start_image']],
+        v={'method':'inherit','method_default':self.project_method(root,p),
+           'mode':c['mode'],'audio_mode':c['audio_mode'],'image':available[c['start_image']],
            'end_image':available.get(c['end_image'],''),'audio':available.get(p['audio_id'],'') if c['audio_mode']=='file' else '',
            'start':c['start'] or 0,'end':c['end'] or c['seconds'],'seconds':c['seconds'],
            'shape':p['shape'],'fit':'crop','prompt':c['prompt'],'seed':-1,'title':c['id'],
@@ -114,8 +172,9 @@ class MVColabApp(ColabApp):
             if saved.get('fingerprint')==context['fingerprint']:
                 # Restore edits except machine-local/Drive paths. Planned paths are resolved afresh.
                 edits = saved.get('values', {})
-                if edits.get('method') == 'full8':
-                    v['method'] = 'full8'
+                # Older forms auto-saved 8+3 on navigation. Only Full 8 was opt-in.
+                legacy='full8' if edits.get('method')=='full8' else 'inherit'
+                v['method']=self.check_method(edits.get('method_choice',legacy),allow_inherit=True)
                 for k in ('prompt','seed','start','end','seconds','shape','fit','title','auto_name','long_mode','tiled'):
                     if k in edits: v[k]=edits[k]
                 # Older I2V drafts contain the generator's effective false even though
@@ -127,18 +186,24 @@ class MVColabApp(ColabApp):
 
     def dispatch(self, action, values=None):
         values=values or {}
+        if action=='render_preview':
+            return self.render_reader.dispatch(self,values)
         with self.lock:
             if action == 'mv_generate':
                 ctx = values.get('mv_context') or {}
                 scene = self.scene(ctx.get('folder'), ctx.get('cut_id')) if ctx else None
                 if not scene or scene['mv_context']['fingerprint'] != ctx.get('fingerprint'):
                     raise ValueError('カットを適用してください / Apply a cut first')
-                result = super().dispatch('generate',{**values,'mv_context':scene['mv_context']})
+                method=self.resolve_method(values,scene['method_default'])
+                result = super().dispatch('generate',{**values,'method':method,'mv_context':scene['mv_context']})
                 self.state['mv_cut_id'] = ctx['cut_id']
                 return result
             if action == 'generate':
                 ordinary = dict(values)
-                ordinary.pop('mv_context',None)
+                ctx=ordinary.pop('mv_context',None) or {}
+                folder=ctx.get('folder') or values.get('method_folder')
+                default=self.project_method(*self.project(folder)) if folder else '8plus3'
+                ordinary['method']=self.resolve_method(values,default)
                 result = super().dispatch(action,ordinary)
                 self.state.pop('mv_cut_id',None)
                 return result
@@ -155,8 +220,14 @@ class MVColabApp(ColabApp):
                                 result.append({'folder':d.name,'title':d.name,'error':'Invalid project.json'})
                     return result
                 if action=='mv_cuts':
-                    _,p,_,cuts=self.listing(values['folder'])
-                    return {'title':p['title'],'cuts':cuts}
+                    root,p,_,cuts=self.listing(values['folder'])
+                    return {'title':p['title'],'cuts':cuts,'method_default':self.project_method(root,p)}
+                if action=='mv_method_default':
+                    root,p=self.project(values['folder'])
+                    method=self.check_method(values['method'])
+                    atomic_json(inside(root,'progress/method.default.json'),
+                                {'project_id':p['project_id'],'method':method})
+                    return method
                 if action=='mv_scene': return self.scene(values['folder'],values['cut_id'])
                 if action=='mv_reset_scene':
                     return self.scene(values['folder'],values['cut_id'],reset_draft=True)
@@ -166,11 +237,23 @@ class MVColabApp(ColabApp):
                         raise ValueError('Invalid draft identity')
                     # Preserve an old-plan draft without applying it to the new plan.
                     # Missing/replaced inputs must not trap the user in the current cut.
-                    draft={k:v for k,v in values.items() if k!='mv_context'}
+                    draft={k:v for k,v in values.items() if k not in ('mv_context','method_default','method_folder','method')}
+                    path=inside(root,'progress/'+ctx['cut_id']+'.draft.json')
+                    # Fixed-model forms do not expose #05's engine override. Keep it
+                    # only for the same cut revision, never across a plan change.
+                    if 'engine' not in draft and path.is_file():
+                        saved=load_json(path)
+                        engine=saved.get('values',{}).get('engine')
+                        if saved.get('fingerprint')==ctx['fingerprint'] and engine in ('LTX23','LTX25'):
+                            draft['engine']=engine
+                    choice=self.check_method(values.get('method','inherit'),allow_inherit=True)
+                    draft['method_choice']=choice
+                    if choice!='inherit':
+                        draft['method']=choice  # Explicit modes remain readable by older notebooks.
                     if draft.get('mode') != 'flf2v':
                         draft.pop('guide_memory', None)
                     if len(json.dumps(draft))>64000: raise ValueError('Draft too large')
-                    atomic_json(root/'progress'/(ctx['cut_id']+'.draft.json'),{'fingerprint':ctx['fingerprint'],'values':draft})
+                    atomic_json(path,{'fingerprint':ctx['fingerprint'],'values':draft})
                     return {'saved':True}
                 raise ValueError('Unknown MV action')
             if action == 'preview' and values.get('mv_context'):
@@ -178,6 +261,8 @@ class MVColabApp(ColabApp):
                 if scene['mv_context']['fingerprint']!=ctx['fingerprint']: raise ValueError('企画が更新されています / Reload the project')
                 values={**values,'mv_context':scene['mv_context']}
             result = super().dispatch(action,values)
+            if action == 'status' and values.get('memory'):
+                result['current_memory'] = self.current_memory()
             if action in ('preview','restart','finish'):
                 self.state.pop('mv_cut_id',None)
             return result

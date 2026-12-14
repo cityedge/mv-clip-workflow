@@ -1,0 +1,37 @@
+<details id="renderViewer">
+ <summary><span data-i18n="rvTitle"></span> <span id="rvCount"></span></summary>
+ <div class="row rvToolbar">
+  <div><select id="rvMode"><option value="single" data-i18n="rvSingle"></option><option value="sequence" data-i18n="rvSequence"></option></select></div>
+  <button type="button" id="rvRefresh" data-i18n="rvRefresh"></button>
+ </div>
+ <div id="rvPicker" hidden>
+  <div class="row">
+   <div><label for="rvCut" data-i18n="rvCut"></label><select id="rvCut"></select></div>
+   <div><label for="rvTake" data-i18n="rvTake"></label><select id="rvTake"></select></div>
+  </div>
+  <div id="rvFile" class="small"></div>
+  <video id="rvVideo" controls playsinline hidden preload="none" controlslist="nodownload"></video>
+  <div class="row rvToolbar">
+   <button type="button" id="rvPrev" data-i18n="rvPrev"></button>
+   <button type="button" id="rvPlay" class="primary" data-i18n="rvPlay"></button>
+   <button type="button" id="rvNext" data-i18n="rvNext"></button>
+   <button type="button" id="rvApply" data-i18n="mvApply"></button>
+  </div>
+ </div>
+ <div class="small" id="rvStatus" role="status"></div>
+ <p class="small" data-i18n="rvNote"></p>
+</details>
+<style>
+#ltx25 #renderViewer{margin:7px 0 0;padding:6px 0 0;border-top:1px solid #30394a}
+#ltx25 #renderViewer summary{color:#c5ddff;font-size:14px;cursor:pointer}
+#ltx25 #rvCount{color:#99d9c3;font-size:12px}
+#ltx25 #renderViewer .rvToolbar{margin-top:8px}
+#ltx25 #renderViewer button.rvCancel{background:#422c31;color:#ffc3bd;border-color:#97545b}
+#ltx25 #rvPicker .row>div{flex:1 1 230px;min-width:0}
+#ltx25 #rvVideo{display:block;background:#090c11;width:100%;max-width:680px;max-height:380px;margin:8px auto;border-radius:7px}
+#ltx25 #renderViewer [hidden]{display:none}
+#ltx25 #rvApply{margin-inline-start:auto}
+#ltx25 #rvFile,#ltx25 #rvStatus{overflow-wrap:anywhere;margin-top:4px}
+#ltx25 #rvStatus{color:#99d9c3}
+#ltx25 #rvStatus[data-error="true"]{color:#ffc3bd}
+</style>

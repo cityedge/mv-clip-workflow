@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "mv-clip-workflow",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "description": "MVのコンテ、Colab用プロンプト、JIZURA用の歌詞字幕を作り、参照画像の準備からカット画像の生成まで進めます。",
   "author": { "name": "cityedge" },
   "license": "MIT",

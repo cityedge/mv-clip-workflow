@@ -1,6 +1,6 @@
 # MV Clip Workflow 技術ノート
 
-対象はパッケージ **v0.6.0**、同梱プラグイン **v0.6.0**、LTX生成フォーム **v1.0.20**。例には配布物の24秒のサンプル作品「雨の街」を使います。[企画JSONの完全な例](docs/mv-video-plan.example.json) · [変更履歴](CHANGELOG.md)
+対象はパッケージ **v0.7.0**、同梱プラグイン **v0.7.0**、LTX生成フォーム **v1.0.20**。例には配布物の24秒のサンプル作品「雨の街」を使います。[企画JSONの完全な例](docs/mv-video-plan.example.json) · [変更履歴](CHANGELOG.md)
 
 ## どこで何を処理するか
 
@@ -51,6 +51,8 @@
     renders/C001_T01_LTX25_song_000_000-012_000.mp4
     progress/C001.json            生成の進捗・保存済みテイクへのパス
     progress/C001.draft.json      フォームの下書き
+    progress/engine.default.json  05で変更した作品の標準エンジン
+    progress/method.default.json  作品の標準生成方式
   output/                         下段の通常生成。ジョブごとに保存
 ```
 
@@ -92,11 +94,19 @@ python -X utf8 src/.agents/skills/plan-colab-mv/scripts/validate_video_plan.py d
 
 ### GPU版①の高速読み込み
 
-02と04は `FAST_MODEL_LOADING` が標準でオンです。Drive接続後、同じアカウントでDrive APIを追加認証します。環境構築と並行して、開いた版の全モデルを1ファイルずつ2つの範囲に分けて取得します。作業先はランタイム内の `/content/ltx25_colab/model_cache/` です。モデル容量約40～41 GBに加えて環境・動画用に12 GiBを残します。重みのロードは初回生成時です。
+02・04・05は `FAST_MODEL_LOADING` が標準でオンです。Drive接続後、同じアカウントでDrive APIを追加認証します。環境構築と並行して、開いた版の全モデルを1ファイルずつ2つの範囲に分けて取得します。作業先はランタイム内の `/content/ltx25_colab/model_cache/` です。モデル容量（単独版で約40～41 GB、05で約80.4 GB）に加えて環境・動画用に12 GiBを残します。重みのロードは初回生成時です。
 
 一時的な通信障害では各範囲の未受信部分から最大2回再試行します。応答範囲、受信量、転送前後のDrive IDと版、サイズ、safetensorsのヘッダーとオフセットを確認し、一時ファイルを確定します。全量ハッシュ照合は行わないため、同サイズで構造に影響のない破損は検出できません。
 
-認証・転送失敗や空き容量不足では、完了済みカテゴリを保持し、残りはマウントから読み込みます。映像・音声VAE、および2.3のテキストエンコーダーと投影ファイルは各組が揃ったときだけ一時ディスクを使います。Drive原本の欠損・サイズ異常や、直接参照するモデルのヘッダー異常は起動を停止します。オフでは追加認証を呼びません。①の再実行や同一ランタイムのエンジン再起動では再転送しません。設定やモデルを変えるときは保存を確定してランタイムを削除します。
+認証・転送失敗や空き容量不足では、完了済みカテゴリを保持し、残りはマウントから読み込みます。映像・音声VAE、および2.3のテキストエンコーダーと投影ファイルは各組が揃ったときだけ一時ディスクを使います。Drive原本の欠損・サイズ異常や、直接参照するモデルのヘッダー異常は起動を停止します。オフでは追加認証を呼びません。①の再実行や同一ランタイムのエンジン再起動では再転送しません。高速読み込みの設定やノートブックを変えるときは保存を確定してランタイムを削除します。
+
+### 05でのモデル切り替え
+
+[併用版のソース](src/tools/ltx_mv_dual) は単独版の2つのマニフェストとワークフローを組み込みます。01と03で保存した11ファイルを同じDriveから参照します。高速読み込み先は一時ディスクです。推論用のComfyUIプロセスは1つで、両モデルを同時にGPUへ常駐させません。
+
+作品の標準は `progress/engine.default.json` の作品IDと `engine`（初期値 `LTX25`）で管理します。カットの下書きの `values.engine` が `inherit` または未指定の場合は生成時の標準を使い、`LTX25` と `LTX23` は固定します。02・04は各版のモデルで実行し、同じカットの通常の下書き保存時には05の固定指定を引き継ぎます。「元の設定をロード」で個別指定を解除します。
+
+カット選択時にはエンジンを切り替えません。次の生成が直前に使ったモデルと異なる場合は推論直前に子プロセスを再起動します。長尺の再起動と重なっても1回です。バッチは選択位置からカット順で、エンジン別に並べ替えません。別のノートブックと同じ作品を並行して生成すると、進捗やテイク番号が競合するおそれがあります。
 
 ## カットを開き直したときの値
 
@@ -104,8 +114,8 @@ python -X utf8 src/.agents/skills/plan-colab-mv/scripts/validate_video_plan.py d
 |---|---|
 | このカットを適用 | 企画の方式、素材、時刻、プロンプトを読み、同じカットの下書きが有効なら編集値を復元します。画像・音源パスは配置情報から毎回解決します。 |
 | カットを切り替える・解除する | 適用中カットのプロンプト・Seed・時刻などを `progress/<ID>.draft.json` に保存します。作品切替や一覧更新でも保存します。入力直後・生成ボタンを押した瞬間・ブラウザを閉じた時点は下書きの保存契機ではありません。 |
-| 生成方式を変更する | 適用中のカットの下書きを即時保存します。`values.method` は `8plus3` または `full8`。適用時は保存値が `full8` のときだけF8を選びます。旧下書きと未設定は8＋3。実行時の `method` は進捗と直近成功記録に残します。F8の出力例は `C001_T02_LTX23_F8_song_000_000-012_000.mp4` です。 |
-| 元の設定をロード | 一覧で選んだカットの下書きをリセットして企画値を適用します。Colab側の初期値は8＋3、Seed `-1`、タイル復号オフ、FLF2VのGPUメモリ確保オン。長尺は企画尺が12秒を超えるとオンになります。 |
+| 生成方式を変更する | 作品標準は `progress/method.default.json` に作品IDと保存し、初期値は `8plus3` です。下書きの `values.method_choice` は `inherit`、`8plus3`、`full8` のいずれかです。旧版の `values.method` は `full8` だけを個別指定として引き継ぎます。実行時の `method` は進捗と直近成功記録に残します。F8の出力例は `C001_T02_LTX23_F8_song_000_000-012_000.mp4` です。 |
+| 元の設定をロード | 一覧で選んだカットの下書きをリセットして企画値を適用します。生成方式は作品の標準に従います。ほかの初期値はSeed `-1`、タイル復号オフ、FLF2VのGPUメモリ確保オン。長尺は企画尺が12秒を超えるとオンになります。 |
 | 生成済みの判定 | `progress/<ID>.json` の直近成功記録と出力先の存在を確認します。作品ID・画面比率・カット定義・参照素材の配置情報から計算した指紋を照合します。これは設定情報のハッシュで、素材本体の内容ハッシュではありません。 |
 
 通常適用で下書きにタイル復号の指定がない場合はフォームの現在値を使います。またI2V復元後に手動でFLF2Vへ変更すると、その方式で前に編集したプロンプトや非表示だったチェック状態が現れる場合があります。企画のFLF2Vカットを初期化するには、そのカットを選んで「元の設定をロード」を使います。
@@ -114,9 +124,25 @@ python -X utf8 src/.agents/skills/plan-colab-mv/scripts/validate_video_plan.py d
 
 Prepは本編カットの開始・終了時刻を曲頭からの秒数として再生します。位置が未定のカットインは個別に確認します。FLF2Vのフェードはカット中央を中心に、1秒とカット尺の半分のうち短い方を使います。音源が未選択なら無音でシークできます。
 
-GPUフォームのバッチは選択位置からリスト末尾へ進み、開始時点で準備済みかつ未生成のカットを最大5件・10件・全件抽出します。既定では末尾で終了します。折り返しを有効にすると、選択位置より前のカットを後ろに連結してから準備状況と件数で絞り込み、各カットを一度だけ対象にします。選択中かつ適用中のカットはフォームの編集値を使い、後続カットは順次、通常の適用処理で下書きを復元します。各MP4の保存成功を確認してから次の1件を送ります。進行管理は開いているフォームが担当するため、処理中は接続とフォームを維持してください。
+GPUフォームのバッチは選択位置からリスト末尾へ進み、開始時点で準備済みのカットから最大5件・10件・全件を抽出します。既定では生成済みを除外します。「生成済みも再生成」は生成済みを含む新規テイクを作成し、作品変更時にオフに戻ります。既定では末尾で終了します。折り返しを有効にすると、選択位置より前のカットを後ろに連結してから準備状況と件数で絞り込み、各カットを一度だけ対象にします。選択中かつ適用中のカットはフォームの編集値を使い、後続カットは順次、通常の適用処理で下書きを復元します。各MP4の保存成功を確認してから次の1件を送ります。進行管理は開いているフォームが担当するため、処理中は接続とフォームを維持してください。
 
 「このカットが終わったら停止」は保存後に終了します。通常の中止、生成エラー、Drive保存失敗でも後続の送信が止まります。保存失敗時は同じランタイムで「Drive保存を再試行」を実行し、再開したいカットを選び直します。完了済みの判定には作品の進捗記録を使います。
+
+### GPUフォームでの生成済み動画の確認
+
+「生成済みクリップをプレビュー」の展開・一覧更新時だけ、選択作品の `project.json` と `renders/` 直下を読みます。単体再生はカットインと未分類のMP4も対象です。連続再生は `cuts` の順に、本編ごとにファイル名の `_T数字_` が最大の1本を採用します。モデルと方式は混在できます。先頭のカットIDが一意に判別できないものは「その他」です。生成済み判定用の `progress/` は参照・変更しません。追加・削除後は動画一覧を更新してください。
+
+プレビュー専用のワーカーがファイルを512 KiBずつ読み、ブラウザーで内容を照合して再生します。1本256 MiBまでで、再生中の1本と次の1本だけを対象にします。連結ファイルや音源の再合成は行いません。閉じるか作品を変えると再生を止めてURLを解放します。
+
+生成操作とステータス取得はプレビューの完了を待ちません。バッチ中は先読みを止め、再生に必要な転送だけを行います。準備・再起動・保存中は新規の読み込みを待機させます。送信済みの読み込みは完了する場合があります。再生エラーはプレビュー欄に表示し、生成キューや保存結果を変更しません。
+
+単体再生で一覧を取得すると、更新日時（マウント先のファイルの `st_mtime_ns`）が最新のMP4を選択します。同時刻ならファイル名の辞書順で最後のものを選びます。連続再生中は次の動画を受信するまで前の動画の最終フレームを残し、受信後に再生ソースを切り替えます。
+
+「読み込みを中止」「一覧取得を中止」は対象のプレビュー要求だけを取り消します。ブラウザーは応答待ちと以後の転送を打ち切り、遅れて届いた結果を破棄します。Drive側で実行中の1回の読み込みは完了まで待つ場合があり、その間に次の再生を選ぶと読み込み開始まで時間がかかることがあります。動画生成の中止やバッチの停止予約には影響しません。
+
+### GPUフォームの計測表
+
+工程ごとの時間は入力準備からローカルMP4の完成までを集計し、各工程の秒数を足して合計時間を表示します。画面の「所要時間」はその後の保存処理も含みます。「現在」はGPU全体とシステムRAMの直近の測定値です。生成中は工程別の最大値と同じサンプルを使います。計測器が動いていない間は表を展開しているときだけ、状態取得に合わせて別スレッドで測定します。6秒以上更新されていない値は表示しません。保存される工程別の計測結果には「現在」の行は含めません。
 
 ## 出力と再試行
 
@@ -125,7 +151,7 @@ GPUフォームのバッチは選択位置からリスト末尾へ進み、開�
 | 上段「MVクリップを生成」 | `作品/renders/<カットID>_T01_<LTX23またはLTX25>_<名前>.mp4` | 編集用の動画。再生成すると `T02` 以降になります。本編の自動命名では末尾に音源の開始・終了時刻が付きます。 |
 | 下段「動画を生成」 | `LTX25_Colab/output/<ジョブ名>/` | 手動生成や設定確認。MP4、実際のSeedを含む `settings.json`、`workflow.api.json`、`performance.json`、ログ、使用素材、ZIPを保存します。 |
 
-テイク番号は同じカットの既存MP4の最大番号に1を足します。旧版のモデル名なしも数えます。`progress/<ID>.json` の `model` は直近の試行、`last_success.model` は直近の成功分です。旧記録はモデル名がなくても有効です。下段のMP4名と `settings.json` の `model` にも同じ識別子を使います。モデルは指紋に含めず、未生成バッチと下書きを共用します。Drive上の競合を避けるため、同一作品は同時に生成しないでください。
+テイク番号は同じカットの既存MP4の最大番号に1を足します。旧版のモデル名なしも数えます。`progress/<ID>.json` の `model` は直近の試行、`last_success.model` は直近の成功分です。旧記録はモデル名がなくても有効です。下段のMP4名と `settings.json` の `model` にも同じ識別子を使います。モデルは指紋に含めず、バッチの生成済み判定と下書きを共用します。Drive上の競合を避けるため、同一作品は同時に生成しないでください。
 
 「作品」に出ない場合はDrive上の階層と `project.json` の位置を確認します。特定のカットだけ「素材不足」なら、そのカットのIDから `assets[].path` を引き、ファイルの存在と `bytes` を確認してください。生成成功後にDrive保存だけ失敗した場合は、ランタイムを維持したまま「Drive保存を再試行」を使うと、そのテイクの保存を続行できます。
 
@@ -139,6 +165,6 @@ python -B src/tools/ltx25_mv_colab/build.py --refresh-pages
 
 ## English quick reference
 
-GPU cell ① stages all models by default using two Drive API ranges per file during setup. Leave ~40–41 GB for models plus 12 GiB for work files. If authorization, transfer or validation fails, complete groups stay local and remaining groups use mounted Drive. Size and structural checks do not verify every byte. Disable fast loading to use Drive directly. Start a fresh runtime to change modes.
+GPU cell ① stages all models by default using two Drive API ranges per file during setup. Use CPU 01 and 03 for dual GPU notebook 05. Engine overrides are independent of method choices. Changing engines restarts the worker before generation, preserving cut order. Leave ~40–41 GB for one model set or ~80.4 GB for both plus 12 GiB for work files. If authorization, transfer or validation fails, complete groups stay local and remaining groups use mounted Drive. Size and structural checks do not verify every byte. Disable fast loading to use Drive directly. Start a fresh runtime to change modes.
 
 Open the local parent project in Prep. It locates the plan and media recursively and creates a child folder containing `project.json`, `audio/` and `images/`. Upload **that child folder** directly into `My Drive/LTX25_Colab/`. The CPU notebook prepares the shared models. The GPU notebook reads the prepared project, resolves the selected cut’s media by relative path and size, and submits one generation job when requested. Use the upper button for numbered MP4 takes under the project’s `renders/`, or the lower button for a full diagnostic package under the shared `output/`. The editable draft and last successful take are recorded separately under `progress/`.

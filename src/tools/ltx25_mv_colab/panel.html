@@ -1,23 +1,91 @@
 <style>
-#ltx25 #mvHeading{margin:0;color:#f1f5ff;font:600 20px/1.4 system-ui,sans-serif}
+#ltx25 .top p{margin:2px 0 4px}
+#ltx25 #mvPanel{margin:10px 0 12px;padding:12px 14px}
+#ltx25 #mvHeading{margin:0;color:#f1f5ff;font:600 18px/1.4 system-ui,sans-serif}
+#ltx25 #mvPanel p{margin:4px 0 0}
+#ltx25 #mvPanel p:empty,#ltx25 #mvBatchInfo:empty{display:none}
+#ltx25 #mvPanel label,#ltx25 .mvEngine label{margin:6px 0 3px}
+#ltx25 #mvPanel select,#ltx25 .mvSettings select{padding:7px 9px;min-width:0}
+#ltx25 #mvPanel .row{gap:8px}
+#ltx25 #mvPanel .actions{margin:9px 0 0}
+#ltx25 #mvPanel button{padding:8px 12px;min-height:36px}
+#ltx25 .mvSources,#ltx25 .mvSettings{display:flex;gap:0 14px;align-items:start;flex-wrap:wrap}
+#ltx25 .mvSources>.row{flex:3 1 320px;min-width:0}
+#ltx25 .mvSources>.mvDefault{flex:1 1 156px;min-width:0}
+#ltx25 .mvState{display:flex;gap:0 14px;flex-wrap:wrap;justify-content:space-between}
+#ltx25 #engineStatus,#ltx25 #methodStatus{color:#99d9c3}
+#ltx25 .mvSettings>.mvEngine{flex:1 1 240px;min-width:0;margin-bottom:10px}
+#ltx25 .mvSettings .mvEngine label{margin-top:0}
+#ltx25 .mvSettings .mvEngine p{margin:3px 0 0}
+#ltx25 .mvSettings .mvMethod{flex:1 1 240px}
+#ltx25 .modes{margin-bottom:10px}
+#ltx25 .modes legend{margin-bottom:3px}
+#ltx25 .mode-options label{padding:7px 11px}
+#ltx25 #mvPanel .mvOptions{display:flex;align-items:center;gap:0 18px;margin-top:5px;flex-wrap:wrap}
+#ltx25 #mvPanel .mvOptions label{display:flex;align-items:center;gap:6px;margin:0;min-height:28px;cursor:pointer}
+#ltx25 .mvOptions input{accent-color:#99d9c3;margin:0}
+#ltx25 #mvRedo:checked+span{color:#ffd398;font-weight:600}
 #ltx25 #mvProject{display:block}
 #ltx25 #mvRefresh{align-self:flex-end}
-#ltx25 #mvFinishNote{margin:12px 0 0;padding-top:10px;border-top:1px solid #30394a;color:#f0d5a4}
+#ltx25 .mvCutRow{display:flex;align-items:center;gap:10px}
+#ltx25 #mvCut{flex:1;min-width:0;text-overflow:ellipsis}
+#ltx25 #mvCutState{flex:0 0 94px;text-align:center;white-space:nowrap;font:600 13px/1.5 system-ui,sans-serif;color:#99d9c3}
+#ltx25 #mvCutState:empty{display:none}
+#ltx25 #mvCutState.pending{color:#ff989e;background:#39232c;border:1px solid #81414d;border-radius:6px;padding:4px 0}
+#ltx25 #mvPanel #mvFinishNote{margin:7px 0 0;padding-top:6px;border-top:1px solid #30394a;color:#f0d5a4}
+#ltx25 #status{padding:8px 12px}
+#ltx25 #error:empty{display:none}
+#ltx25 #elapsed,#ltx25 #error{margin:5px 0}
+#ltx25 #performance{margin:6px 0;font-size:12px;line-height:1.35}
+#ltx25 #performance summary{font-size:13px;color:#c5ddff;cursor:pointer}
+#ltx25 #performance p{margin:4px 0;font-size:11px}
+#ltx25 #performance table{border-collapse:collapse;font:inherit;color:#e1e9f6;font-variant-numeric:tabular-nums}
+#ltx25 #performance :is(td,th){padding:3px 7px;color:inherit;font-size:12px}
+#ltx25 #performance :is(td,th):not(:first-child){text-align:right;white-space:nowrap}
+#ltx25 #performance thead{color:#aab8cf}
+#ltx25 #mvMemory{color:#99e2ce;background:#1b2930;font-weight:600}
+#ltx25 #mvTotal{color:#dceaff;background:#1c2534;font-weight:600}
+#ltx25 .mvDivider{border:0;border-top:1px solid #465269;margin:12px 0}
 </style>
-<section class="panel" style="margin:18px 0" aria-labelledby="mvHeading">
+<section id="mvPanel" class="panel" aria-labelledby="mvHeading">
  <h3 id="mvHeading" data-i18n="mvHeading"></h3><p class="small" data-i18n="mvHelp"></p>
+ <div class="mvSources">
  <div class="row"><div><label for="mvProject" data-i18n="mvProject"></label><select id="mvProject" data-edit><option value="">—</option></select></div><button id="mvRefresh" data-edit data-i18n="mvRefresh"></button></div>
- <label for="mvCut" data-i18n="mvCut"></label><select id="mvCut" data-edit><option value="">—</option></select>
+ <!-- project engine -->
+ <div class="mvDefault"><label for="methodDefault" data-i18n="methodDefault"></label>
+  <select id="methodDefault" data-edit disabled><option value="8plus3">8＋3</option><option value="full8" data-i18n="full8"></option></select>
+ </div>
+ </div>
+ <label for="mvCut" data-i18n="mvCut"></label>
+ <div class="mvCutRow">
+  <select id="mvCut" data-edit aria-describedby="mvCutState"><option value="">—</option></select>
+  <span id="mvCutState" role="status" aria-atomic="true"></span>
+ </div>
  <div class="row actions"><button id="mvApply" data-edit data-i18n="mvApply"></button><button id="mvReset" type="button" data-edit data-i18n="mvReset" disabled></button><button id="mvNext" data-edit data-i18n="mvNext"></button><button id="mvManual" data-edit data-i18n="mvManual"></button>
   <button id="mvGenerate" type="button" class="primary" style="margin-inline-start:auto" data-edit disabled aria-live="polite"></button>
  </div>
  <div class="row actions"><button data-edit data-mv-count="5" data-i18n="mvFive"></button><button data-edit data-mv-count="10" data-i18n="mvTen"></button><button data-edit data-mv-count="all" data-i18n="mvAll"></button><button id="mvDrain" disabled data-i18n="mvDrain"></button></div>
- <label><input type="checkbox" id="mvWrap" data-edit> <span data-i18n="mvWrap"></span></label>
+ <div class="mvOptions">
+  <label><input type="checkbox" id="mvWrap" data-edit><span data-i18n="mvWrap"></span></label>
+  <label><input type="checkbox" id="mvRedo" data-edit autocomplete="off"><span data-i18n="mvRedo"></span></label>
+ </div>
  <div id="mvBatchInfo" class="small" role="status"></div>
- <p id="mvCurrent" class="small" style="overflow-wrap:anywhere"></p><p id="mvMessage" class="small" role="status" style="white-space:pre-wrap;overflow-wrap:anywhere"></p>
+ <div class="mvState"><p id="mvCurrent" class="small" style="overflow-wrap:anywhere"></p><!-- engine status --><p class="small" role="status" id="methodStatus"></p></div>
+ <p id="mvMessage" class="small" role="status" style="white-space:pre-wrap;overflow-wrap:anywhere"></p>
+ <!-- render preview -->
  <p id="mvFinishNote" class="small" data-i18n="mvFinishNote"></p>
 </section>
-<fieldset class="modes"><legend data-i18n="method"></legend><div class="mode-options">
-  <label><input id="standard" type="radio" name="method" value="8plus3" checked data-edit><span data-i18n="standard"></span></label>
-  <label><input id="full8" type="radio" name="method" value="full8" data-edit><span data-i18n="full8"></span></label>
-</div><div class="small" data-i18n="methodHelp"></div></fieldset>
+<!-- mv monitor -->
+<hr class="mvDivider">
+<div class="mvSettings">
+<!-- cut engine -->
+<div class="mvEngine mvMethod">
+ <label for="methodChoice" data-i18n="method"></label>
+ <select id="methodChoice" data-edit>
+  <option value="inherit"></option>
+  <option id="standard" value="8plus3" data-i18n="standard"></option>
+  <option id="full8" value="full8" data-i18n="full8"></option>
+ </select>
+ <p class="small" data-i18n="methodHelp"></p>
+</div>
+</div>
