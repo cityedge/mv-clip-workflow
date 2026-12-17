@@ -1,0 +1,15 @@
+#mv09 nav{column-gap:11px;row-gap:0}
+#mv09 #upscale{gap:7px;font-size:12px}
+#mv09 #srRefresh{min-height:26px;padding:2px 7px;font-size:12px}
+#mv09 #srList{max-height:175px;overflow-y:auto;scrollbar-gutter:stable;scrollbar-color:#62758e #141b24}
+#mv09 #srList button{display:grid;grid-template-columns:minmax(62px,1fr) auto;gap:6px;align-items:center;background:transparent;border:0;border-radius:0;border-top:1px solid var(--line);text-align:left;width:100%;padding:6px;font-size:12px}
+#mv09 #srList button span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#mv09 #srList button:enabled:hover,#mv09 #srList button[aria-current=true]{background:#1b3335}
+#mv09 #srList button.active{background:#22473f;opacity:1}
+#mv09 #srList b,#mv09 #srPath,#mv09 #srCoverage{color:var(--accent);font-weight:500}
+#mv09 #srList b.pending{color:var(--dim)}
+#mv09 #srList b.warn{color:var(--warn)}
+#mv09 #srHint{overflow-wrap:anywhere}
+#mv09 #srWatch{color:var(--accent)}
+@container(max-width:1070px){#mv09 nav{column-gap:6px;font-size:12px}}
+@container(max-width:945px){#mv09 nav{column-gap:5px;font-size:11px}}

@@ -1,0 +1,231 @@
+<!doctype html><html lang="__LANG__"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MV Clip 11 Local</title>
+<style>
+body{margin:12px auto;background:#10141b;color:#e2eaf3;max-width:1560px;padding:0 12px;font:13px system-ui,sans-serif;color-scheme:dark}
+#local{margin:0 auto 8px;background:#181f2a;border:1px solid #354151;border-radius:8px;padding:8px 12px}
+#local summary{cursor:pointer;color:#9ae1d4;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#local>summary span,#local small{color:#acbbcd;margin-left:12px}
+#local .bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:12px 0 4px}
+#local :is(input,button){background:#212c3a;border:1px solid #41516a;border-radius:6px;padding:8px;color:inherit;font:inherit}
+#local button{cursor:pointer;font-weight:600;padding-inline:14px}
+#local button:hover{border-color:#99e1cc}
+#local button:disabled{opacity:.5;cursor:wait}
+#local #localConnect{background:#98ddcd;color:#0f242a}
+#local #localFolder{flex:1;min-width:180px}
+#local #localError,#localSkipped{color:#ffaba3;white-space:pre-line;overflow-wrap:anywhere}
+#localSkipped:not(:empty){margin:0 12px 8px;color:#ffc680}
+#local .options label{display:flex;gap:5px;align-items:center;cursor:pointer}
+#local .options input{accent-color:#98ddcd;margin:0}
+#local #localCheck{color:#b9ede4;border-color:#50847f}
+#local #checkPanel{margin:12px 0 3px;border-top:1px solid #354151;padding-top:9px}
+#checkPanel .check-head,#checkPanel summary{display:flex;align-items:center;gap:9px;white-space:normal}
+#checkPanel .check-head{justify-content:space-between;flex-wrap:wrap}
+#checkPanel p{color:#acbbcd;margin:4px 0 10px}
+#checkGroups{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;align-items:start}
+#checkGroups details{background:#111721;border:1px solid #364153;border-radius:6px}
+#checkGroups details[open]{grid-column:1/-1}
+#checkGroups summary{color:#e7eef9;font-weight:600;padding:9px 11px}
+#checkGroups summary:before{content:'▸';color:#99afc4}
+#checkGroups details[open] summary:before{content:'▾'}
+#checkGroups summary>span{margin-left:auto}
+#checkGroups .result{color:#99e1cc;font-size:12px;font-weight:600}
+#checkGroups .warn{color:#ffc682}
+#checkGroups .bad{color:#ffada6}
+#checkGroups .entry{display:grid;grid-template-columns:100px minmax(0,1fr) minmax(0,1fr);gap:8px;padding:6px 10px;border-top:1px solid #283545;overflow-wrap:anywhere}
+#checkGroups .entry .detail{color:#acbbcd}
+#checkGroups .source{display:flex;align-items:baseline;gap:5px 12px;flex-wrap:wrap;grid-column:2/-1;color:#c2d2e4}
+#checkGroups .source a{color:#98e3d3;text-underline-offset:3px;font-weight:600}
+#checkGroups .source code{color:#f4d3a1;white-space:pre-wrap;overflow-wrap:anywhere}
+#checkGroups .rows{max-height:265px;overflow:auto;scrollbar-color:#586a83 #111721}
+@media(max-width:720px){
+ #checkGroups{grid-template-columns:minmax(0,1fr)}
+ #checkGroups .entry{grid-template-columns:80px minmax(0,1fr)}
+ #checkGroups .entry .detail{grid-column:2}
+ #checkGroups .source{grid-column:1/-1}
+ #local small{margin:0}
+ #local #localFolder{flex-basis:100%}
+}
+</style></head><body>
+<details id="local" __OPEN__><summary><b>MV Clip 11 Local__MODE__</b>
+<span>__ACTIVE__</span><span data-local="接続設定|Connection"></span><span>__FOLDER__</span></summary>
+<div class="bar">
+<label for="localFolder" data-local="作品または親フォルダー|Project folder or parent"></label>
+<input id="localFolder" value="__FOLDER__" placeholder="project.json">
+<button id="localPick" data-local="参照…|Browse…"></button>
+<button id="localLang">EN / 日</button>
+</div>
+<div class="bar options">
+<span data-local="使用する機能|Session features"></span>
+<label><input id="local25" type="checkbox" __LTX25__>LTX 2.5</label>
+<label><input id="local23" type="checkbox" __LTX23__>LTX 2.3</label>
+<label><input id="localRepair" type="checkbox" __REPAIR__><span data-local="顔補修|Face repair"></span></label>
+<small data-local="接続時に人物参照を含むモデルとノードを確認します。|Connection checks models and nodes, including portrait support."></small>
+</div>
+<div class="bar">
+<label for="localServer">ComfyUI v__MIN_COMFY__+</label><input id="localServer" value="__SERVER__">
+<button id="localCheck" data-local="環境チェック|Check setup"></button>
+<button id="localConnect" data-local="接続して開く|Connect and open"></button>
+<button id="localUI" data-local="UI確認用に開く|Open without ComfyUI"></button>
+<small data-local="UI確認でも設定の保存、試聴、プレビュー、CPU分離ができます。|UI mode saves settings and supports previews and CPU separation."></small>
+</div>
+<div id="localError" role="alert"></div>
+<section id="checkPanel" hidden>
+ <div class="check-head"><strong id="checkTitle" role="status"></strong>
+ <button id="hideChecks" data-local="閉じる|Close"></button></div>
+ <p data-local="項目を開くと、不足パッケージの導入コマンド、モデルの入手先、追加ノードの導入方法を確認できます。導入手順は README_JA_EN.md、配置先は MODEL_LIST.md にもあります。|Expand a group for package commands, model links and custom node setup. See README_JA_EN.md for instructions and MODEL_LIST.md for paths."></p>
+ <div id="checkGroups"></div>
+ <p data-local="ComfyUIは公開された一覧を照合します。モデルの中身やサーバー側の検出器、実際の生成可否は確認しません。変更後は再チェックし、接続中なら再接続してください。|Uses ComfyUI listings. Server weights, detector assets and inference are not tested. Check again and reconnect after changes."></p>
+</section>
+</details>
+<div id="localSkipped" role="status">__SKIPPED__</div>
+<script>
+window.ltx25TestTransport=async(action,values)=> (await fetch('/dispatch',{method:'POST',
+  headers:{'X-Local-Token':__TOKEN__,'Content-Type':'application/json'},body:JSON.stringify({action,values})})).json();
+(()=>{
+  const el=id=>document.getElementById(id), language=()=>document.documentElement.lang;
+  const label=()=>document.querySelectorAll('[data-local]').forEach(x=>x.textContent=x.dataset.local.split('|')[language()==='en'?1:0]);
+  label();
+  const tr=s=>s.split('|')[language()==='en'?1:0];
+  const groups={app:'アプリ・FFmpeg|App & FFmpeg',server:'ComfyUI|ComfyUI',
+    LTX25:'LTX 2.5 · MSR V2|LTX 2.5 · MSR V2',LTX23:'LTX 2.3 · Best Face ID|LTX 2.3 · Best Face ID',
+    repair:'顔補修 · Qwen|Face repair · Qwen',extras:'FLF2Vのメモリ確保|FLF2V guide memory',
+    demucs:'ボーカル分離 · CPU|Vocals · CPU',upscale:'アップスケール · CUDA|Upscale · CUDA'};
+  const labels={ok:'確認済み|Detected',unknown:'確認不可|Unknown',ambiguous:'同名候補|Ambiguous',
+    invalid:'要確認|Check',missing:'未検出|Missing',optional:'任意・未検出|Optional · missing',pending:'確認中|Checking'};
+  const severity={ok:0,optional:1,unknown:2,missing:3,ambiguous:4,invalid:5};
+  const make=(tag,txt,cls='')=>{const x=document.createElement(tag);x.textContent=txt;x.className=cls;return x;};
+  const badge=s=>make('span',tr(labels[s]),'result '+(severity[s]>2?'bad':severity[s]?'warn':''));
+  const sources=__SETUP_SOURCES__;
+  const nodePacks=new Map([
+    ['ComfyUILTX25MSRICLoRALoader','ComfyUI-LTX2.5-MSR'],
+    ['ComfyUILTX25MSRMultiReferenceGuide','ComfyUI-LTX2.5-MSR'],
+    ['LTXVLoopingSampler','ComfyUI-LTXVideo'],
+    ['MVStudioFaceIDCrop','mv_studio_best_face_id'],
+    ['MVStudioBestFaceID','mv_studio_best_face_id'],
+    ['LTXIdentityOverlapConditioning','mv_studio_best_face_id'],
+    ['MVStudioFacePrepare','mv_studio_face_fix'],
+    ['MVStudioFaceComposite','mv_studio_face_fix'],
+    ['LTX25ColabAddGuide','ltx25_colab_decode']
+  ]);
+  function setupHelp(state,name,shown){
+    if(state==='ok'||state==='ambiguous')return;
+    const model=Object.hasOwn(sources.models,name)&&sources.models[name],pack=nodePacks.get(name);
+    const help=make('div','','source');
+    const note=txt=>help.append(make('span',tr(txt)));
+    const link=(url,txt)=>{
+      const a=make('a',tr(txt)+' ↗');
+      a.href=url;a.target='_blank';a.rel='noopener noreferrer';
+      help.append(a);
+    };
+    const setup=feature=>{
+      const quote=s=>"'"+s.replaceAll("'","''")+"'";
+      note('不足分を追加するには、PowerShellで次を実行し、Pythonと追加候補を確認します。完了後にアプリを再起動してください。|Run in PowerShell, review the target Python and proposed additions, then restart the app.');
+      help.append(make('code','& '+quote(report.app_python)+' -X utf8 -B '+quote(report.setup_script)+' --setup '+feature));
+    };
+    if(name==='websocket-client'||name==='Pillow'){
+      link('https://pypi.org/project/'+name+'/',name+' · PyPI');
+      if(name==='websocket-client')note('ComfyUIとの通信に使います。インストール名は websocket-client、読み込み名は websocket です。|Used to communicate with ComfyUI. Install websocket-client, imported as websocket.');
+      setup('basic');
+      note('起動先は LTX_LOCAL_PYTHON → アプリ直下の .venv → python_path.txt の順です。README_JA_EN.md の手順1を参照。|Launcher priority is LTX_LOCAL_PYTHON → app .venv → python_path.txt. See step 1 in README_JA_EN.md.');
+    }else if(model){
+      const fileLabel=model.group==='vocals'?'モデルをダウンロード|Download model':
+        model.group==='upscale'?'Google Drive で開く|Open in Google Drive':'モデルファイル|Model file';
+      link(model.url,fileLabel);
+      link(model.repository,'配布元（'+model.publisher+'）|Repository ('+model.publisher+')');
+      if(model.path.startsWith('ComfyUI/'))help.append(make('code',model.path));
+      if(state==='unknown')note('先にローダーの認識を確認してください。|Check the loader before downloading.');
+    }else if(pack){
+      if(shown.has(pack))return;
+      shown.add(pack);
+      if(sources.nodes[pack]){
+        link(sources.nodes[pack],pack);
+        note('パッケージ一式を ComfyUI/custom_nodes/ に導入し、ComfyUIを再起動します。|Install the entire package in ComfyUI/custom_nodes/ and restart ComfyUI.');
+      }else{
+        note('同梱の custom_nodes/'+pack+' を ComfyUI/custom_nodes/ にフォルダーごとコピー。|Copy the bundled custom_nodes/'+pack+' folder into ComfyUI/custom_nodes/.');
+        if(pack!=='ltx25_colab_decode'){
+          const best=pack==='mv_studio_best_face_id';
+          if(best)note('YuNetがないと MVStudioFaceIDCrop は登録されません。|MVStudioFaceIDCrop requires YuNet.');
+          note('ComfyUI直下で実行後、ComfyUIを再起動。以下は .venv の例です。|Run from the ComfyUI root with its Python, then restart ComfyUI. This example uses .venv.');
+          help.append(make('code','.\\.venv\\Scripts\\python.exe .\\custom_nodes\\'+pack+'\\setup_detector.py'+(best?' --yunet-only':'')));
+        }
+      }
+    }else if(name==='Demucs · CPU'||name==='PyTorch · CUDA'){
+      note(name==='Demucs · CPU'?'先に対応する torch と torchaudio を用意します。|Prepare matching torch and torchaudio first.':'先にCUDA対応の torch を用意します。|Prepare CUDA-enabled torch first.');
+      note('PyTorchの導入や更新は行いません。README_JA_EN.md の手順1を参照。|Setup does not install or change PyTorch. See step 1 in README_JA_EN.md.');
+      setup(name==='Demucs · CPU'?'vocals':'upscale');
+    }else return;
+    return help;
+  }
+  let report={},checking=false,partial=false;
+  function paint(){
+    const area=el('checkGroups');
+    const opened=new Set([...area.querySelectorAll('details[open]')].map(x=>x.id));
+    area.replaceChildren();
+    let problems=0;
+    for(const [key,title] of Object.entries(groups)){
+      const rows=report[key]?.slice()||[];
+      rows.sort((a,b)=>severity[b[0]]-severity[a[0]]);
+      const status=rows[0]?.[0]||(checking&&(!report.app||['demucs','upscale'].includes(key))?'pending':'unknown');
+      if(severity[status]>=2)problems++;
+      const box=make('details',''),head=make('summary',tr(title)),entries=make('div','','rows');
+      box.id='setup-'+key;
+      box.open=opened.has(box.id);
+      head.append(badge(status));
+      const shown=new Set();
+      for(const [s,name,detail] of rows){
+        const row=make('div','','entry');
+        row.append(badge(s),make('span',name),make('span',detail,'detail'));
+        const help=setupHelp(s,name,shown);
+        if(help)row.append(help);
+        entries.append(row);
+      }
+      if(!rows.length)entries.append(make('p',tr(status==='pending'?'確認中…|Checking…':
+        partial?'チェックを再実行してください。|Run the check again.':'ComfyUIを起動して再確認してください。|Start ComfyUI and check again.')));
+      box.append(head,entries);area.append(box);
+    }
+    el('checkTitle').textContent=checking?tr('環境を確認中…|Checking setup…'):
+      partial?tr('一部を確認できませんでした|Incomplete check'):
+      problems?tr('要確認のグループ数 |Groups to review ')+problems:tr('確認完了|Check complete');
+  }
+  async function check(){
+    report={};checking=true;partial=false;
+    el('localError').textContent='';el('checkPanel').hidden=false;paint();
+    const controls=[...document.querySelectorAll('#local .bar input,#local .bar button:not(#localLang)')];
+    controls.forEach(x=>x.disabled=true);
+    try{
+      for(const feature of ['base','demucs','upscale']){
+        const reply=await window.ltx25TestTransport('local_check',{
+          feature,url:el('localServer').value.trim(),folder:el('localFolder').value});
+        if(!reply.ok)throw Error(reply.error);
+        Object.assign(report,reply.value);paint();
+      }
+    }catch(e){partial=true;el('localError').textContent=e.message;}
+    finally{controls.forEach(x=>x.disabled=false);checking=false;paint();}
+  }
+  el('localCheck').onclick=check;
+  el('hideChecks').onclick=()=>el('checkPanel').hidden=true;
+  el('localLang').onclick=()=>{document.documentElement.lang=language()==='ja'?'en':'ja';label();paint();};
+  for(const id of ['localFolder','localServer'])el(id).oninput=()=>el('checkPanel').hidden=true;
+  async function open(pick,offline){
+    const buttons=document.querySelectorAll('#local button');
+    buttons.forEach(x=>x.disabled=true);
+    el('localError').textContent='';
+    try{
+      if(!pick&&window.flushDraft)await window.flushDraft();
+      const reply=await window.ltx25TestTransport(pick?'pick_folder':'connect',{
+        url:el('localServer').value.trim(),folder:el('localFolder').value,language:language(),offline,
+        engines:['25','23'].filter(x=>el('local'+x).checked).map(x=>'LTX'+x),repair:el('localRepair').checked});
+      if(!reply.ok)throw Error(reply.error);
+      if(!pick)location.reload();
+      else if(reply.value){el('localFolder').value=reply.value;el('checkPanel').hidden=true;}
+    }catch(e){el('localError').textContent=e.message;}
+    finally{buttons.forEach(x=>x.disabled=false);}
+  }
+  el('localPick').onclick=()=>open(true,false);
+  el('localUI').onclick=()=>open(false,true);
+  el('localConnect').onclick=()=>open(false,false);
+})();
+</script>
+__FORM__
+</body></html>

@@ -1,0 +1,23 @@
+<style>
+#ltx25 #personRef{border:1px solid #394554;border-radius:9px;padding:8px 14px;margin:12px 0}
+#personRef summary{cursor:pointer;font-size:14px}
+#personRef #refStatus{color:#9cdfca;margin-left:12px;overflow-wrap:anywhere}
+#personRef #refStatus.missing{color:#ffaba8}
+#ltx25 #personRef p{margin:6px 0}
+#ltx25 #personRef .row>div{min-width:155px}
+#ltx25 #personRef .row .file{flex:2}
+#ltx25 #personRef input,#ltx25 #personRef select{padding:6px}
+</style>
+<details id="personRef">
+  <summary><span data-i18n="refTitle"></span><span id="refStatus" role="status"></span></summary>
+  <div class="row">
+    <label><input type="checkbox" id="refEnabled" data-edit> <span data-i18n="refEnable"></span></label>
+    <div class="file"><label for="refFile" data-i18n="refFile"></label><select data-edit id="refFile"></select></div>
+    <div id="refMSR"><label for="refM1" data-i18n="refFirst"></label><input id="refM1" type="number" min="0" max="1" step=".05" value="0.4" data-edit></div>
+    <div id="refMSR2"><label for="refM2" data-i18n="refSecond"></label><input id="refM2" type="number" min="0" max="1" step=".05" value="0.6" data-edit></div>
+    <div id="refLoRA"><label for="refL" data-i18n="refLoRA"></label><input id="refL" type="number" min="0" max="2" step=".05" value="0.8" data-edit></div>
+    <div id="refGuide"><label for="refG" data-i18n="refGuide"></label><input id="refG" type="number" min="1" max="10" step=".1" value="1" data-edit></div>
+  </div>
+  <p class="small" data-i18n="refNote"></p>
+  <p class="small" id="refHint"></p>
+</details>

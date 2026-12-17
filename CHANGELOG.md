@@ -1,6 +1,14 @@
 # MV Clip Workflow 変更履歴
 
-バージョン番号は素材整理アプリ・プラグイン・Colabノートブックをまとめた配布パッケージのものです。同梱プラグインとLTX生成フォームには個別のバージョンがあります。各見出しのリンクから、その版の配布ZIPを取得できます。
+## [v1.0.0](https://github.com/cityedge/mv-clip-workflow/releases/tag/v1.0.0)
+
+- 企画段階で人物参照を指定し、画像生成からPrep、Generatorまで同じ素材IDで引き継げます。字幕に合わせるカット割りとJIZURA字幕の生成に対応しました。
+- Colabを01 Downloaderと02 Generatorに統合しました。LTX-2.5と2.3を選択し、顔補修、ボーカル分離、アップスケールを利用できます。
+- 単体・全編プレビューと再生成対象が連動します。テイクのSeed、画像差し替え、スナップショット、前後フレーム、個別中止に対応しました。
+- Windows用Generatorを別ZIPで配布します。同じPCにComfyUI v0.37.0以上が必要です。
+- 既存作品はバックアップ後、同じ `LTX25_Colab/` のまま01で不足モデルを確認し、02で開きます。旧版との同時書き込みは避けてください。
+
+[標準セット](https://github.com/cityedge/mv-clip-workflow/releases/download/v1.0.0/MV_Clip_Workflow_v1.0.0.zip) · [Windows版](https://github.com/cityedge/mv-clip-workflow/releases/download/v1.0.0/MV_Clip_Generator_Local_Windows_v1.0.0.zip) · [利用ガイド](https://cityedge.github.io/mv-clip-workflow/manual.html)
 
 ## [v0.7.0](https://github.com/cityedge/mv-clip-workflow/releases/tag/v0.7.0) · 2026-12-14
 

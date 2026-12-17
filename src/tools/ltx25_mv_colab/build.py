@@ -293,7 +293,7 @@ Enable “Wrap to start” to include earlier cuts once. “Regenerate completed
     return gpu_name,nb,form
 
 
-def app_html():
+def app_html(*, with_guide=True):
     app=NEXT/'mv_clip_prep'
     import re
     scripts=[(NEXT/'browser_editor'/'recent-folder.js').read_text('utf-8')]
@@ -304,7 +304,8 @@ def app_html():
         scripts.append(text)
     html=(app/'index.html').read_text('utf-8').replace('<link rel="stylesheet" href="style.css">','<style>'+(app/'style.css').read_text('utf-8')+'</style>')
     html=html.replace('<script type="module" src="app.js"></script>','<script type="module">\n'+ '\n'.join(scripts)+'\n</script>')
-    return html.replace('<!-- solution-guide -->','<a class="audio-ref" href="manual.html" data-t="guide"></a>')
+    guide='<a class="audio-ref" href="manual.html" data-t="guide"></a>' if with_guide else ''
+    return html.replace('<!-- solution-guide -->',guide)
 
 
 def build():
@@ -343,9 +344,17 @@ def build():
 
 if __name__=='__main__':
     parser=argparse.ArgumentParser()
+    parser.add_argument('--prep-only',type=Path,metavar='HTML',help='Build the standalone offline Prep app')
     parser.add_argument('--repository',type=Path,help='Create a new standalone repository directory')
     parser.add_argument('--refresh-pages',action='store_true',help='Rebuild docs/ in the standalone checkout')
     args=parser.parse_args()
+    if args.prep_only:
+        if args.repository or args.refresh_pages or args.prep_only.suffix.lower()!='.html':
+            parser.error('--prep-only requires a separate .html destination')
+        args.prep_only.parent.mkdir(parents=True,exist_ok=True)
+        args.prep_only.write_text(app_html(with_guide=False),encoding='utf-8')
+        print(args.prep_only)
+        raise SystemExit
     site=build()
     if args.repository:
         from repository import export_repository

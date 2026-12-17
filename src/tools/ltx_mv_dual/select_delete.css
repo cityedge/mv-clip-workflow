@@ -1,0 +1,10 @@
+#mv09 #selectors{grid-template-columns:minmax(0,1fr) minmax(0,1.12fr) auto;gap:5px}
+#mv09 #rvDelete{padding:0 7px}
+#mv09 #takeDialog{color:#edf4fc;background:#171f2b;border:1px solid #51627c;border-radius:12px;padding:19px;width:min(395px,88vw);max-height:90vh;margin:auto;box-shadow:0 14px 70px #05070a88}
+#mv09 #takeDialog::backdrop{background:#050913ae}
+#mv09 #takeQuestion{font-size:15px}
+#mv09 #deleteFilename{margin:12px 0;padding:9px;background:#0d141f;color:#cbddf4;overflow-wrap:anywhere;border-radius:6px}
+#mv09 #afterDelete{margin:7px 0;color:#96e4cc}
+#mv09 #takeDialog small{color:#ffc3b8}
+#mv09 .deleteActions{display:flex;justify-content:flex-end;gap:9px;margin-top:17px}
+#mv09 #deleteTake{background:#8e2d3a;color:white;border-color:#be4656}

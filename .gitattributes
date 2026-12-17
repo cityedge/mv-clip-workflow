@@ -1,0 +1,16 @@
+* text=auto eol=lf
+*.png binary
+*.zip binary
+# Preserve original line endings of vendored files and release inputs.
+src/.agents/skills/plan-colab-mv/agents/openai.yaml text eol=crlf
+src/MV_Still_Studio/comfy_nodes/mv_studio_face_fix/LICENSE text eol=crlf
+src/MV_Still_Studio/comfy_nodes/mv_studio_face_fix/__init__.py text eol=crlf
+src/MV_Still_Studio/comfy_nodes/mv_studio_face_fix/nodes.py text eol=crlf
+src/MV_Still_Studio/comfy_nodes/mv_studio_face_fix/workflow_api.json text eol=crlf
+src/tools/ltx25_colab/** text=auto eol=crlf
+src/tools/ltx25_mv_colab/build.py text eol=crlf
+src/tools/ltx_mv_dual/build.py text eol=crlf
+src/tools/ltx_mv_dual/build_colab.py text eol=crlf
+src/tools/ltx_mv_dual/colab_guide.md text eol=crlf
+src/tools/ltx_mv_dual/dual.js text eol=crlf
+src/tools/ltx_mv_dual/dual_engine.py text eol=crlf

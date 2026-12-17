@@ -125,11 +125,15 @@ class MVColabApp(ColabApp):
     def listing(self, folder):
         root,p = self.project(folder)
         available = {}
+        changed = {}
         for a in p['assets']:
             if a['path']:
                 path = inside(root,a['path'])
-                if path.is_file() and path.stat().st_size == a['bytes']:
+                size = path.stat().st_size if path.is_file() else 0
+                if size > 0:
                     available[a['id']] = str(path)
+                    if size != a['bytes']:
+                        changed[a['id']] = size
         cuts=[]
         for c in p['cuts']:
             required=[c['start_image']] + ([c['end_image']] if c['end_image'] else []) + ([p['audio_id']] if c['audio_mode']=='file' else [])
@@ -138,10 +142,17 @@ class MVColabApp(ColabApp):
             last = record.get('last_success') or {}
             destination=last.get('destination','')
             saved=inside(root,destination) if destination else None
-            done = last.get('fingerprint') == fingerprint(p,c) and saved is not None and (
+            # Keep drafts keyed to the original plan. Only the render depends on
+            # replaced media. Legacy successes used the sizes in project.json.
+            sizes={key:changed[key] for key in required if key in changed}
+            ready=all(key in available for key in required)
+            same_plan=last.get('fingerprint') == fingerprint(p,c)
+            previous=last.get('media_sizes',{}) if same_plan else {}
+            done = ready and same_plan and previous==sizes and saved is not None and (
                 (saved.suffix.lower()=='.mp4' and saved.is_file()) or
                 (saved.is_dir() and any(saved.glob('*.mp4'))))
-            cuts.append({**c,'ready':all(a in available for a in required),'completed':done,
+            cuts.append({**c,'ready':ready,'completed':done,'media_sizes':sizes,
+                         'media_changed':ready and previous!=sizes,
                          'last_output':str(saved) if done else '',
                          'status':record.get('status','pending')})
         return root,p,available,cuts
@@ -152,7 +163,8 @@ class MVColabApp(ColabApp):
         if c is None or not c['ready']:
             raise ValueError('素材が不足しています / Cut is not ready')
         original=next(x for x in p['cuts'] if x['id']==cut_id)
-        context={'folder':folder,'project_id':p['project_id'],'cut_id':cut_id,'fingerprint':fingerprint(p,original),'planned':original}
+        context={'folder':folder,'project_id':p['project_id'],'cut_id':cut_id,'fingerprint':fingerprint(p,original),
+                 'media_sizes':c['media_sizes'],'planned':original}
         v={'method':'inherit','method_default':self.project_method(root,p),
            'mode':c['mode'],'audio_mode':c['audio_mode'],'image':available[c['start_image']],
            'end_image':available.get(c['end_image'],''),'audio':available.get(p['audio_id'],'') if c['audio_mode']=='file' else '',
@@ -275,6 +287,7 @@ class MVColabApp(ColabApp):
                 'model':self.model_tag,'method':ctx.get('method','8plus3')}
         if status=='complete':
             record['last_success']={'fingerprint':ctx['fingerprint'],'destination':destination,
+                                    'media_sizes':ctx.get('media_sizes',{}),
                                     'attempt':ctx['attempt'],'model':self.model_tag,'method':record['method']}
         atomic_json(path,record)
 

@@ -18,7 +18,8 @@ SKILLS = {
         'references/colab-handoff.md', 'references/output-format.md',
         'references/prompt-writing.md', 'references/reference-preparation.md',
         'references/video-plan.md', 'references/video-plan.schema.json',
-        'references/video-plan.example.json', 'scripts/validate_video_plan.py',
+        'references/video-plan.example.json', 'references/video-plan.reference.example.json',
+        'scripts/validate_video_plan.py', 'scripts/suggest_cuts.py',
     ],
     'generate-mv-images': [
         'SKILL.md', 'LICENSE', 'agents/openai.yaml',
@@ -45,7 +46,7 @@ def collect(plugin=PLUGIN, skills=SKILLS):
     manifest = json.loads(contents['plugin.json'])
     assert manifest['$schema'] == 'https://agent-plugins.org/schemas/1.0.0/plugin.schema.json'
     assert manifest['name'] == plugin
-    assert re.fullmatch(r'\d+\.\d+\.\d+', manifest['version'])
+    assert re.fullmatch(r'\d+\.\d+\.\d+(?:-alpha\.\d+)?', manifest['version'])
     assert not {'skills', 'mcpServers', 'apps', 'interface'} & manifest.keys()
     ui = manifest['extensions']['com.openai']['interface']
     assert 0 < len(ui['displayName']) <= 30

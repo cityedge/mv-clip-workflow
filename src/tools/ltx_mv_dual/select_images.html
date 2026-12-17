@@ -1,0 +1,23 @@
+<dialog id="imageDialog" aria-labelledby="imageTitle">
+ <div class="line"><b id="imageTitle"></b><button id="imageClose" data-t="閉じる|Close" autofocus></button></div>
+ <div class="imageChoice">
+  <img id="imagePreview" alt="">
+  <div>
+   <small id="imageLabel"></small>
+   <button id="imageBrowse" data-t="PCから画像を選択…|Choose from computer…"></button>
+   <input type="file" id="imageFile" accept=".png,.jpg,.jpeg,.webp,.bmp" hidden>
+   <small>PNG · JPEG · WebP · BMP / 20 MB</small>
+   <button id="imageRestore" data-t="元画像に戻す|Restore original"></button>
+  </div>
+ </div>
+ <div class="line">
+  <b data-t="スナップショット|Snapshots"></b><small id="shotCount"></small>
+  <button id="shotPrev" aria-label="前のページ / Previous page">‹</button>
+  <button id="shotNext" aria-label="次のページ / Next page">›</button>
+ </div>
+ <div id="shotGrid"></div>
+ <div class="line imageActions">
+  <small id="imageHint" role="status"></small>
+  <button id="imageApply" class="primary" data-t="この画像を使う|Use this image" disabled></button>
+ </div>
+</dialog>

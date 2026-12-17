@@ -1,0 +1,23 @@
+   <section id="upscale" class="stack" hidden>
+    <div class="pair">
+     <label><span data-t="出力 · EfRLFN 4×|Output · EfRLFN 4×"></span>
+      <select id="srQuality">
+       <option value="FHD">FHD · 1920 × 1080</option>
+       <option value="WQHD">WQHD · 2560 × 1440</option>
+      </select>
+     </label>
+     <label><span data-t="処理対象|Selection"></span>
+      <select id="srScope">
+       <option value="latest" data-t="最新テイク一式|Latest per cut"></option>
+       <option value="all" data-t="全テイク|All takes"></option>
+       <option value="one" data-t="個別テイク|One take"></option>
+      </select>
+     </label>
+    </div>
+    <small data-t="横・縦は中央を16:9・9:16に調整。正方形は切り取らずFHDで1440×1440、WQHDで1920×1920。音声は引き継ぎます。|Landscape and portrait use a centered 16:9 or 9:16 crop. Square keeps the full frame at 1440×1440 (FHD) or 1920×1920 (WQHD). Audio is copied."></small>
+    <div class="line"><b id="srCoverage"></b><button id="srRefresh" data-t="再確認|Recheck"></button></div>
+    <small id="srHint"></small>
+    <div id="srList"></div>
+    <label id="srForceLine" class="check warn" hidden><input type="checkbox" id="srForce"><span data-t="この出力を上書きして再処理|Replace this output and reprocess"></span></label>
+    <div class="line"><span id="srSummary"></span><b id="srPath"></b></div>
+   </section>

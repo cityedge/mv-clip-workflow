@@ -1,4 +1,4 @@
-import {validate, PROJECT, leaf, accepts} from './contract.js';
+import {validate, PROJECT, REFERENCE_PROJECT, REFERENCE_FORMAT, mediaFolder, leaf, accepts} from './contract.js';
 export const JSON_LIMIT = 2 * 1024 * 1024;
 export async function readJSON(handle) {
   const f = await handle.getFile();
@@ -33,7 +33,7 @@ export async function scanProject(root) {
     for await (const [name, handle] of directory.entries()) {
       if (prefix && name === 'move-journal.json' && handle.kind === 'file') return;
       if (prefix && name === 'project.json' && handle.kind === 'file' && (await handle.getFile()).size <= JSON_LIMIT) {
-        try { if ((await readJSON(handle))?.format === PROJECT) return; }
+        try { if ([PROJECT,REFERENCE_PROJECT].includes((await readJSON(handle))?.format)) return; }
         catch (error) { if (!(error instanceof SyntaxError)) throw error; }
       }
       if (name.startsWith('.')) continue;
@@ -73,7 +73,7 @@ export async function choosePlan(plans, requestedPath) {
   return first;
 }
 
-export function matchAssets({files, byName}, plan) {
+export function matchAssets({files, byName}, plan, planPath='') {
   const matched = new Map();
   const suggestions = new Map();
   for (const asset of plan.assets) {
@@ -94,7 +94,9 @@ export function matchAssets({files, byName}, plan) {
       continue;
     }
     const preferred = exact ? name : base;
-    const selected = files.has(preferred) ? preferred : paths[0];
+    const packaged = planPath.slice(0,planPath.lastIndexOf('/')+1)+mediaFolder(asset.kind)+'/'+preferred;
+    const selected = files.has(preferred) ? preferred :
+      plan.format===REFERENCE_FORMAT && paths.includes(packaged) ? packaged : paths[0];
     matched.set(asset.id, selected);
     if (!exact) suggestions.set(asset.id, {state:'suffixMatch', paths});
   }
@@ -163,7 +165,8 @@ export async function organize(root, plan, folder, selected, notify=()=>{}) {
   const journal = old?.j || {project_id:plan.project_id, entries:[]};
   if (!Array.isArray(journal.entries)) throw new Error('Invalid move journal');
   await writeJSON(dir,'move-journal.json',journal);
-  const out = structuredClone(plan); out.format = PROJECT;
+  const out = structuredClone(plan);
+  out.format = plan.format===REFERENCE_FORMAT ? REFERENCE_PROJECT : PROJECT;
   const pending = new Map();
   for (const a of out.assets) {
     a.path=null; a.bytes=null;
@@ -183,7 +186,7 @@ export async function organize(root, plan, folder, selected, notify=()=>{}) {
     if (!accepts(a.kind,name)) throw new Error('Invalid selected file: '+a.id);
     let parent = root;
     for (const part of parts) parent = await parent.getDirectoryHandle(part);
-    const sub = a.kind === 'audio' ? 'audio' : 'images';
+    const sub = mediaFolder(a.kind);
     const destDir = await dir.getDirectoryHandle(sub,{create:true});
     let entry = journal.entries.find(x=>x.source===source && x.path.startsWith(sub+'/'));
     let outputName = name;
@@ -225,17 +228,23 @@ export async function organize(root, plan, folder, selected, notify=()=>{}) {
     entry.bytes=file.size; entry.verified=true;
     await writeJSON(dir,'move-journal.json',journal);
     a.path=path; a.bytes=file.size;
-    pending.set(source,{entry,verified,parent,name});
+    if (!pending.has(source)) pending.set(source,{copies:new Map(),parent,name});
+    pending.get(source).copies.set(entry,verified);
   }
   validate(out,true);
+  if (new Blob([JSON.stringify(out,null,2)+'\n']).size>JSON_LIMIT) throw new Error('project.json exceeds 2 MiB / project.json が大きすぎます');
   // Publish recoverable paths before deleting any originals. createWritable commits on close.
   await writeJSON(dir,'project.json',out);
   const retained=[];
-  for (const [source,{entry,verified,parent,name}] of pending) {
+  for (const [source,{copies,parent,name}] of pending) {
     try {
-      const current = await parent.getFileHandle(name);
-      if (!(await equalFiles(await current.getFile(),await verified.getFile()))) throw new Error('source changed');
-      await parent.removeEntry(name); entry.deleted=true;
+      const current = await (await parent.getFileHandle(name)).getFile();
+      // A single local file may have been explicitly chosen as both a still and a portrait.
+      for (const verified of copies.values()) {
+        if (!(await equalFiles(current,await verified.getFile()))) throw new Error('source changed');
+      }
+      await parent.removeEntry(name);
+      for (const entry of copies.keys()) entry.deleted=true;
       await writeJSON(dir,'move-journal.json',journal);
     } catch(e) { retained.push(source); }
   }

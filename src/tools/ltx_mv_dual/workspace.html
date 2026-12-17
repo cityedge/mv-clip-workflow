@@ -1,0 +1,178 @@
+<div id="mv09" lang="ja">
+ <header>
+  <strong class="brand">MV Clip <small>09</small></strong>
+  <select id="mvProject" aria-label="作品 / Project" data-edit></select>
+  <button id="mvRefresh" data-edit aria-label="作品一覧を更新 / Refresh projects" title="作品一覧を更新 / Refresh projects">↻</button>
+  <div class="defaults">
+   <span data-t="作品標準|Defaults"></span>
+   <select id="engineDefault" data-project aria-label="標準エンジン / Default engine"></select>
+   <select id="methodDefault" data-project aria-label="標準生成方式 / Default method"></select>
+   <label class="pad"><span data-t="前|Pre"></span><select id="preDefault" data-project aria-label="標準の前フレーム / Default pre-frames"></select></label>
+   <label class="pad"><span data-t="後|Post"></span><select id="postDefault" data-project aria-label="標準の後フレーム / Default post-frames"></select></label>
+  </div>
+  <select id="language" aria-label="Language"><option value="ja">日</option><option value="en">EN</option></select>
+  <button id="manage" data-edit data-t="終了|Finish"></button>
+ </header>
+ <div class="layout">
+  <aside>
+   <div class="line"><b data-t="カット|Cuts"></b><span id="summary"></span></div>
+   <select id="mvCut" data-project aria-label="カット / Cut"></select>
+   <div id="cutList"></div>
+   <div class="nav">
+    <button id="prev" aria-label="前 / Previous">‹</button>
+    <button id="mvNext" data-project data-t="次の未生成|Next pending"></button>
+    <button id="next" aria-label="次 / Next">›</button>
+    <button id="mobilePreview" data-t="確認|View"></button>
+   </div>
+  </aside>
+  <section class="desk">
+   <nav aria-label="作業 / Workspace">
+    <button data-tab="one" data-t="1カット|Single"></button>
+    <button data-tab="batch" data-t="バッチ|Batch"></button>
+    <button data-tab="face" data-t="顔補修|Face repair"></button>
+    <button data-tab="monitor" data-t="実行状況|Monitor"></button>
+    <button id="more" data-t="詳細|Details"></button>
+   </nav>
+   <div class="line" id="headline"><strong id="cutTitle"></strong><span id="section"></span><span id="range"></span></div>
+   <div id="placeholder" class="muted"></div>
+   <button id="resetBroken" data-project hidden data-t="読めない下書きを初期化|Reset unreadable draft"></button>
+   <section id="one" class="stack">
+    <div class="pair">
+     <label><span data-t="このカットのエンジン|Cut engine"></span><select data-field id="engineChoice"></select></label>
+     <label><span data-t="生成方式|Method"></span><select data-field id="methodChoice"></select></label>
+    </div>
+    <label class="expand"><span class="line"><span data-t="動画プロンプト|Video prompt"></span><small id="draft"></small></span>
+     <textarea rows="4" id="prompt" data-field maxlength="12000" spellcheck="false"></textarea>
+    </label>
+    <div>
+     <div class="line"><label class="check"><input data-field type="checkbox" id="refEnabled"><span data-t="人物参照|Person reference"></span></label><span id="refStatus"></span></div>
+     <div class="row"><img class="portrait" id="refThumb" alt="" hidden><select id="refFile" data-field aria-label="参照画像 / Portrait"></select><button data-project id="refRefresh" data-t="参照一覧を更新|Refresh portraits"></button></div>
+    </div>
+   </section>
+   <section class="stack" id="singleDetails" hidden>
+    <div class="pair">
+     <label><span>Seed (−1 = random)</span><input id="seed" data-field type="number" min="-1" max="9007199254740991" required></label>
+     <label><span data-t="画像の配置|Fit"></span><select data-field id="fit"><option value="crop" data-t="切り抜き|Crop"></option><option value="contain" data-t="全体を収める|Contain"></option></select></label>
+    </div>
+    <small id="lastSeed"></small>
+    <div class="pair">
+     <label><span data-t="サイズ|Shape"></span><select id="shape" data-field>
+      <option value="landscape" data-t="横長（896×512）|Landscape (896×512)"></option>
+      <option value="portrait" data-t="縦長（512×896）|Portrait (512×896)"></option>
+      <option value="square" data-t="正方形（640×640）|Square (640×640)"></option>
+     </select></label>
+     <label id="silent"><span data-t="長さ（秒）|Duration (s)"></span><input data-field id="seconds" type="number" step="any" min="1" max="30" required></label>
+     <label id="sound"><span data-t="音源区間（秒）|Audio range (s)"></span><span class="row"><input data-field id="start" aria-label="開始 / Start" type="number" min="0" step="any" required>–<input data-field id="end" aria-label="終了 / End" type="number" min="0" step="any" required></span></label>
+    </div>
+    <div class="row wrap">
+     <label class="pad"><span data-t="前|Pre"></span><select data-field id="preChoice" aria-label="前フレーム / Pre-frames"></select></label>
+     <label class="pad"><span data-t="後|Post"></span><select data-field id="postChoice" aria-label="後フレーム / Post-frames"></select></label>
+     <label class="check"><input data-field id="tiled" type="checkbox"><span data-t="タイル復号|Tiled decode"></span></label>
+     <label id="guide" class="check"><input data-field id="guideMemory" type="checkbox"><span data-t="GPUメモリ確保|Offload guides"></span></label>
+    </div>
+    <small id="frameHint"></small>
+    <div class="pair" id="strengths">
+     <label><span>MSR · Pass 1</span><input data-field type="number" id="msr1" min="0" max="1" step="any" required></label>
+     <label><span>MSR · Pass 2</span><input data-field type="number" id="msr2" min="0" max="1" step="any" required></label>
+     <label><span data-t="LoRA 強度|LoRA strength"></span><input data-field type="number" id="lora" min="0" max="2" step="any" required></label>
+     <label><span data-t="参照強度|Guidance"></span><input data-field type="number" id="guidance" min="1" max="10" step="any" required></label>
+    </div>
+    <small id="refHint"></small>
+    <button data-field id="mvReset" data-t="元の設定をロード|Load original settings"></button>
+   </section>
+   <section id="batch" class="stack" hidden>
+    <div id="resumeBar" class="line" hidden><b id="resumeFrom"></b><button data-project id="newBatch" data-t="残りを解除して新規設定|Discard queue and start over"></button></div>
+    <div class="row counts"><button data-count="5" data-t="5件|5"></button><button data-count="10" data-t="10件|10"></button><button data-count="all" data-t="全件|All"></button></div>
+    <div class="row wrap" id="batchOptions">
+     <label class="check"><input id="mvWrap" type="checkbox" data-project><span data-t="先頭に戻る|Wrap to start"></span></label>
+     <label class="check"><input id="mvRedo" type="checkbox" data-project><span data-t="生成済みも再生成|Regenerate completed"></span></label>
+    </div>
+    <div class="line"><b data-t="実行順|Run order"></b><span id="queueCount"></span></div>
+    <div id="queueView">
+     <div id="queue" tabindex="0" aria-label="実行順 / Run order"></div>
+     <div id="queueRail" aria-hidden="true" hidden><div id="queueThumb"></div></div>
+    </div>
+    <small id="queueHint"></small>
+   </section>
+   <section id="face" class="stack" hidden>
+    <div class="pair">
+     <label><span data-t="補修するテイク|Source take"></span><select id="fixTake" data-project></select></label>
+     <label><span data-t="補修用エンジン|Repair engine"></span><select id="fixEngine" data-project></select></label>
+    </div>
+    <small id="fixSource"></small>
+    <div><label for="fixPortrait" data-t="本人参照（任意）|Identity (optional)"></label>
+     <div class="row"><img class="portrait" id="fixThumb" alt="" hidden><select id="fixPortrait" data-project></select><button id="fixRefresh" data-project data-t="一覧を更新|Refresh"></button></div></div>
+    <label id="fixEdit" class="expand"><span data-t="顔の描き直し指示（英語）|Redraw instruction (English)"></span>
+     <textarea id="fixPrompt" data-project maxlength="4500" rows="3"></textarea></label>
+    <small id="fixHint" data-t="元の映像を残し、音声付きの動画は音声を引き継いで新しいテイクに保存します。|Saves a new take with the original audio, if present."></small>
+    <div id="faceDetails" hidden>
+    <div class="pair">
+     <label><span data-t="描き直し強度|Denoise"></span><select data-project id="fixDenoise"><option value="1">1.00 · 8/8</option><option value=".875">0.875 · 7/8</option><option value=".75">0.75 · 6/8</option><option value=".625">0.625 · 5/8</option><option value=".5">0.50 · 4/8</option></select></label>
+     <label><span data-t="LTX反映度|LTX strength"></span><input data-project type="number" min="0" max="1" step=".05" value=".5" id="fixStrength" required></label>
+     <label><span data-t="間隔（フレーム）|Interval (frames)"></span><select data-project id="fixInterval"><option>8</option><option selected>16</option><option>24</option><option>32</option><option>48</option><option>64</option></select></label>
+     <label><span data-t="検出信頼度|Detection threshold"></span><input data-project type="number" min=".1" max=".99" step=".01" value=".40" id="fixConfidence" required></label>
+     <label><span data-t="顔周囲の余白|Crop padding"></span><input data-project type="number" min="0" max="1.5" step=".05" value=".15" id="fixPadding" required></label>
+    </div>
+    </div>
+   </section>
+   <section id="monitor" hidden>
+    <div id="batchStats" class="line" hidden></div>
+    <div class="metrics">
+     <div><div class="line"><b data-t="工程別の時間・メモリ|Time and memory"></b><span data-t="観測最大値 · MiB|Peaks · MiB"></span></div>
+      <table><thead><tr><th data-t="工程|Stage"></th><th data-t="秒|Sec"></th><th>GPU</th><th>RAM</th></tr></thead>
+       <tbody id="phases"></tbody><tfoot id="totals"></tfoot></table>
+      <div class="row wrap tools">
+       <button id="diagnostics" data-t="診断ファイルを保存|Save diagnostics"></button>
+       <button id="restart" data-t="生成エンジンを再起動|Restart generation engine"></button>
+      </div>
+      <small id="diagHint" role="status" data-t="設定・計測・ログの抜粋を端末に保存します。共有前に内容を確認してください。|Saves settings, metrics and log excerpts locally. Review before sharing."></small></div>
+     <div class="terminal">
+      <div class="line"><b data-t="システムログ|System log"></b><button id="follow"></button></div>
+      <pre id="logs" tabindex="0" aria-label="ComfyUI backend.log"></pre>
+     </div>
+    </div>
+   </section>
+   <section class="stack" id="session" hidden>
+    <b data-t="ランタイム|Runtime"></b>
+    <p data-t="Drive保存の確定後、Colabの「ランタイム → ランタイムを接続解除して削除」を実行してください。|After saving, choose Runtime → Disconnect and delete runtime in Colab."></p>
+    <div id="unsavedHint" class="warn" hidden></div>
+    <button id="finish" data-edit data-t="Drive保存を確定して終了|Finish and save to Drive"></button>
+    <button id="back" data-t="戻る|Back"></button>
+   </section>
+  </section>
+  <section id="viewer">
+   <div class="line"><b id="viewerTitle"></b><button id="rvRefresh" data-t="動画一覧を更新|Refresh videos"></button></div>
+   <div id="selectors" class="pair">
+    <select id="rvCut" aria-label="プレビューカット / Preview cut"></select><select id="rvTake" aria-label="プレビューテイク / Preview take"></select>
+   </div>
+   <div id="stage">
+    <video id="rvVideo" controls playsinline preload="auto" hidden></video>
+    <img id="rvFrame" alt="先頭フレーム / First frame" hidden>
+    <img id="still" alt="" hidden>
+    <span id="stillLabel"></span>
+    <span id="emptyVideo"></span>
+   </div>
+   <div class="row wrap" id="player">
+    <button id="rvPrev" aria-label="前 / Previous">‹</button>
+    <button id="rvPlay" class="primary"></button>
+    <button id="rvNext" aria-label="次 / Next">›</button>
+    <button id="rvMode"></button>
+    <button id="fixWatch" hidden data-t="補修結果を再生|Play repaired"></button>
+   </div>
+   <small id="rvFile"></small><small id="rvStatus" role="status"></small>
+   <div class="row wrap" id="handoff" hidden><button id="openCut"></button><button id="openRepair"></button></div>
+   <div class="media" id="inputMedia"><b id="mediaCut"></b><div id="images" class="row"></div>
+    <button id="listen" data-t="区間を試聴|Audio"></button></div>
+   <audio controls id="audio" hidden></audio>
+  </section>
+ </div>
+ <footer>
+  <div class="run"><div id="status" role="status"></div><div id="notice" role="alert"></div><div class="track" hidden><div></div></div></div>
+  <button id="memory"></button>
+  <div class="row wrap">
+   <button id="mvDrain" hidden></button><button id="cancel" class="danger" hidden data-t="今すぐ中止|Cancel now"></button>
+   <button id="retry" hidden data-t="Drive保存を再試行|Retry Drive save"></button>
+   <button id="run" class="primary"></button>
+  </div>
+ </footer>
+</div>

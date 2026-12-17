@@ -1,0 +1,4 @@
+#mv09 #rvSeed small{display:flex;align-items:center;flex-wrap:wrap;gap:3px 7px;font-size:11px}
+#mv09 #rvSeed small+small{margin-top:3px}
+#mv09 #rvSeed b{color:var(--accent);font:12px ui-monospace,Consolas,monospace;user-select:all}
+#mv09 #rvSeed button{min-height:20px;padding:1px 6px;font-size:11px;margin-left:auto}

@@ -1,0 +1,148 @@
+<style>
+#mv10{--bg:#111720;--panel:#18212d;--border:#344357;--dim:#adbed0;--mint:#91dfc6;--amber:#ffce85;--error:#ffabad;
+ color-scheme:dark;background:var(--bg);color:#eff4fc;border:1px solid var(--border);border-radius:11px;
+ font:13px/1.45 "Segoe UI","Yu Gothic UI",Meiryo,sans-serif;font-variant-numeric:tabular-nums;max-width:1030px;container-type:inline-size}
+#mv10 *{box-sizing:border-box;min-width:0}
+#mv10 [hidden]{display:none!important}
+#mv10 :is(header,footer,.line,.actions,.feature,.groupName,.file){display:flex;align-items:center;gap:10px}
+#mv10 :is(header,footer,.line,.actions){flex-wrap:wrap}
+#mv10 :is(header,footer){background:var(--panel);padding:12px 16px}
+#mv10 header{border-bottom:1px solid var(--border);border-radius:11px 11px 0 0}
+#mv10 footer{border-top:1px solid var(--border);border-radius:0 0 11px 11px}
+#mv10 :is(button,select){background:#222f3f;color:inherit;font:inherit;line-height:1.2;border:1px solid #485b72;border-radius:6px;padding:7px 11px;min-height:32px}
+#mv10 :is(button,select,input):enabled,#mv10 label:has(input:enabled){cursor:pointer}
+#mv10 button:enabled:hover{background:#33465b}
+#mv10 :disabled{opacity:.51}
+#mv10 .primary{background:var(--mint);color:#0b2621;font-weight:650;border:1px solid transparent;padding-inline:18px}
+#mv10 .primary:enabled:hover{background:#adeddb}
+#mv10 :focus-visible{outline:2px solid #a6d9ff;outline-offset:2px}
+#mv10 input{width:16px;height:16px;accent-color:var(--mint);margin:0;flex:none}
+#mv10 .placed{display:inline-grid;place-items:center;flex:none;width:16px;height:16px;border-radius:50%;background:var(--mint);color:#0b2621;font:bold 13px/1 system-ui}
+#mv10 input:not([hidden])+.placed{display:none}
+#mv10 .required{display:inline-block;vertical-align:1px;margin-left:8px;padding:0 5px;font:11px/1.5 system-ui;color:#c3daf3;background:#26384c;border-radius:4px}
+#mv10 .required:empty{display:none}
+#mv10 :is(.dim,small){color:var(--dim);font-size:12px}
+#mv10 :is(.ok,a){color:var(--mint)}
+#mv10 .warn{color:var(--amber)}
+#mv10 .error{color:var(--error)}
+#mv10 a{text-underline-offset:3px}
+#mv10 .grow{flex:1}
+#mv10 .title{font-size:16px;letter-spacing:.1px;font-weight:650}
+#mv10 .brand{color:var(--mint);font-weight:650}
+#mv10 .toolbar{padding:12px 16px 8px}
+#mv10 #path{font-size:12px;flex-basis:100%;overflow-wrap:anywhere}
+#mv10 .text{border:none;background:transparent;padding:3px 6px;font-size:12px;min-height:24px;color:#c2d7ed}
+#mv10 .group{border-top:1px solid #2c394a}
+#mv10 .feature{padding:9px 16px;gap:12px}
+#mv10 .groupName{flex:1;gap:12px}
+#mv10 .groupName strong{font-size:14px}
+#mv10 .groupName small{display:block}
+#mv10 .group.selected>.feature{background:#19312f}
+#mv10 .group.selected .groupName strong{color:#c0f4e4}
+#mv10 .count{text-align:right;font-size:12px}
+#mv10 .amount{width:96px;text-align:right;font-weight:600;white-space:nowrap}
+#mv10 .expand{padding:0;width:29px;min-height:27px;color:var(--dim);background:transparent}
+#mv10 .files{background:#0d131c;max-height:214px;overflow:auto;scrollbar-color:#677b93 #0d131c;padding:0 14px}
+#mv10 .file{padding:7px 3px;border-top:1px solid #253040;font-size:12px}
+#mv10 .file label{display:flex;align-items:center;gap:10px;flex:1;overflow-wrap:anywhere}
+#mv10 .file a{font-size:16px;text-decoration:none;padding:1px 5px}
+#mv10 .fileStatus{text-align:right;max-width:35%}
+#mv10 .box{margin:0 16px 12px;border:1px solid var(--border);border-radius:7px;background:#192536;padding:10px 12px;overflow-wrap:anywhere}
+#mv10 #notes{padding:9px 16px}
+#mv10 #license label{display:flex;align-items:center;gap:7px}
+#mv10 #auth{background:#16342f;border-color:#366356}
+#mv10 #code{font-size:19px;letter-spacing:2px;user-select:all;white-space:nowrap}
+#mv10 #auth .codeTools{gap:8px}
+#mv10 #transfers{display:grid;grid-template-columns:1fr 1fr;gap:8px 24px;margin-top:8px}
+#mv10 .track{height:6px;background:#344357;border-radius:5px;overflow:hidden;margin:5px 0 2px}
+#mv10 .track>div{height:100%;background:var(--mint)}
+#mv10 #syncWait .track{margin:10px 0 6px}
+#mv10 #syncWait .track>div{width:30%;animation:mv10-sync 1.6s ease-in-out infinite alternate}
+#mv10 #syncWait.offline .track>div{animation-play-state:paused;background:var(--amber)}
+@keyframes mv10-sync{from{transform:translateX(0)}to{transform:translateX(233%)}}
+@media(prefers-reduced-motion:reduce){#mv10 #syncWait .track>div{animation:none;width:100%;background:repeating-linear-gradient(120deg,var(--mint) 0 6px,transparent 6px 11px)}}
+#mv10 #message{overflow-wrap:anywhere;white-space:pre-line}
+#mv10 #total{font-size:17px}
+#mv10 #count{margin-right:6px}
+#mv10 #footnote{flex-basis:100%}
+@container(max-width:610px){
+ #mv10 :is(header,footer,.toolbar,.feature,#notes){padding:10px}
+ #mv10 .box{margin:0 10px 10px}
+ #mv10 .feature{gap:6px;display:grid;grid-template-columns:1fr auto 28px}
+ #mv10 .groupName{grid-row:span 2;gap:8px}
+ #mv10 .amount{width:auto;grid-row:2;grid-column:2}
+ #mv10 .expand{grid-column:3;grid-row:1/3}
+ #mv10 .title{flex-basis:100%}
+ #mv10 .toolbar b{flex-basis:100%}
+ #mv10 .file{gap:5px}
+ #mv10 .file .amount{display:none}
+ #mv10 .actions{flex-basis:100%}
+ #mv10 .actions button{flex-grow:1}
+ #mv10 #transfers{grid-template-columns:1fr}
+ #mv10 #syncWait .line{gap:4px}
+ #mv10 #syncWait .grow{flex-basis:100%}
+}
+</style>
+<div id="mv10" lang="ja">
+ <header>
+  <div class="title grow"><span class="brand">MV Clip 10</span>　<span data-i="モデルの準備|Model setup"></span></div>
+  <button id="refresh" disabled data-i="↻ 再確認|↻ Rescan"></button>
+  <select id="language" aria-label="言語 / Language"><option value="ja">日本語</option><option value="en">English</option></select>
+  <div id="path" class="dim"></div>
+ </header>
+ <div class="line toolbar">
+  <b id="summary" class="grow">Driveを確認中… / Checking Drive…</b>
+  <button class="text" disabled id="all" data-i="不足分をすべて選択|All missing"></button>
+  <button class="text" disabled id="none" data-i="任意分を解除|Clear optional"></button>
+ </div>
+ <div id="groups"></div>
+ <div class="dim" id="notes" data-i="GPU版11にはLTXが1つ以上必要です。必須の2機能は不足分を自動で選択します。✓ は配置済みで、取得容量に含みません。|GPU 11 needs at least one LTX engine. Missing required files are always selected. ✓ marks existing files excluded from the download size."></div>
+ <div class="box" id="license" hidden>
+  <div class="line">
+   <a href="https://huggingface.co/Lightricks/LTX-2.5" target="_blank" rel="noopener noreferrer" data-i="LTX 2.5 の利用条件を確認 ↗|Review LTX 2.5 terms ↗"></a>
+   <label><input type="checkbox" id="accepted"><span data-i="Hugging Face で同意済み|Accepted on Hugging Face"></span></label>
+  </div>
+  <small data-i="取得開始後、同じアカウントでブラウザー承認してください。|After starting, approve with the same account in your browser."></small>
+ </div>
+ <div id="auth" hidden class="box">
+  <div class="line">
+   <a id="approve" target="_blank" rel="noopener noreferrer" data-i="Hugging Face で承認する ↗|Approve on Hugging Face ↗"></a>
+   <div class="line codeTools"><b id="code" tabindex="-1"></b>
+    <button id="copyCode" type="button" hidden data-i="クリップボードにコピー|Copy to clipboard"></button>
+   </div>
+  </div>
+  <small id="authHelp" role="status"></small>
+ </div>
+ <div class="box" id="progress" hidden>
+  <div class="line"><b class="grow" id="stage"></b><span id="elapsed" class="dim"></span></div>
+  <small id="fileName"></small>
+  <div id="transfers" hidden>
+   <div>
+    <div class="line"><span class="grow" id="fetchLabel" data-i="ダウンロード|Download"></span><small id="fetchBytes"></small></div>
+    <div class="track" role="progressbar" aria-labelledby="fetchLabel" id="fetchBar"><div></div></div>
+   </div>
+   <div>
+    <div class="line"><span class="grow" id="copyLabel" data-i="Driveにコピー|Drive copy"></span><small id="copyBytes"></small></div>
+    <div class="track" role="progressbar" aria-labelledby="copyLabel" id="copyBar"><div></div></div>
+   </div>
+  </div>
+  <div id="syncWait" hidden>
+   <div class="track" role="progressbar" aria-labelledby="stage"><div></div></div>
+   <div class="line">
+    <small class="grow" data-i="同期に数分かかる場合があります。保存完了までランタイムを削除しないでください。|Sync may take several minutes. Keep the runtime connected until saving finishes."></small>
+    <small id="lastResponse"></small>
+   </div>
+  </div>
+ </div>
+ <div class="box" id="message" role="status" hidden></div>
+ <footer>
+  <div class="grow"><span class="dim" id="count"></span><strong id="total"></strong></div>
+  <div class="actions">
+   <button disabled id="finish" data-i="保存を確定して終了|Finish and save"></button>
+   <button hidden id="stop"></button>
+   <button disabled id="get" class="primary" data-i="選択分を取得|Download selected"></button>
+  </div>
+  <small id="footnote" data-i="作業後は保存完了を確認してから、ランタイムを接続解除して削除してください。|Wait for Drive confirmation before disconnecting and deleting this CPU runtime."></small>
+ </footer>
+</div>
+<script>__SCRIPT__</script>

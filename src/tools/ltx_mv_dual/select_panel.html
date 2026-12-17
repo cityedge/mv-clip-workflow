@@ -1,0 +1,57 @@
+<div id="mv11-loader" class="mv11">
+<style>
+.mv11{--accent:#9de6d0;font:13px/1.45 system-ui,sans-serif;color:#edf4fb;background:#141a24;border:1px solid #344157;border-radius:9px;padding:12px 16px;box-sizing:border-box;max-width:980px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.mv11.failed{--accent:#ffaaa5}
+.mv11 [data-field="state"]{color:var(--accent)}
+.mv11 select{float:right;margin-left:10px;padding:2px 6px;border:1px solid #52617a;border-radius:5px;background:#202b3c;color:inherit;font:12px system-ui;cursor:pointer;color-scheme:dark}
+.mv11 .title{min-height:24px}
+.mv11 .row{display:flex;align-items:center;justify-content:space-between;gap:3px 10px;flex-wrap:wrap}
+.mv11 .info,.mv11 small,.mv11 summary{font-size:12px;color:#bac8da}
+.mv11 .info{border-bottom:1px solid #354257;padding:5px 0 9px;margin-bottom:8px}
+.mv11 .rail{height:5px;background:#353f50;border-radius:4px;overflow:hidden;margin:7px 0}
+.mv11 .rail div{height:100%;width:0;background:var(--accent)}
+.mv11 .note{color:#ffd49e;margin-top:6px;white-space:pre-line}
+.mv11 .note:empty{display:none}
+.mv11 summary{cursor:pointer;margin-top:7px}
+.mv11 pre{font-size:12px;max-height:165px;overflow:auto;white-space:pre-wrap;color:inherit;background:#101620}
+</style>
+<select aria-label="ローダーの言語 / Loader language">
+  <option value="ja">日本語</option><option value="en">English</option>
+</select>
+<div class="row title"><b>MV Clip 11　<span data-field="state"></span></b><b data-field="elapsed"></b></div>
+<div class="row info"><span data-field="selection"></span><span data-field="machine"></span></div>
+<div class="row"><span data-field="environment"></span><small data-field="stage"></small></div>
+<div class="row" style="margin-top:6px"><b data-field="transfer"></b><span data-field="amount"></span></div>
+<div class="rail"><div></div></div>
+<div class="row"><small data-field="activity"></small><small data-field="reused"></small></div>
+<div class="note" data-field="note"></div>
+<details hidden><summary data-field="summary"></summary><pre data-field="history"></pre></details>
+</div>
+<script>
+(panel, language, callback) => {
+  const choice = panel.querySelector('select');
+  const fields = panel.querySelectorAll('[data-field]');
+  const bar = panel.querySelector('.rail div');
+  const log = panel.querySelector('details');
+  let latest;
+  choice.value = language;
+  panel.updateLoader = frame => {
+    latest = frame;
+    const values = frame[choice.value];
+    for (const field of fields) {
+      const value = values[field.dataset.field];
+      if (field.textContent !== value) field.textContent = value;
+    }
+    if (panel.lang !== choice.value) panel.lang = choice.value;
+    if (panel.classList.contains('failed') !== frame.failed) panel.classList.toggle('failed', frame.failed);
+    if (log.hidden === frame.final) log.hidden = !frame.final;
+    if (bar.parentElement.hidden === frame.fast) bar.parentElement.hidden = !frame.fast;
+    if (bar.style.width !== frame.percent + '%') bar.style.width = frame.percent + '%';
+  };
+  choice.onchange = () => {
+    // A running setup cell may defer the callback. Switch locally right away.
+    panel.updateLoader(latest);
+    google.colab.kernel.invokeFunction(callback, [choice.value], {}).catch(() => {});
+  };
+}
+</script>

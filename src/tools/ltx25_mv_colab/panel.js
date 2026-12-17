@@ -37,6 +37,8 @@
   Object.assign(text.en,{mvFive:'Generate 5 pending',mvTen:'Generate 10 pending',mvAll:'Generate all pending',mvDrain:'Stop after current cut',mvStopping:'Stop requested',mvSavedCount:'Saved',mvStopped:'Stopped',mvBatchError:'Batch stopped'});
   Object.assign(text.ja,{mvHeading:'MVクリップ生成フォーム',mvHelp:'作品フォルダーをマイドライブ / LTX25_Colab に置き、「一覧を更新」を押してください。カットを適用し、「MVクリップを生成」を押すと renders にMP4を保存します。',mvProject:'作品',mvRefresh:'一覧を更新',mvCut:'カット（準備状況）',mvApply:'このカットを適用',mvNext:'次の未生成カット',mvManual:'カットの適用を解除',mvFinishNote:'作業終了時は「Drive保存を確定して終了」の完了を待ち、Colabの「ランタイム → ランタイムを接続解除して削除」を実行してください。',mvSelected:'適用中：',mvManualNow:'手動入力：通常の output フォルダーへ保存します。',mvReady:'準備済み',mvMissing:'素材不足',mvDone:'生成済み',mvNoNext:'未生成で準備済みのカットはありません。',mvChoose:'作品とカットを選択してください。'});
   Object.assign(text.en,{mvHeading:'MV Clip Generation Form',mvHelp:'Upload your MV folder to My Drive / LTX25_Colab, then refresh the list. Apply a cut and press Generate MV clip to save an MP4 in renders.',mvProject:'Project',mvRefresh:'Refresh list',mvCut:'Cut (readiness)',mvApply:'Apply this cut',mvNext:'Next ungenerated cut',mvManual:'Unapply cut',mvFinishNote:'When finished, wait for “Finish and save to Drive” to complete, then choose Runtime → Disconnect and delete runtime in Colab.',mvSelected:'Applied: ',mvManualNow:'Manual input: saves to the usual output folder.',mvReady:'Ready',mvMissing:'Missing media',mvDone:'Generated',mvNoNext:'No ready, ungenerated cuts remain.',mvChoose:'Select a project and cut.'});
+  text.ja.mvMediaChanged='素材変更';
+  text.en.mvMediaChanged='Media changed';
   Object.assign(text.ja,{mvReset:'元の設定をロード',mvRestored:'元の企画設定を読み込みました。'});
   Object.assign(text.en,{mvReset:'Load original settings',mvRestored:'Original cut settings loaded.'});
   Object.assign(text.ja,{mvNotLoaded:'未ロード',mvApplied:'適用中',mvLoadHint:'選択したカットの設定を読み込むには「このカットを適用」を押してください。'});
@@ -93,7 +95,11 @@
     batchLabels();
     mvSetNotice(mvPhase,mvDetail);
     const selected=$('mvCut').value;$('mvCut').replaceChildren(new Option('—',''));
-    for(const c of mvCuts){const label=`${c.id} · ${c.section} · ${c.seconds}s · ${c.mode.toUpperCase()} · ${mt(!c.ready?'mvMissing':c.completed?'mvDone':'mvReady')}`;const o=new Option(label,c.id);o.disabled=!c.ready;$('mvCut').add(o);}
+    for(const c of mvCuts){
+      const state=!c.ready?'mvMissing':c.completed?'mvDone':c.media_changed?'mvMediaChanged':'mvReady';
+      const label=`${c.id} · ${c.section} · ${c.seconds}s · ${c.mode.toUpperCase()} · ${mt(state)}`;
+      const o=new Option(label,c.id);o.disabled=!c.ready;$('mvCut').add(o);
+    }
     if(mvCuts.some(c=>c.id===selected))$('mvCut').value=selected;
     showCutState();
     $('mvCurrent').textContent=mvContext?mt('mvSelected')+mvContext.folder+' / '+mvContext.cut_id:mt('mvManualNow');

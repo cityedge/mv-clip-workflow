@@ -1,0 +1,21 @@
+{
+  "format": "mv-video-plan/2",
+  "project_id": "mv-example-002",
+  "title": "雨上がり",
+  "shape": "landscape",
+  "song_duration": 20,
+  "audio_id": "SONG",
+  "assets": [
+    {"id": "SONG", "kind": "audio", "filename": "song.wav", "filename_hint": null},
+    {"id": "REF01", "kind": "reference", "filename": "REF01_front.png", "filename_hint": null},
+    {"id": "C001_START", "kind": "image", "filename": "C001_start.png", "filename_hint": null},
+    {"id": "C002_START", "kind": "image", "filename": "C002_start.png", "filename_hint": null},
+    {"id": "C002_END", "kind": "image", "filename": "C002_end.png", "filename_hint": null},
+    {"id": "KI01_START", "kind": "image", "filename": "KI01_start.png", "filename_hint": null}
+  ],
+  "cuts": [
+    {"id": "C001", "kind": "main", "section": "Verse", "label": "窓辺で歌う", "mode": "i2v", "start_image": "C001_START", "end_image": null, "reference_image": "REF01", "audio_mode": "file", "start": 0, "end": 10, "seconds": 10, "prompt": "The woman in the starting image sings softly in sync with the supplied vocal. The camera moves slowly toward her as rain trickles down the window beside her."},
+    {"id": "C002", "kind": "main", "section": "Chorus", "label": "光に顔を向ける", "mode": "flf2v", "start_image": "C002_START", "end_image": "C002_END", "reference_image": "REF01", "audio_mode": "file", "start": 10, "end": 20, "seconds": 10, "prompt": "The woman keeps singing in sync with the supplied vocal. She slowly raises her chin toward the sunlight, reaching the pose in the ending image in a continuous shot."},
+    {"id": "KI01", "kind": "cutin", "section": "", "label": "窓の雨粒", "mode": "i2v", "start_image": "KI01_START", "end_image": null, "reference_image": null, "audio_mode": "none", "start": null, "end": null, "seconds": 3, "prompt": "Two droplets merge on the window and slide down the glass. The camera stays still."}
+  ]
+}

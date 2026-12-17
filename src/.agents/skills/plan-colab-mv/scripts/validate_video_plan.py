@@ -10,7 +10,8 @@ from pathlib import Path
 
 SCHEMA = Path(__file__).resolve().parents[1] / "references" / "video-plan.schema.json"
 LIMIT = 2 * 1024 * 1024  # MV Clip Prep's JSON input limit.
-EXTENSIONS = {"image": (".png", ".jpg", ".jpeg", ".webp"),
+IMAGE_EXTENSIONS = (".png", ".jpg", ".jpeg", ".webp")
+EXTENSIONS = {"image": IMAGE_EXTENSIONS, "reference": IMAGE_EXTENSIONS,
               "audio": (".wav", ".mp3", ".flac", ".m4a", ".ogg")}
 RESERVED = re.compile(r"^(con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)", re.I)
 
@@ -62,6 +63,7 @@ def consistency_errors(plan):
 
     cursor = 0
     ids = set()
+    references = set()
     seen_insert = False
     main_count = 0
     for index, cut in enumerate(plan["cuts"]):
@@ -73,6 +75,13 @@ def consistency_errors(plan):
             ref = cut[key]
             if ref is not None and assets.get(ref) != "image":
                 yield f"{field}.{key}: {ref!r} must reference an image asset"
+        portrait = cut.get("reference_image")
+        if portrait is not None:
+            if assets.get(portrait) != "reference":
+                yield f"{field}.reference_image: {portrait!r} must reference a person reference asset"
+            references.add(portrait)
+        if plan["format"] == "mv-video-plan/2" and re.search(r"\bpic1\b", cut["prompt"], re.I):
+            yield f"{field}.prompt: leave pic1 to the LTX 2.5 runtime"
         if cut["audio_mode"] == "file" and audio is None:
             yield f"{field}.audio_mode: file requires an audio_id"
 
@@ -88,10 +97,26 @@ def consistency_errors(plan):
         if end - start != cut["seconds"]:
             yield f"{field}.seconds: expected end - start = {end - start}, found {cut['seconds']}"
         cursor = end
+    for asset_id, kind in assets.items():
+        if kind == "reference" and asset_id not in references:
+            yield f"assets ({asset_id}): unused video reference"
     if not main_count:
         yield "cuts: expected at least one main cut"
     if cursor != plan["song_duration"]:
         yield f"song_duration: last main cut ends at {cursor}, expected {plan['song_duration']}"
+
+
+def validate_plan(path):
+    from jsonschema import Draft202012Validator
+    schema = json.loads(SCHEMA.read_text(encoding="utf-8"))
+    plan = read_plan(path)
+    validator = Draft202012Validator(schema)
+    errors = [f"{error.json_path}: {error.message}" for error in validator.iter_errors(plan)]
+    if not errors:
+        errors = list(consistency_errors(plan))
+    if errors:
+        raise ValueError("\n".join(errors))
+    return plan
 
 
 def main():
@@ -99,19 +124,10 @@ def main():
     parser.add_argument("plan", type=Path)
     path = parser.parse_args().plan
     try:
-        from jsonschema import Draft202012Validator
+        plan = validate_plan(path)
     except ImportError:
         print("Validator unavailable: the skill runtime requires jsonschema >= 4.18.", file=sys.stderr)
         return 2
-    try:
-        schema = json.loads(SCHEMA.read_text(encoding="utf-8"))
-        plan = read_plan(path)
-        validator = Draft202012Validator(schema)
-        errors = [f"{error.json_path}: {error.message}" for error in validator.iter_errors(plan)]
-        if not errors:
-            errors = list(consistency_errors(plan))
-        if errors:
-            raise ValueError("\n".join(errors))
     except (OSError, ValueError, DecimalException, RecursionError) as exc:
         print(f"FAIL {path}: {exc}", file=sys.stderr)
         return 1

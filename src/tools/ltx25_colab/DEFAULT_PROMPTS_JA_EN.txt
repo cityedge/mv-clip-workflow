@@ -1,0 +1,57 @@
+LTX 2.5 Colab v1.0.18 — デフォルトプロンプト / Default prompts
+作成日 / Prepared: 2026-12-07
+
+生成フォームの初期プロンプト8種類を、コピーして使える全文で掲載しています。
+プロンプト本文はフォームと同じ英語です。音源ありのFLF2V／LF2Vも、追加文を含む全文です。
+LF2Vは、フォームでFLF2Vを選び、開始画像を省略して終了画像だけを指定した場合の動作です。
+
+All eight default prompts are reproduced in full, exactly as initialized in the form.
+LF2V is selected by choosing FLF2V and supplying only the ending image.
+
+============================================================
+1. I2V（開始画像）｜音源あり / I2V (starting image) — With audio
+============================================================
+
+The person in the image quietly lip-syncs to the supplied song, gently mouthing the lyrics while maintaining the neutral facial expression of the starting image. Natural lip movements follow the timing and syllables of the vocals, with small, relaxed jaw movements and moderate mouth openings. The eyebrows and cheeks stay relaxed, with a soft gaze and occasional brief blinks. Breathing is subtle, and the head and shoulders move gently. The camera makes a slow, smooth push-in while keeping the person's face in frame. The lighting, appearance and background remain consistent. One continuous shot.
+
+============================================================
+2. I2V（開始画像）｜音源なし / I2V (starting image) — Without audio
+============================================================
+
+The person in the image slowly raises their chin and looks upward with a calm, curious expression. Natural breathing and occasional blinks, with a gentle movement of the head and shoulders. The camera makes a slow, smooth push-in and tilts upward slightly to follow their gaze, keeping the face clearly in frame. The person's appearance, clothing, lighting and background remain consistent. One continuous shot.
+
+============================================================
+3. FLF2V（開始画像＋終了画像）｜音源あり / FLF2V (start + end images) — With audio
+============================================================
+
+A single continuous shot smoothly connects the supplied starting image to the ending image. The subjects move naturally from their initial positions and poses toward those in the ending image, reaching the final composition by the end of the shot. Preserve the subjects' identity, clothing and visual style, with coherent lighting and scene details. Subject movement and any camera movement remain gradual, smooth and physically plausible throughout. Movement follows the rhythm of the supplied music. If a person is performing the supplied vocals, they quietly lip-sync, gently mouthing the lyrics with a neutral facial expression. Their lip movements follow the timing and syllables of the vocals, with small, relaxed jaw movements and moderate mouth openings. Their expression stays calm and understated, with relaxed eyebrows and cheeks, a soft gaze and occasional brief blinks.
+
+============================================================
+4. FLF2V（開始画像＋終了画像）｜音源なし / FLF2V (start + end images) — Without audio
+============================================================
+
+A single continuous shot smoothly connects the supplied starting image to the ending image. The subjects move naturally from their initial positions and poses toward those in the ending image, reaching the final composition by the end of the shot. Preserve the subjects' identity, clothing and visual style, with coherent lighting and scene details. Subject movement and any camera movement remain gradual, smooth and physically plausible throughout.
+
+============================================================
+5. LF2V（終了画像のみ）｜音源あり / LF2V (ending image only) — With audio
+============================================================
+
+A single continuous shot leads naturally into the supplied ending image. Establish a plausible opening composition, then let the subjects and camera move gradually toward the positions, poses and framing shown in the ending image. Reach that final composition by the end of the shot. Preserve the subjects' identity, clothing and visual style from the reference, with coherent lighting and scene details. Motion remains smooth and physically plausible throughout. Movement follows the rhythm of the supplied music. If a person is performing the supplied vocals, they quietly lip-sync, gently mouthing the lyrics with a neutral facial expression. Their lip movements follow the timing and syllables of the vocals, with small, relaxed jaw movements and moderate mouth openings. Their expression stays calm and understated, with relaxed eyebrows and cheeks, a soft gaze and occasional brief blinks.
+
+============================================================
+6. LF2V（終了画像のみ）｜音源なし / LF2V (ending image only) — Without audio
+============================================================
+
+A single continuous shot leads naturally into the supplied ending image. Establish a plausible opening composition, then let the subjects and camera move gradually toward the positions, poses and framing shown in the ending image. Reach that final composition by the end of the shot. Preserve the subjects' identity, clothing and visual style from the reference, with coherent lighting and scene details. Motion remains smooth and physically plausible throughout.
+
+============================================================
+7. T2V（画像なし）｜音源あり / T2V (no image) — With audio
+============================================================
+
+A realistic live-action music video, a chest-up shot of a Japanese woman in her twenties wearing a casual cream blouse, seated in a retro cafe filled with bright, warm sunlight. Wooden furniture and vintage decor are softly visible behind her. She quietly lip-syncs to the supplied song, gently mouthing the lyrics with a neutral facial expression while looking toward the camera. Natural lip movements follow the timing and syllables of the vocals, with small, relaxed jaw movements and moderate mouth openings. Her eyebrows and cheeks stay relaxed, with a soft gaze and occasional brief blinks. Breathing is subtle, and her head and shoulders move gently. The camera makes a slow, smooth push-in while keeping her face in frame. The lighting, appearance and background remain consistent. One continuous shot.
+
+============================================================
+8. T2V（画像なし）｜音源なし / T2V (no image) — Without audio
+============================================================
+
+A realistic live-action shot of a Japanese woman in her twenties with shoulder-length dark hair, wearing a casual light blue shirt, walking along a sunlit path in a green park. A close upper-body shot keeps her face and shoulders clearly in frame. She walks at a relaxed, steady pace, with natural shoulder movement and gently swaying hair, briefly glancing toward the trees with a soft smile. The camera tracks backward smoothly in front of her, matching her walking speed. Leafy trees and patches of sunlight move through the softly blurred background. Her appearance and clothing remain consistent. One continuous shot.

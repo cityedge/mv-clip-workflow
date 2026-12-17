@@ -37,7 +37,7 @@ def assemble():
     main['ltx25_runtime.py'] = replace(runtime, '"models": MANIFEST,', '"models": self.engine_manifest,')
     main['mv_runtime.py'] = replace(main['mv_runtime.py'], "for k in ('prompt','seed',",
                                     "for k in ('engine','prompt','seed',")
-    form = main['form.html'].replace('LTX 2.5', 'LTX 2.5 / 2.3')
+    form = main['form.html'].replace('<h2>LTX 2.5', '<h2>LTX 2.5 / 2.3')
     for anchor, name in [('<!-- project engine -->', 'default.html'), ('<!-- cut engine -->', 'engine.html')]:
         form = replace(form, anchor, (HERE/name).read_text('utf-8'))
     form = replace(form, '<!-- engine status -->', '<p class="small" role="status" id="engineStatus"></p>')

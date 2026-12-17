@@ -1,0 +1,249 @@
+<section id="start" data-title="First clip">
+<h1>MV Clip Workflow user guide</h1>
+<p>Start with a song and lyrics. Check the timing with stills, try one shot of the singer, then generate the rest. Watch the sequence and revisit only the shots that need work.</p>
+<div class="actions"><a class="action" href="MV_Clip_Prep.html">Open Prep</a><a class="action" download href="mv-clip-workflow.zip">Plugin ZIP</a><a class="action" download href="01_MV_Clip_Downloader_CPU.ipynb">01 · Models</a><a class="action" download href="02_MV_Clip_Generator_GPU.ipynb">02 · Generate</a></div>
+<p class="muted">Extract the whole standard ZIP first. The Windows generator is a separate download. Models and production media are not bundled.</p>
+<h3>Where to begin</h3>
+<table><tr><th>What you have</th><th>Next step</th></tr>
+<tr><td>Song and lyrics</td><td><a href="#song">Time the lyrics</a>, <a href="#plan">plan the shots</a> and <a href="#images">prepare images</a>.</td></tr>
+<tr><td>Image ZIP</td><td>Open <a href="#prep">Prep</a> with the full song and extracted ZIP.</td></tr>
+<tr><td>A project.json folder</td><td>Use <a href="#models">01 for setup</a>, then <a href="#launch">02 to generate</a>. For a local GPU see <a href="#local">Windows</a>.</td></tr>
+<tr><td>Rendered clips</td><td><a href="#preview">Review the sequence</a>, <a href="#swap">replace images</a> or <a href="#fix">repair a face</a>, then <a href="#export">prepare for editing</a>.</td></tr></table>
+<p class="note">Try landscape, 10 s per cut, one engine, 8+3, zero padding and the original mix. Check the face, lip sync and framing on one singing shot before running a batch.</p>
+<p>Check GPU availability, usage limits, charges and free Drive space in your own environment. Image services have separate limits. Review the terms for your music, portraits and chosen models.</p>
+</section>
+<section id="song" data-title="Audio, lyrics and SRT">
+<h2>Time the vocals</h2>
+<p>Use the same full song for timing, generation and editing, preferably WAV. A different intro or trimmed silence changes every cue.</p>
+<ol><li>Keep section labels such as <code>[Intro]</code>, <code>[Verse]</code>, <code>[Chorus]</code> and <code>[Instrumental]</code> in the lyric sheet.</li>
+<li>For synced Suno lyrics, try <a href="https://cityedge.github.io/suno_srt_downloader/" target="_blank" rel="noopener noreferrer">Suno SRT Downloader</a>. Otherwise load the song and lyrics in <a href="https://cityedge.github.io/srt-tap-timer/" target="_blank" rel="noopener noreferrer">SRT Tap Timer</a>, mark the start and end of each sung line during playback and save SRT.</li>
+<li>Listen at the first line, both sides of instrumental breaks and the last line. Use sung words only in the SRT. Leave instrumental gaps empty.</li>
+<li>Note the exact audio duration including the outro. If lyrics stop at 2:48 and the song ends at 2:54, allow six more seconds of video.</li></ol>
+<p>Keep this source SRT for planning. The separate <code>jizura.srt</code> file is for animated lyrics after editing.</p>
+</section>
+<section id="plan" data-title="Plugin and storyboard">
+<h2>Plan the cuts</h2>
+<p>Import <code>mv-clip-workflow.zip</code> into a host that supports custom plugins. For project skills in Codex, place the three folders from <code>mv-clip-workflow/skills/</code> in the project's <code>.agents/skills/</code>. Check for <code>plan-colab-mv</code>, <code>make-jizura-srt</code> and <code>generate-mv-images</code>.</p>
+<p>Compare the included JSON examples <a href="examples/mv-video-plan.example.json" target="_blank" rel="noopener">without</a> and <a href="examples/mv-video-plan.reference.example.json" target="_blank" rel="noopener">with a portrait</a> to see how cuts refer to media. The sample media files are not included.</p>
+<blockquote>Plan a landscape music video for the whole song using the attached sectioned lyrics and SRT. The song lasts 174.262 seconds. Move from rainy streets to a clear sky. Use the front portrait for video identity in singing shots. Aim for 10 seconds per cut and include JIZURA subtitles.</blockquote>
+<p>Attach your files and replace the example timing and concept. Without a portrait, request a new front view first.</p>
+<table><tr><th>Cut timing</th><th>When to use it</th></tr><tr><td>10 s average (default)</td><td>About six cuts per minute for a slower pace.</td></tr><tr><td>8 s average</td><td>Seven or eight cuts per minute for more variety.</td></tr><tr><td>6 s average</td><td>About ten cuts per minute for quicker changes.</td></tr><tr><td>Match subtitles</td><td>Usually one cut per timed lyric cue. Frequent lyric changes can require more images and jobs.</td></tr></table>
+<p>All four options favor the start of the next lyric. A 10 s target might yield two shots of 9.2 and 10.8 seconds. Match subtitles counts a multiline cue as one. The planner can merge or split shots to keep them within 1–30 s.</p>
+<p>Section labels help separate singing shots from instrumental breaks. Intros, breaks and outros use the chosen average, or about 10 s in Match subtitles mode. Short inserts can go anywhere in the final edit.</p>
+<dl><dt>mv-production-plan.md</dt><dd>Storyboard, attachments, Japanese still prompts and English motion prompts.</dd><dt>mv-video-plan.json</dt><dd>Checked plan for Prep. Ask the planner to update both documents and revalidate timing and asset IDs after edits.</dd><dt>jizura.srt</dt><dd>Lyrics follow the original cues. Captions in the intro, breaks and outro follow main shot changes where possible. Save separately from the image ZIP. To request it later, supply the original SRT, sectioned lyrics, duration, storyboard and final <code>mv-video-plan.json</code>.</dd></dl>
+<p><strong>Next, make images.</strong> Planning stops here. <a href="#images">Continue in chat or switch to an external generator.</a></p>
+</section>
+<section id="images" data-title="Images and checkpoints">
+<h2>Build the image set</h2>
+<p>I2V starts from one image. FLF2V uses a first and last image. Check costume and background continuity. A full-body reference for the still and a close portrait for video identity can be different files.</p>
+<table><tr><th>Available images</th><th>How to proceed</th></tr><tr><td>None</td><td>Approve a front, chest-up portrait first. Use it to derive only the angles you need.</td></tr><tr><td>Front portrait</td><td>Use it for consistent side or full-body views. Check the face before generating shots.</td></tr><tr><td>Several</td><td>Identify the subject and purpose of each. Share one video portrait across shots when appropriate.</td></tr></table>
+<h3>Continue in chat</h3>
+<blockquote>Use the plan and JSON to prepare missing references, then generate all cut images. Include my original video portraits in the final ZIP.</blockquote>
+<p>Attach the actual files in a host with image generation. You can request references only, selected cuts or continuous generation. Normally the skill pauses after creating new references and at most every four generation attempts, including retries. Save the cumulative checkpoint ZIP at each stop.</p>
+<p>After an interruption or rate limit, ask to resume in the same chat when available. If working files are unavailable, attach the latest checkpoint and inputs. Review affected shots if you replace a reference.</p>
+<h3>Use another service</h3>
+<p>Save all planning files before leaving chat. Attach the specified files for each Japanese prompt. When an end prompt needs the approved start image, upload that image. Save images under the planned names. If formats change, update and revalidate the JSON or select the actual files in Prep. Changing an extension does not convert the image.</p>
+<p class="note">Extract the completed <code>mv-images-final-….zip</code>. Use its updated JSON, cut images and video references. Add the original full song separately. Keep earlier plans and partial archives separate.</p>
+</section>
+<section id="prep" data-title="Prep and file moves">
+<h2>Organize the project in Prep</h2>
+<p>Open <a href="MV_Clip_Prep.html">MV Clip Prep</a> in desktop Chrome or Edge. This step works with local files.</p>
+<pre>Rain MV/                  ← Select this folder
+  rain.wav
+  jizura.srt
+  mv-images-final-007/
+    mv-video-plan.json
+    images/
+    references/</pre>
+<ol><li>Open the parent project folder and grant read/write access. If more than one plan is found, select the updated one inside the extracted ZIP. The browser may remember the last location.</li>
+<li>Check the MV folder name. The output goes directly inside the selected parent. Keep the same destination when adding missing media.</li>
+<li>Listen to the shared song. Click thumbnails to enlarge them. Review start, end, person reference and video prompt per cut. A shared portrait ID updates across all linked cuts.</li>
+<li>Use relative paths to choose between duplicates. A file at the root takes priority. When an upload suffix such as <code>(1)</code> might have been added, check the suggested file without it too. Multiple numbered candidates outside the root require a choice.</li>
+<li>Play the main sequence and seek to vocal transitions. The still preview fades between FLF2V images around the midpoint. Inserts are excluded.</li></ol>
+<p class="warn">Moving confirmed media removes source files after checking the copies. Use working copies if you need the originals in place.</p>
+<p>Check the output folder for <code>project.json</code>. Add missing files to the parent, rescan and complete the same project. After an interruption, reopen without renaming folders and check which files are already in place.</p>
+</section>
+<section id="models" data-title="01 Models and approval">
+<h2>01　MV Clip Downloader</h2>
+<details><summary>Example · Why 11 of 38 files can be enough</summary>
+<figure><img src="images/installed.png" width="964" height="590" alt="Green checks for LTX 2.5, vocals and upscale"><figcaption>This Japanese test screen shows nine LTX 2.5 files and both required tools. To work with 2.5 alone, finish saving here, then uncheck 2.3 and face repair in 02.</figcaption></figure></details>
+<p>In <a href="https://colab.research.google.com/" target="_blank" rel="noopener noreferrer">Colab</a>, upload <code>01_MV_Clip_Downloader_CPU.ipynb</code> and use a CPU runtime for setup and additions. Existing compatible files can be reused.</p>
+<table><tr><th>Choice</th><th>Approximate space</th></tr><tr><td>LTX 2.5</td><td>41.9 GB including MSR V2. Main model download requires Hugging Face approval.</td></tr><tr><td>LTX 2.3</td><td>43.2 GB including Best Face ID. Use a clear portrait.</td></tr><tr><td>Face repair</td><td>14.25 GB, optional.</td></tr><tr><td>Vocals and upscale</td><td>About 86 MB together. Weights are required, running the tools is optional.</td></tr></table>
+<p>Allow about 99.42 GB on Drive for all features plus room for projects and takes. The largest single download needs about 23 GB of temporary disk.</p>
+<ol><li>Run the cell and mount Drive. The default folder is <code>My Drive/LTX25_Colab/models/</code>. A check mark means installed. Expand a row to inspect files and paths.</li>
+<li>Complete at least one engine. All missing includes optional features. Clearing optional selections keeps required downloads. The remaining size counts files yet to be saved.</li>
+<li>Download selected files. If prompted for 2.5, review terms and use the same Hugging Face account for consent and device approval. Copy the displayed code and paste it on the approval page if requested. Use Ctrl+C or ⌘C if needed. Keep codes and tokens private.</li>
+<li>Downloading and copying to Drive are separate. After a failure, rescan and retry missing files. Manual downloads must match the displayed folders and names.</li>
+<li>Once the desired rows are complete, click Finish and save. Wait for confirmation before disconnecting and deleting the CPU runtime.</li></ol>
+</section>
+<section id="launch" data-title="02 Start and add features">
+<h2>02　MV Clip Generator</h2>
+<p>Upload the prepared project folder beside <code>models/</code> in Drive. Both engines use the same location. Wait for uploads to finish.</p>
+<pre>My Drive/LTX25_Colab/
+  models/
+  Rain/
+    project.json
+    audio/
+    images/
+    references/</pre>
+<ol><li>Upload <code>02_MV_Clip_Generator_GPU.ipynb</code> to Colab and use a GPU runtime. In ① select installed engines and optionally face repair. Use the same <code>DRIVE_ROOT</code> as in 01.</li>
+<li>Fast loading normally stays on. Authorize the same account a second time. Check for hidden prompts. With all features, temporary disk needs about 99.3 GB plus 12 GiB of headroom. Turn off fast loading for direct Drive access.</li>
+<li>Watch environment setup and model transfer. Failed transfers fall back to Drive. Missing or invalid source files disable affected features. Check startup logs. At least one usable LTX engine must remain.</li>
+<li>After startup, run ② and select the project. If missing, refresh with ↻ and check the folder depth. Audio comes from the project on demand.</li></ol>
+<p>To add features during a session, use a separate CPU runtime if available. Leave active model files alone. Wait for 01 to finish saving and 02 to finish jobs and saves. Without closing 02, select the additions and rerun ① then ②. Verified local files are reused. A paused batch loses its remaining order when the form reloads.</p>
+</section>
+<section id="screen" data-title="Workspace and defaults">
+<h2>Find the right controls</h2>
+<details><summary>Example · When a cut overrides the 3F default</summary>
+<figure><img src="images/choices-ja.png" width="1144" height="557" alt="C001 has 0F before, 4F after and the original song"><figcaption>In this Japanese test screen, C001 overrides the top bar with 0F before, 4F after and the original mix. The engine and method still follow the defaults. The blue area is test footage.</figcaption></figure></details>
+<p>Select a region below for instructions.</p>
+<div class="map">
+<a class="full" href="#defaults"><b>Top · Project defaults</b><span>Project, refresh, engine, method, padding, vocals, language and finish</span></a>
+<a href="#single"><b>Left · Cuts</b><span>C001　Done</span><span>C002　Pending</span><span>KI01　Pending</span></a>
+<a href="#single"><b>Center · Tasks</b><span>Single, Batch, Face repair, Upscale, Monitor and Advanced</span></a>
+<a href="#preview"><b>Right · Preview</b><span>Cut, take, video, seed, images and audio</span></a>
+<a class="full" href="#status"><b>Bottom · Run or stop</b><span>Status, time, memory and action for the active task</span></a></div>
+<p>Green marks the cut being edited. The blue outline follows sequence playback. Preview can show another take while you edit. Check the action and cut number at bottom right before running.</p>
+<p>Click a left row or arrows to edit a cut. Face repair stays open on the latest take. Upscale keeps resolution and switches to One take. Next pending opens Single. Resolve missing media and warnings first.</p>
+<h3 id="defaults">Project defaults versus cut overrides</h3>
+<p>Choose Default for a cut to follow the top bar. After switching 2.5 to 2.3, an inherited cut uses 2.3 next time. A cut pinned to 2.5 still needs 2.5. Explicit zero padding stays zero even when the project changes to 6 frames. Previously rendered videos stay intact.</p>
+<p>With one enabled engine, the session default uses it for inherited cuts without overwriting the saved engine default. <a href="#settings">Advanced settings</a> apply across projects.</p>
+</section>
+<section id="single" data-title="Single, details and seed">
+<h2>Make your first take</h2>
+<ol><li>Choose a singing cut. Check the start image and the FLF2V end image. Listen to the audio range.</li><li>Check engine, method, frame padding and vocal guide. Describe movement and camera work in English.</li></ol>
+<blockquote>The woman walks slowly toward the camera, singing in sync with the vocal. The camera tracks backward at the same pace. Her face stays visible throughout.</blockquote>
+<ol start="3"><li>Optionally select a <a href="#identity">portrait</a>. Check draft status and run the cut. You can switch to Monitor during generation.</li><li>Play the result. Use −1 to try another random take or keep the same seed and vary a single setting for comparison.</li></ol>
+<h3>Cut controls and details</h3>
+<dl><dt>Method and shape</dt><dd>8+3 is the default two-pass method. Full 8 uses one pass at output resolution and adds <code>_F8_</code> to the name. In Single → Details → Shape, choose Landscape (896×512), Portrait (512×896) or Square (640×640).</dd>
+<dt>Fit</dt><dd>Crop fills the frame and can trim edges. Try Contain when hands, feet or props are cut off, then check margins.</dd>
+<dt>Audio range and duration</dt><dd>For a song interval, enter start and end in seconds. Use 65 and 73 for 1:05–1:13. Silent shots use duration. Allow at least one second and at most 30 including padding. Check adjacent cuts after timing edits.</dd>
+<dt>Seed</dt><dd>Copy the actual seed in Preview into Cut details to reuse it. Repair and source seeds are separate. Older takes can lack a record. Results may vary with the engine and inputs.</dd>
+<dt>Load original settings</dt><dd>Resets this cut's draft, including prompt, range, portrait and inherited settings. Copy edits you want to keep. Restore replaced images through the image menu. Existing MP4s stay intact.</dd></dl>
+<h3>Frame padding</h3>
+<p>Set Default or 0–24 frames per side. Try 3–8 before a distorted opening or a few after an abrupt vocal ending. At 24 fps, six frames on each side add half a second to processing an eight-second shot. Trimming keeps the original eight-second interval. The first and last visible frames may differ from the supplied images, particularly with FLF2V.</p>
+</section>
+<section id="identity" data-title="Portrait and vocals">
+<h2>Guide the face and voice</h2>
+<p>In Single, a planned portrait is selected below the prompt. To add one manually, place a PNG, JPEG or WebP in <code>references/</code>, refresh references, enable Person reference and select the photo. Use one large, unobstructed front face. For a back view, try disabling it and describe details such as clothing in the prompt.</p>
+<table><tr><th>Engine</th><th>Controls</th></tr><tr><td>2.5 · MSR V2</td><td>A <code>pic1</code> hint is added as needed. Adjust strength per pass in Cut details. Full 8 has no second pass.</td></tr><tr><td>2.3 · Best Face ID</td><td>Requires a detectable face. Check the portrait before adjusting LoRA strength and guidance.</td></tr></table>
+<p>If the expression freezes, try lowering one strength. If a planned reference is missing, restore it using Prep and refresh the project.</p>
+<h3>Separate vocals</h3>
+<p>Use Separate vocals in the top bar. Demucs processes the whole song once and stores the result in <code>stems/</code>. The first run may prepare libraries. The same control becomes a choice between the original mix and vocals.</p>
+<p>Keep Mix as the project default and choose Vocals just for singing cuts if desired. Audition the stem. The guide affects preview and generation. Clips with song audio retain the original mix. Silent clips are unaffected. For missing Demucs, install the model and refresh projects. Existing valid stems can be reused. After replacing the song, separate it again or restore Mix.</p>
+</section>
+<section id="batch" data-title="Batch, stop and resume">
+<h2>Generate multiple cuts</h2>
+<details><summary>Example · Check the previous take while the next cut runs</summary>
+<figure><img src="images/batch-paused.png" width="930" height="504" alt="KI13 is running while the right pane shows KI12 T03"><figcaption>Select the saved KI12 row in the center and press Play on the right to check T03. KI13 continues generating. The Japanese example uses solid blue test footage.</figcaption></figure></details>
+<p>Choose the starting cut on the left. Open Batch and select 5, 10 or All. Jobs follow project order, including inserts, even when engines differ.</p>
+<table><tr><th>Goal</th><th>Choices</th></tr><tr><td>Fill gaps</td><td>All, Wrap to start on, Regenerate completed off.</td></tr><tr><td>Test the ending</td><td>Start near the end, choose 5 and turn both options off. Completed takes are skipped. The queue may be shorter than five.</td></tr><tr><td>Redo the song</td><td>All and both boxes on. Each cut runs at most once, retaining individual overrides and adding a take.</td></tr></table>
+<p>Starting at C005 with C002, C006 and C008 pending, the queue is C006 then C008. Wrapping adds C002. Enable regeneration to redo completed cuts after prompt edits.</p>
+<p>Review order, lengths, engines, methods and warnings. Missing inputs can block the batch. Open a number in the middle list to fix it without moving the starting position. Return to Batch to run. Each save updates Preview. Click a saved row to see its first frame and press Play to fetch the video.</p>
+<dl><dt>Stop after cut</dt><dd>Finish and save this take, then stop. Cancel the stop request before completion to keep going.</dd><dt>Stop now</dt><dd>Cancel the current generation or repair job by ID and discard the unfinished take. Some steps take time to stop. If the job remains in the queue for about 30 seconds, Colab stops its private ComfyUI server and restarts it on the next generation. Local keeps the server running.</dd><dt>Resume remaining</dt><dd>Confirm the next cut, then resume. Clear the remaining list to choose new options. After a form reload, select pending cuts again. For a regeneration run, note where you stopped.</dd><dt>Retry saving</dt><dd>If only saving failed, keep the runtime alive. Check space and connectivity and retry the save first. Running generation again may create another take.</dd></dl>
+</section>
+<section id="preview" data-title="Sequence and takes">
+<h2>Review and retake</h2>
+<p>Choosing a cut shows its start image or the latest take's first frame. Allow time to prepare thumbnails on first access. Change cuts to cancel the previous load or use Stop loading.</p>
+<ol><li>Choose a main cut and start sequence playback. It starts there if playable, otherwise at the first available main cut. It plays the highest take per cut, skipping missing cuts and inserts.</li>
+<li>Pause and select the blue outlined row to edit that shot. In Single, the sequence retake button follows the displayed image, including when the previous frame remains while loading. Check the number before running.</li>
+<li>During single playback, use the preview arrows or cut selector to move the blue outline and the Single tab’s Retake target. The editor and batch start stay put. Select the outlined row to edit that cut. If no frame is available, the button shows “Waiting for video”.</li>
+<li>Open the take selector to pause and switch to Single. Returning to Single also stops playback. Selecting a take for comparison does not restore its old prompt or seed.</li>
+<li>Generate again and watch from that point. Refresh videos after adding external files. Single selects the most recently modified file on refresh. Latest per cut uses the highest take number.</li></ol>
+<p>Batch generation limits video preloading. A wait between clips is normal. Each clip plays its own audio. Check final song timing and insert placement in the editor.</p>
+<h3>Delete a take</h3>
+<p class="warn">When jobs and saves are idle, select the cut and take in Preview. Check the filename and next latest number before confirming Delete. At least two takes are required. This also removes its thumbnail and matching FHD and WQHD outputs with both current and legacy names. There is no undo.</p>
+<p>Separate repair takes and drafts remain. Deleting T03 can make T02 latest. The next take will still be T04 or higher. Keep <code>progress/</code> to preserve counters.</p>
+</section>
+<section id="swap" data-title="Images and snapshots">
+<h2>Change a start or end image</h2>
+<p>To match motion across a cut, try using the last frame of C003 to begin C004.</p>
+<ol><li>While idle, play a C003 take, pause at the desired moment and click Snapshot. This saves a full video-resolution PNG under <code>snapshots/</code>. You can capture during playback too. Still thumbnails and loading frames are excluded.</li>
+<li>Open C004 in Single. Check the number beside its thumbnail before selecting it. Choose the snapshot and confirm the image.</li>
+<li>Alternatively choose a PC file up to 20 MB in PNG, JPEG, WebP or BMP. FLF2V allows replacing each endpoint separately.</li>
+<li>A green border marks the change. Generate another take or reopen the thumbnail to restore the original.</li></ol>
+<p>Other cuts, original assets and existing MP4s stay intact. A changed input can mark the cut Changed and put it back in the pending queue. Refresh the project after replacing files directly on Drive.</p>
+</section>
+<section id="fix" data-title="Face repair">
+<h2>Repair a face while keeping the motion</h2>
+<p>Use <a href="#identity">person reference</a> before generation or repair a take that already moves well. Work before upscaling on a standard 24 fps clip up to 30 seconds, ideally with one trackable face.</p>
+<ol><li>Prepare repair in 01 and enable it in ① of 02. Open Face repair, choose the cut and source take, then check its filename. Playing the source first is optional.</li><li>Select the repair engine. Use the original face or add an identity portrait. Adjust the English redraw instruction to preserve the pose, mouth opening and lighting.</li><li>Try the defaults on one take. Face counts representative frames, Segment counts video sections. Step counters restart within each stage.</li><li>Compare the new <code>_FIX_</code> take against the original. Source audio is retained. Occlusion or crossing faces may require another take.</li></ol>
+<table><tr><th>Detail</th><th>When to adjust</th></tr>
+<tr><td>Denoise</td><td>Controls redrawing of representative frames. Try one step lower if identity changes.</td></tr>
+<tr><td>LTX strength</td><td>How strongly corrections affect the video. Reduce if motion becomes unnatural.</td></tr>
+<tr><td>Interval</td><td>Default 16 frames. Shorter intervals mean more representative frames and longer processing.</td></tr>
+<tr><td>Detection threshold</td><td>Lower values accept weaker candidates and can introduce false detections.</td></tr>
+<tr><td>Crop padding</td><td>Adjust how much surrounding area to include. Check hair and edges.</td></tr></table>
+</section>
+<section id="export" data-title="Upscale and edit">
+<h2>Prepare the selected resolution</h2>
+<p>Use <code>renders/</code> for original clips. For higher resolution, settle on the takes first. Choose FHD (default, 1920×1080) or WQHD (2560×1440). EfRLFN 4× centers and crops landscape and portrait videos to 16:9 or 9:16. Square videos retain the full frame at 1440×1440 (FHD) or 1920×1920 (WQHD). To correct a square take cropped by an earlier version, choose One take and select “Replace this output and reprocess”. Audio, 24 fps and frame count are retained.</p>
+<table><tr><th>Scope</th><th>Use</th></tr>
+<tr><td>Latest per cut</td><td>Highest take number, including repairs and inserts. Check the count before running.</td></tr>
+<tr><td>All takes</td><td>Keep all alternatives for editing. Allow additional storage and time.</td></tr>
+<tr><td>One take</td><td>Choose a specific source in Preview. Select this for an earlier take or to confirm replacement.</td></tr></table>
+<p>Recognized takes come directly from <code>renders/</code>. Rerun the same scope to skip completed results tracked under <code>progress/upscale/</code>. Move unmatched files aside or confirm overwrite individually. Play the output and source separately in Preview.</p>
+<p>When pending and missing counts both reach zero, all latest takes are ready. Older outputs may still be present. Note any earlier takes you prefer.</p>
+<pre>renders/        C013_T02_LTX25_song_095_126-103_482.mp4
+upscaled/FHD/   C013_T02_UP_FHD_LTX25_song_095_126-103_482.mp4
+upscaled/WQHD/  C013_T02_UP_WQHD_LTX25_song_095_126-103_482.mp4</pre>
+<p>Once Colab finishes saving, download the folder for your chosen resolution. Keep the time suffix in each filename, here 95.126 to 103.482 seconds. Legacy outputs can have the original filename. Use the folder to identify them. Reprocessing applies the new name.</p>
+<h3>Edit the clips into a music video</h3>
+<p><a href="https://cityedge.github.io/mv-clip-studio-web/" target="_blank" rel="noopener noreferrer">MV Clip Studio Web</a> is a browser editor that uses your MV Clip Prep plan (<code>project.json</code>) to arrange generated clips in time with the song. You can open the editor’s user manual on the same site.</p>
+</section>
+<section id="status" data-title="Monitor and diagnostics">
+<h2>Check progress before interrupting</h2>
+<p>Check the bottom bar and Monitor. Model loading, text encoding, engine switches and Drive writes can take time without advancing the video steps.</p>
+<dl><dt>Timing and memory</dt><dd>Read total and per-stage seconds, current GPU and system RAM, and sampled stage peaks. Short spikes can be missed. Auditioning audio leaves previous timing available.</dd>
+<dt>System log</dt><dd>The panel shows the tail of the ComfyUI log. Scroll up to stop following it. Look for the last successful stage and first error.</dd>
+<dt>Save diagnostics</dt><dd>Before closing, save the JSON to your device. It includes settings, progress, measurements and selected technical information. It excludes media, prompts and full logs. Review before sharing manually along with the version, cut ID and steps. There is no automatic submission.</dd></dl>
+<p class="note">Single and Batch retry recognized GPU memory and CPU/GPU device errors once with the same settings and seed. After a repeat failure, save diagnostics and isolate that cut.</p>
+</section>
+<section id="settings" data-title="Advanced and restart">
+<h2>Apply settings to all projects</h2>
+<details><summary>Example · Safe defaults and the ComfyUI restart button</summary>
+<figure><img src="images/advanced-ja.png" width="930" height="585" alt="The Advanced tab has two FLF2V controls, the duration threshold and MP3 handling"><figcaption>In this Japanese Colab test screen, the bottom button restarts ComfyUI with the current models. To add features, return to step ① of 02.</figcaption></figure></details>
+<p>When jobs and saves are idle, use Advanced, then Save and apply. Save after resetting defaults too. Colab uses <code>LTX25_Colab/settings/mv-clip.json</code>. Local settings live under <code>settings/</code> in the project parent.</p>
+<table><tr><th>Setting</th><th>Default behavior</th></tr>
+<tr><td>Before FLF2V</td><td>Restart a previously used engine. Compare normal conditions only if the session is stable.</td></tr>
+<tr><td>GPU reserve</td><td>Allow at least 4 GiB for the VAE before encoding. Standard requests 2 GiB. You can also disable the extra reserve. Revert to the safer setting for memory errors.</td></tr>
+<tr><td>Long clips</td><td>Restart above 12 seconds including padding. Adjustable from 1 to 30. A 12-second shot with six pre-frames crosses the default threshold. Generation remains capped at 30 seconds.</td></tr>
+<tr><td>MP3</td><td>Decode once to a temporary full WAV for auditioning and generation. Direct MP3 seeking is optional. The original stays intact.</td></tr></table>
+<p>Restart ComfyUI while idle to keep the current configuration. To enable additional features rerun ① and ②. The local version releases models instead of restarting the external server.</p>
+</section>
+<section id="resume" data-title="Save, exit and migrate">
+<h2>Finish and resume later</h2>
+<ol><li>Stop after the current cut and wait for saves. Check draft status. Go back to resolve any unsaved draft warning.</li><li>In Colab choose Finish, then Finish and save to Drive. Wait for confirmation before disconnecting and deleting the runtime. Close the CPU runtime after setup too.</li><li>Next time, run ① and ② in notebook 02 and select the same project. Return to 01 only for additions or repairs.</li></ol>
+<p>Back up the complete project folder after saving. Avoid concurrent edits across runtimes or computers. Keep a separate copy of the full song, original plan and subtitles.</p>
+<table><tr><th>Location</th><th>Contents</th></tr>
+<tr><td>project.json</td><td>Prepared cuts and media paths, created by Prep.</td></tr>
+<tr><td>audio/ images/ references/</td><td>Full song, stills and portraits.</td></tr>
+<tr><td>progress/</td><td>Drafts, render history, take numbers, image bindings and upscale records. Clearing it loses recovery information.</td></tr>
+<tr><td>snapshots/ replacements/</td><td>Captured and replacement frames. Assignments live in <code>progress/input-images.v1.json</code>.</td></tr>
+<tr><td>renders/ thumbnails/</td><td>Original and repaired takes plus cached first frames. Building missing thumbnails may take time.</td></tr>
+<tr><td>stems/ upscaled/</td><td>Separated vocals and upscaled videos, when used.</td></tr></table>
+<p>Keep the existing <code>LTX25_Colab</code> folder from v0.7.0. Check missing models in 01. Open the project in 02. Prep accepts <code>mv-video-plan/1</code> and the portrait-aware <code>/2</code>, producing the corresponding <code>mv-colab-project</code> version. Choose the new filenames containing MV_Clip_Downloader and MV_Clip_Generator to distinguish them from older 01 and 02 notebooks.</p>
+</section>
+<section id="local" data-title="Windows local app">
+<h2>Run Generator on your PC</h2>
+<p>The separate Windows ZIP includes only Generator and its supporting files. Use the standard plugin and Prep. You can skip Drive and notebook 01. Prepare Python, an NVIDIA GPU and <strong>ComfyUI v0.37.0 or later</strong> on the same PC. Check setup shows the running version.</p>
+<ol><li>Extract to a writable folder and follow step 1 in <code>README_JA_EN.md</code>. To use an existing Python, put the absolute path to <code>python.exe</code> on one line in <code>python_path.txt</code> next to the launcher, without quotes. The launcher tries <code>LTX_LOCAL_PYTHON</code>, the app’s <code>.venv</code>, then <code>python_path.txt</code>.</li>
+<li>In PowerShell in the extracted folder, run <code>.\Start_MV_Clip_Generator.cmd --setup</code>. Check the Python path and proposed additions. Type <code>y</code> to add missing packages or press Enter to cancel. The basic dependencies are Pillow and <a href="https://pypi.org/project/websocket-client/" target="_blank" rel="noopener noreferrer">websocket-client</a>. Use the same command for <code>No module named 'websocket'</code>.</li>
+<li>Use <code>--setup vocals</code> for separation, <code>--setup upscale</code> for upscaling or <code>--setup all</code> for both. Setup does not replace existing packages or install PyTorch. Prepare matching torch and torchaudio for separation and CUDA-enabled torch for upscaling first. Provide FFmpeg, ffprobe and model files separately. Restart Generator and run Check setup.</li>
+<li>Use <code>MODEL_LIST.md</code> for sources and paths. LTX and repair models are resolved by ComfyUI. Demucs and EfRLFN are resolved by the app. Use <code>local-paths.example.json</code> to prepare <code>local-paths.json</code> for existing installations.</li>
+<li>Install MSR for 2.5, the included Best Face ID nodes for 2.3, and the repair nodes plus LTXVLoopingSampler for repair. Set up detectors in ComfyUI's Python. Missing optional FLF2V reserve support uses the standard guide. Restart ComfyUI after adding nodes.</li>
+<li>Run <code>Start_MV_Clip_Generator.cmd</code>. The default port is 8189. If your server uses 8188, use <code>http://127.0.0.1:8188</code>. Run the environment check and expand rows to identify missing nodes or ambiguous filenames.</li>
+<li>Select the prepared project or its parent. Choose features and connect. Reconnect after additions. Avoid simultaneous ComfyUI jobs.</li></ol>
+<p class="warn">UI-only mode can save drafts and project defaults without connecting to ComfyUI. Use a copy for testing.</p>
+<p>The app does not manage ComfyUI startup or shutdown. Stop requests and model release can take time. After saving, close the browser and press Ctrl+C in the console. Working files may remain in ComfyUI input and output folders.</p>
+</section>
+<section id="help" data-title="Troubleshooting">
+<h2>Find a symptom</h2>
+<details><summary>Missing project or media</summary><p>Check for <code>project.json</code> directly inside the project under the selected parent. Extract ZIPs before use. Wait for sync, then refresh projects with ↻. Use separate refresh controls for added references and videos.</p></details>
+<details><summary>Transfer appears stuck or features are disabled</summary><p>Check hidden authorization prompts, the account, free space and startup log. Rescan with 01 and rerun both cells in 02. Try direct Drive access if needed.</p></details>
+<details><summary>Completed shots stay out of the queue</summary><p>Enable Regenerate completed. Keep history and MP4s. Choosing an old take does not restore its settings. If needed copy its seed to <a href="#single">Cut details</a>.</p></details>
+<details><summary>Singing through a break or drift after editing</summary><p>Split singing shots at instrumental boundaries. Compare the original song, audio preview, individual MP4 and final edit. If individual clips align, check the editor's timing, gaps, overlaps and 24 fps handling.</p></details>
+<details><summary>No face detected or distortion at the start</summary><p>Give Best Face ID a clear front view. Try 3–8 pre-frames for a brief MSR artifact. Recheck FLF2V framing.</p></details>
+<details><summary>Unable to resume after stopping or saving failed</summary><p>Wait for cancellation. Retry pending saves first. If idle, save diagnostics before trying a restart. After losing a runtime, reopen both cells and check the last saved take before running pending cuts.</p></details>
+<details><summary>Report a problem</summary><p>Save diagnostics in Monitor. Include version, platform, cut, engine, method, steps, expected result and the actual message. Review the file and omit credentials before sharing.</p></details>
+</section>

@@ -1,6 +1,7 @@
 """Build JIZURA lyric captions from original vocal cues and editorial gap captions."""
 import argparse
 from dataclasses import dataclass, replace
+from decimal import Decimal, ROUND_HALF_UP
 import json
 from pathlib import Path
 import re
@@ -86,7 +87,83 @@ def gaps(cues, total):
         yield previous, total
 
 
-def with_captions(cues, total, words):
+def main_cuts(path, total):
+    """Only the final main timeline controls captions. Ignore floating inserts."""
+    if path is None:
+        return []
+    plan = json.loads(path.read_text(encoding="utf-8-sig"), parse_float=Decimal)
+    if (not isinstance(plan, dict) or plan.get("format") not in ("mv-video-plan/1", "mv-video-plan/2")
+            or not isinstance(plan.get("cuts"), list)):
+        raise ValueError("mv-video-plan/1 または /2 の企画JSONを指定してください")
+
+    def ms(value):
+        if type(value) not in (int, Decimal) or not 0 <= value <= total // 1000 + 1:
+            raise ValueError("企画の時刻は秒単位の数値で指定してください")
+        return int((Decimal(value) * 1000).to_integral_value(rounding=ROUND_HALF_UP))
+
+    if ms(plan.get("song_duration")) != total:
+        raise ValueError("企画と指定した曲尺が一致しません")
+    cuts, ids, cursor = [], set(), 0
+    for row in plan["cuts"]:
+        if not isinstance(row, dict) or row.get("kind") not in ("main", "cutin"):
+            raise ValueError("企画のカット種別を確認してください")
+        if row["kind"] == "cutin":
+            continue
+        cid = row.get("id")
+        start, end = ms(row.get("start")), ms(row.get("end"))
+        if not isinstance(cid, str) or not cid or cid in ids or start != cursor or end <= start:
+            raise ValueError(f"本編のID、時刻、連続性を確認してください ({cid})")
+        ids.add(cid)
+        cuts.append((cid, start, end))
+        cursor = end
+    if not cuts or cursor != total:
+        raise ValueError("本編が曲末までつながっていません")
+    return cuts
+
+
+def gap_cuts(start, end, cuts):
+    # A cut can include lyrics on either side. Never extend beyond the actual gap.
+    spans = [(cid, max(a, start), min(b, end)) for cid, a, b in cuts if a < end and b > start]
+    # Avoid flashing a caption for a sliver of the adjacent vocal shot.
+    if len(spans) > 1 and spans[0][2] - start < 1000:
+        spans.pop(0)
+        cid, _, b = spans[0]
+        spans[0] = cid, start, b
+    if len(spans) > 1 and end - spans[-1][1] < 1000:
+        spans.pop()
+        cid, a, _ = spans[-1]
+        spans[-1] = cid, a, end
+    return spans
+
+
+def gap_template(cues, total, cuts):
+    return {f"{a}-{b}": {cid: [] for cid, _, _ in gap_cuts(a, b, cuts)} if cuts else []
+            for a, b in gaps(cues, total)}
+
+
+def flat_intervals(start, end, count, spans):
+    """Reuse old word lists in order, placing changes at as many real cuts as possible."""
+    if not spans:
+        return equal_intervals(start, end, count)
+    if count < len(spans):
+        # Pick actual boundaries nearest the ideal display times, keeping room for the rest.
+        bounds = [start]
+        first = 1
+        for i in range(1, count):
+            target = start + (end - start) * i // count
+            chosen = min(range(first, len(spans) - (count - i) + 1),
+                         key=lambda j: abs(spans[j][1] - target))
+            bounds.append(spans[chosen][1])
+            first = chosen + 1
+        return zip(bounds, bounds[1:] + [end])
+    counts = [1] * len(spans)
+    for _ in range(count - len(spans)):
+        longest = max(range(len(spans)), key=lambda i: (spans[i][2] - spans[i][1]) / counts[i])
+        counts[longest] += 1
+    return (pair for (_, a, b), n in zip(spans, counts) for pair in equal_intervals(a, b, n))
+
+
+def with_captions(cues, total, words, cuts=()):
     intervals = list(gaps(cues, total))
     expected = {f"{start}-{end}" for start, end in intervals}
     if not isinstance(words, dict) or set(words) != expected:
@@ -96,10 +173,22 @@ def with_captions(cues, total, words):
     for start, end in intervals:
         key = f"{start}-{end}"
         captions = words[key]
+        spans = gap_cuts(start, end, cuts)
+        times = None
+        if isinstance(captions, dict):
+            if not spans or captions.keys() != {cid for cid, _, _ in spans}:
+                raise ValueError(f"{key}: 表示語の本編IDを gaps --plan の結果と一致させてください")
+            groups = [(a, b, captions[cid]) for cid, a, b in spans]
+            if any(not isinstance(group, list) or not 1 <= len(group) <= b - a for a, b, group in groups):
+                raise ValueError(f"{key}: 器楽区間は各カットに1語以上、歌の継ぎ目は区間全体を [] にします")
+            captions = [word for _, _, group in groups for word in group]
+            times = (pair for a, b, group in groups for pair in equal_intervals(a, b, len(group)))
         if not isinstance(captions, list) or len(captions) > end - start:
             raise ValueError(f"{key}: 表示語を配列で指定してください")
         if captions:
-            for (a, b), word in zip(equal_intervals(start, end, len(captions)), captions):
+            if times is None:
+                times = flat_intervals(start, end, len(captions), spans)
+            for (a, b), word in zip(times, captions):
                 if not isinstance(word, str) or not word.strip() or any(
                     not line.strip() for line in word.split("\n")
                 ) or "\r" in word:
@@ -136,18 +225,20 @@ def main():
     for command in (inspect, build):
         command.add_argument("lyrics", type=Path)
         command.add_argument("duration", type=milliseconds)
+        command.add_argument("--plan", type=Path, help="確定した mv-video-plan.json（本編の器楽字幕を同期）")
     build.add_argument("words", type=Path)
     build.add_argument("output", type=Path)
     args = parser.parse_args()
     try:
         cues = read_srt(args.lyrics, args.duration)
+        cuts = main_cuts(args.plan, args.duration)
         if args.command == "gaps":
-            print(json.dumps({f"{a}-{b}": [] for a, b in gaps(cues, args.duration)}, indent=2))
+            print(json.dumps(gap_template(cues, args.duration, cuts), ensure_ascii=False, indent=2))
             return
-        if args.output.resolve() in (args.lyrics.resolve(), args.words.resolve()):
-            raise ValueError("出力先には元歌詞SRT・表示語JSONとは別のファイルを指定してください")
+        if any(p and args.output.resolve() == p.resolve() for p in (args.lyrics, args.words, args.plan)):
+            raise ValueError("出力先には元歌詞SRT・表示語JSON・企画JSONとは別のファイルを指定してください")
         words = json.loads(args.words.read_text(encoding="utf-8-sig"))
-        rows = with_captions(cues, args.duration, words)
+        rows = with_captions(cues, args.duration, words, cuts)
         save_checked(rows, args.duration, args.output)
         print(f"PASS {args.output.name}: {len(cues)} lyric cues, {len(rows)} total cues")
     except (ValueError, OSError) as error:
