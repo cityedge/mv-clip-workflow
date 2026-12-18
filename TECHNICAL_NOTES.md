@@ -1,4 +1,4 @@
-# MV Clip Workflow v1.0.0 技術ノート
+# MV Clip Workflow v1.1.0 技術ノート
 
 [利用ガイド](https://cityedge.github.io/mv-clip-workflow/manual.html) · [変更履歴](CHANGELOG.md) · [v0.7.0の技術ノート](https://github.com/cityedge/mv-clip-workflow/blob/v0.7.0/TECHNICAL_NOTES.md)
 
@@ -51,6 +51,14 @@ LTX25_Colab/
 生成したMP4は `renders/` 直下に保存されます。例は `C013_T02_LTX25_song_095_126-103_482.mp4` です。発行済み番号は `progress/take-numbers.v1.json` で管理します。残っている最大番号が最新テイクです。`progress/` には下書きや画像割当も含まれるので、作品のバックアップ時に残してください。
 
 アップスケールは最新テイク一式、全テイク、個別テイクを選べます。FHD出力の例は `upscaled/FHD/C013_T02_UP_FHD_LTX25_song_095_126-103_482.mp4` です。WQHDは `UP_WQHD` です。`progress/upscale/` を照合して処理済みの出力をスキップします。
+
+## v1.1.0 の静止画とテイク記録
+
+- 「静止画」は `images/`、`references/`、`replacements/`、`snapshots/` の直下を12件ずつ表示します。画像は表示時に縮小し、選択画面では6件ずつ表示します。
+- 開始・終了画像の変更はカットと役割ごとに相対パスを `progress/input-images.v1.json` に保存します。作品内の画像は直接参照します。PCから取り込んだ画像は `replacements/` に残り、元画像に戻した後も選び直せます。[画像の保存と参照](src/tools/ltx_mv_dual/select_images.py)
+- 人物参照と顔補修の作品内画像は `references/` にコピーし、同じ内容のファイルは再利用します。BMPはPNGに変換します。通常生成と顔補修の選択は独立しています。
+- 新しい通常テイクには `progress/take-<MP4ファイル名のSHA-256>.json` が付きます。入力の縮小画像と生成設定を記録します。過去のテイクは保存済みの記録から確認できる項目を表示します。[テイク記録](src/tools/ltx_mv_dual/select_takes.py)
+- Windows版は接続中のComfyUIの `/internal/logs/raw` を利用し、404の場合は `/internal/logs` を試します。診断ファイルにはログの抜粋も入ります。共有前に個人情報などが残っていないか確認してください。
 
 ## 独立リポジトリからのビルド
 

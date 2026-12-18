@@ -99,9 +99,9 @@
 <p>Select a region below for instructions.</p>
 <div class="map">
 <a class="full" href="#defaults"><b>Top · Project defaults</b><span>Project, refresh, engine, method, padding, vocals, language and finish</span></a>
-<a href="#single"><b>Left · Cuts</b><span>C001　Done</span><span>C002　Pending</span><span>KI01　Pending</span></a>
+<a href="#single"><b>Left · Cuts</b><span>C001　✓ Done</span><span>C002　○ Pending</span><span>KI01　Pending</span></a>
 <a href="#single"><b>Center · Tasks</b><span>Single, Batch, Face repair, Upscale, Monitor and Advanced</span></a>
-<a href="#preview"><b>Right · Preview</b><span>Cut, take, video, seed, images and audio</span></a>
+<a href="#preview"><b>Right · Preview</b><span>Cuts, takes, playback and take settings</span></a>
 <a class="full" href="#status"><b>Bottom · Run or stop</b><span>Status, time, memory and action for the active task</span></a></div>
 <p>Green marks the cut being edited. The blue outline follows sequence playback. Preview can show another take while you edit. Check the action and cut number at bottom right before running.</p>
 <p>Click a left row or arrows to edit a cut. Face repair stays open on the latest take. Upscale keeps resolution and switches to One take. Next pending opens Single. Resolve missing media and warnings first.</p>
@@ -111,21 +111,23 @@
 </section>
 <section id="single" data-title="Single, details and seed">
 <h2>Make your first take</h2>
-<ol><li>Choose a singing cut. Check the start image and the FLF2V end image. Listen to the audio range.</li><li>Check engine, method, frame padding and vocal guide. Describe movement and camera work in English.</li></ol>
+<ol><li>Choose a singing cut. In Single, check the start image and the FLF2V end image. Listen to the audio range.</li><li>Check engine, method, frame padding and vocal guide. Describe movement and camera work in English.</li></ol>
 <blockquote>The woman walks slowly toward the camera, singing in sync with the vocal. The camera tracks backward at the same pace. Her face stays visible throughout.</blockquote>
 <ol start="3"><li>Optionally select a <a href="#identity">portrait</a>. Check draft status and run the cut. You can switch to Monitor during generation.</li><li>Play the result. Use −1 to try another random take or keep the same seed and vary a single setting for comparison.</li></ol>
 <h3>Cut controls and details</h3>
 <dl><dt>Method and shape</dt><dd>8+3 is the default two-pass method. Full 8 uses one pass at output resolution and adds <code>_F8_</code> to the name. In Single → Details → Shape, choose Landscape (896×512), Portrait (512×896) or Square (640×640).</dd>
 <dt>Fit</dt><dd>Crop fills the frame and can trim edges. Try Contain when hands, feet or props are cut off, then check margins.</dd>
 <dt>Audio range and duration</dt><dd>For a song interval, enter start and end in seconds. Use 65 and 73 for 1:05–1:13. Silent shots use duration. Allow at least one second and at most 30 including padding. Check adjacent cuts after timing edits.</dd>
-<dt>Seed</dt><dd>Copy the actual seed in Preview into Cut details to reuse it. Repair and source seeds are separate. Older takes can lack a record. Results may vary with the engine and inputs.</dd>
+<dt>Seed</dt><dd>Copy the actual seed from Take settings in Preview into Cut details to reuse it. Repair and source seeds are separate. Older takes can lack a record. Results may vary with the engine and inputs.</dd>
 <dt>Load original settings</dt><dd>Resets this cut's draft, including prompt, range, portrait and inherited settings. Copy edits you want to keep. Restore replaced images through the image menu. Existing MP4s stay intact.</dd></dl>
 <h3>Frame padding</h3>
 <p>Set Default or 0–24 frames per side. Try 3–8 before a distorted opening or a few after an abrupt vocal ending. At 24 fps, six frames on each side add half a second to processing an eight-second shot. Trimming keeps the original eight-second interval. The first and last visible frames may differ from the supplied images, particularly with FLF2V.</p>
 </section>
 <section id="identity" data-title="Portrait and vocals">
 <h2>Guide the face and voice</h2>
-<p>In Single, a planned portrait is selected below the prompt. To add one manually, place a PNG, JPEG or WebP in <code>references/</code>, refresh references, enable Person reference and select the photo. Use one large, unobstructed front face. For a back view, try disabling it and describe details such as clothing in the prompt.</p>
+<p>In Person reference or Face repair’s Identity menu, choose “Choose from project…”. Select a folder and an image, then click “Use this image”. Generator copies the image to references, reusing a byte-identical file even if its name differs. BMP files are converted to PNG.</p>
+<p>In Single, the planned portrait appears below the prompt. To add a photo, open Person reference and select “Choose from computer…”. Pick a PNG, JPEG or WebP up to 20 MB. Generator copies it to <code>references/</code>, numbers duplicate names, enables Person reference and saves the selection in this cut’s draft. The Face repair selection stays unchanged. If you add files directly to the folder, click Refresh portraits.</p>
+<p>Use one large, unobstructed front face. For a back view, try disabling it and describe details such as clothing in the prompt.</p>
 <table><tr><th>Engine</th><th>Controls</th></tr><tr><td>2.5 · MSR V2</td><td>A <code>pic1</code> hint is added as needed. Adjust strength per pass in Cut details. Full 8 has no second pass.</td></tr><tr><td>2.3 · Best Face ID</td><td>Requires a detectable face. Check the portrait before adjusting LoRA strength and guidance.</td></tr></table>
 <p>If the expression freezes, try lowering one strength. If a planned reference is missing, restore it using Prep and refresh the project.</p>
 <h3>Separate vocals</h3>
@@ -135,7 +137,7 @@
 <section id="batch" data-title="Batch, stop and resume">
 <h2>Generate multiple cuts</h2>
 <details><summary>Example · Check the previous take while the next cut runs</summary>
-<figure><img src="images/batch-paused.png" width="930" height="504" alt="KI13 is running while the right pane shows KI12 T03"><figcaption>Select the saved KI12 row in the center and press Play on the right to check T03. KI13 continues generating. The Japanese example uses solid blue test footage.</figcaption></figure></details>
+<figure><img src="images/batch-paused.png" width="930" height="557" alt="KI13 is running while the right pane shows KI12 T03"><figcaption>Select the saved KI12 row in the center and press Play on the right to check T03. KI13 continues generating. The Japanese example uses solid blue test footage.</figcaption></figure></details>
 <p>Choose the starting cut on the left. Open Batch and select 5, 10 or All. Jobs follow project order, including inserts, even when engines differ.</p>
 <table><tr><th>Goal</th><th>Choices</th></tr><tr><td>Fill gaps</td><td>All, Wrap to start on, Regenerate completed off.</td></tr><tr><td>Test the ending</td><td>Start near the end, choose 5 and turn both options off. Completed takes are skipped. The queue may be shorter than five.</td></tr><tr><td>Redo the song</td><td>All and both boxes on. Each cut runs at most once, retaining individual overrides and adding a take.</td></tr></table>
 <p>Starting at C005 with C002, C006 and C008 pending, the queue is C006 then C008. Wrapping adds C002. Enable regeneration to redo completed cuts after prompt edits.</p>
@@ -145,6 +147,9 @@
 <section id="preview" data-title="Sequence and takes">
 <h2>Review and retake</h2>
 <p>Choosing a cut shows its start image or the latest take's first frame. Allow time to prepare thumbnails on first access. Change cuts to cancel the previous load or use Stop loading.</p>
+<p>Open Take settings in Preview for the displayed video. The images and audio preview in Single are for the next render. New records include the prompt and thumbnails of the images used, even after you replace them. A repaired take shows its source and repair options. Unknown fields show “Not recorded”. Viewing or copying settings leaves your edits intact. Deleting a take also removes its record.</p>
+<details><summary>Example · Inspect a take</summary>
+<figure><img src="images/take-settings.png" width="670" height="601" alt="Settings, start image and prompt for C001 T01"><figcaption>Use Copy beside the seed or prompt to reuse it. The blue image is a test input.</figcaption></figure></details>
 <ol><li>Choose a main cut and start sequence playback. It starts there if playable, otherwise at the first available main cut. It plays the highest take per cut, skipping missing cuts and inserts.</li>
 <li>Pause and select the blue outlined row to edit that shot. In Single, the sequence retake button follows the displayed image, including when the previous frame remains while loading. Check the number before running.</li>
 <li>During single playback, use the preview arrows or cut selector to move the blue outline and the Single tab’s Retake target. The editor and batch start stay put. Select the outlined row to edit that cut. If no frame is available, the button shows “Waiting for video”.</li>
@@ -157,9 +162,14 @@
 </section>
 <section id="swap" data-title="Images and snapshots">
 <h2>Change a start or end image</h2>
+<h3>Browse project images in Stills</h3>
+<p>In Stills, choose a project folder to view up to 12 images per page. Start and end images (images) and person references (references) are sorted by name. Replacements (replacements) and snapshots (snapshots) appear newest first. Click Refresh after adding files outside Generator.</p>
+<p>Select a thumbnail to see a preview, filename, original dimensions and file size. Click the preview to enlarge it. Use the left and right arrow keys to move across pages and Esc to close. Browsing leaves your cut settings intact. To replace an image, go to Single.</p>
+<h3>Use a saved frame for the next cut</h3>
 <p>To match motion across a cut, try using the last frame of C003 to begin C004.</p>
 <ol><li>While idle, play a C003 take, pause at the desired moment and click Snapshot. This saves a full video-resolution PNG under <code>snapshots/</code>. You can capture during playback too. Still thumbnails and loading frames are excluded.</li>
 <li>Open C004 in Single. Check the number beside its thumbnail before selecting it. Choose the snapshot and confirm the image.</li>
+<li>The folder menu offers the same four folders as Stills. To reuse a previous import, choose Replacements. Keep the selected project files in place because the cut links to them directly.</li>
 <li>Alternatively choose a PC file up to 20 MB in PNG, JPEG, WebP or BMP. FLF2V allows replacing each endpoint separately.</li>
 <li>A green border marks the change. Generate another take or reopen the thumbnail to restore the original.</li></ol>
 <p>Other cuts, original assets and existing MP4s stay intact. A changed input can mark the cut Changed and put it back in the pending queue. Refresh the project after replacing files directly on Drive.</p>
@@ -167,7 +177,12 @@
 <section id="fix" data-title="Face repair">
 <h2>Repair a face while keeping the motion</h2>
 <p>Use <a href="#identity">person reference</a> before generation or repair a take that already moves well. Work before upscaling on a standard 24 fps clip up to 30 seconds, ideally with one trackable face.</p>
-<ol><li>Prepare repair in 01 and enable it in ① of 02. Open Face repair, choose the cut and source take, then check its filename. Playing the source first is optional.</li><li>Select the repair engine. Use the original face or add an identity portrait. Adjust the English redraw instruction to preserve the pose, mouth opening and lighting.</li><li>Try the defaults on one take. Face counts representative frames, Segment counts video sections. Step counters restart within each stage.</li><li>Compare the new <code>_FIX_</code> take against the original. Source audio is retained. Occlusion or crossing faces may require another take.</li></ol>
+<ol><li>Prepare repair in 01 and enable it in ① of 02. Open Face repair, choose the cut and source take, then check its filename. Playing the source first is optional.</li>
+<li>Select the repair engine. Use the original face or add an identity portrait. Adjust the English redraw instruction to preserve the pose, mouth opening and lighting.</li>
+<li>To use a snapshot, open Identity (optional) → Choose from project… and select a frame with a clear face.</li>
+<li>To add a portrait, select “Choose from computer…” under Identity (optional). Pick a PNG, JPEG or WebP up to 20 MB. Generator saves it to the project's <code>references/</code> folder and selects it for repair. Duplicate names receive a number. The portrait also appears in the single-cut list without changing the current generation selection.</li>
+<li>Try the defaults on one take. Face counts representative frames, Segment counts video sections. Step counters restart within each stage.</li>
+<li>Use the green Result button to view the new <code>_FIX_</code> take, then Play source to compare. Source audio is retained. Occlusion or crossing faces may require another take.</li></ol>
 <table><tr><th>Detail</th><th>When to adjust</th></tr>
 <tr><td>Denoise</td><td>Controls redrawing of representative frames. Try one step lower if identity changes.</td></tr>
 <tr><td>LTX strength</td><td>How strongly corrections affect the video. Reduce if motion becomes unnatural.</td></tr>
@@ -195,14 +210,14 @@ upscaled/WQHD/  C013_T02_UP_WQHD_LTX25_song_095_126-103_482.mp4</pre>
 <h2>Check progress before interrupting</h2>
 <p>Check the bottom bar and Monitor. Model loading, text encoding, engine switches and Drive writes can take time without advancing the video steps.</p>
 <dl><dt>Timing and memory</dt><dd>Read total and per-stage seconds, current GPU and system RAM, and sampled stage peaks. Short spikes can be missed. Auditioning audio leaves previous timing available.</dd>
-<dt>System log</dt><dd>The panel shows the tail of the ComfyUI log. Scroll up to stop following it. Look for the last successful stage and first error.</dd>
+<dt>System log</dt><dd>The panel shows the tail of the ComfyUI log. Scroll up to stop following it. Look for the last successful stage and first error. On Windows the log comes from the connected ComfyUI instance and may include other tasks. Generation can continue if logs are unavailable.</dd>
 <dt>Save diagnostics</dt><dd>Before closing, save the JSON to your device. It includes settings, progress, measurements and selected technical information. It excludes media, prompts and full logs. Review before sharing manually along with the version, cut ID and steps. There is no automatic submission.</dd></dl>
 <p class="note">Single and Batch retry recognized GPU memory and CPU/GPU device errors once with the same settings and seed. After a repeat failure, save diagnostics and isolate that cut.</p>
 </section>
 <section id="settings" data-title="Advanced and restart">
 <h2>Apply settings to all projects</h2>
 <details><summary>Example · Safe defaults and the ComfyUI restart button</summary>
-<figure><img src="images/advanced-ja.png" width="930" height="585" alt="The Advanced tab has two FLF2V controls, the duration threshold and MP3 handling"><figcaption>In this Japanese Colab test screen, the bottom button restarts ComfyUI with the current models. To add features, return to step ① of 02.</figcaption></figure></details>
+<figure><img src="images/advanced-ja.png" width="930" height="557" alt="The Advanced tab has two FLF2V controls, the duration threshold and MP3 handling"><figcaption>In this Japanese Colab test screen, the bottom button restarts ComfyUI with the current models. To add features, return to step ① of 02.</figcaption></figure></details>
 <p>When jobs and saves are idle, use Advanced, then Save and apply. Save after resetting defaults too. Colab uses <code>LTX25_Colab/settings/mv-clip.json</code>. Local settings live under <code>settings/</code> in the project parent.</p>
 <table><tr><th>Setting</th><th>Default behavior</th></tr>
 <tr><td>Before FLF2V</td><td>Restart a previously used engine. Compare normal conditions only if the session is stable.</td></tr>
@@ -218,7 +233,7 @@ upscaled/WQHD/  C013_T02_UP_WQHD_LTX25_song_095_126-103_482.mp4</pre>
 <table><tr><th>Location</th><th>Contents</th></tr>
 <tr><td>project.json</td><td>Prepared cuts and media paths, created by Prep.</td></tr>
 <tr><td>audio/ images/ references/</td><td>Full song, stills and portraits.</td></tr>
-<tr><td>progress/</td><td>Drafts, render history, take numbers, image bindings and upscale records. Clearing it loses recovery information.</td></tr>
+<tr><td>progress/</td><td>Drafts, take settings (including prompts and input thumbnails), take numbers, image bindings and upscale records. Clearing it loses recovery information.</td></tr>
 <tr><td>snapshots/ replacements/</td><td>Captured and replacement frames. Assignments live in <code>progress/input-images.v1.json</code>.</td></tr>
 <tr><td>renders/ thumbnails/</td><td>Original and repaired takes plus cached first frames. Building missing thumbnails may take time.</td></tr>
 <tr><td>stems/ upscaled/</td><td>Separated vocals and upscaled videos, when used.</td></tr></table>

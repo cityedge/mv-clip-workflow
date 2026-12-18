@@ -1,4 +1,28 @@
-# MV Clip Workflow v1.0.0
+# MV Clip Workflow v1.1.0
+
+## v1.1.0 の主な変更
+
+- **テイクを見ながら調整**　右の動画プレビューを広げ、左のカット一覧をコンパクトにしました。工程やログが増えてもフォームの高さが変わりません。次の生成に使う開始・終了画像と音声試聴は「1カット」にあります。
+- **生成時の設定**　プレビュー中のテイクのエンジン、生成方式、前後フレーム、Seed、プロンプト、入力画像などを確認できます。過去のテイクは記録が残っている項目だけを表示します。
+- **静止画**　作品内の開始・終了画像、人物参照、差し替え画像、スナップショットを一覧・拡大表示できます。左右キーでページをまたいで確認できます。
+- **画像の再利用**　開始・終了画像を差し替えるときに4フォルダから選べます。以前PCから取り込んだ画像は「差し替え画像」から再選択できます。人物参照と顔補修でもPCの写真や作品内のスナップショットが使えます。補修後は「結果を再生」を強調します。
+- **Windows版**　接続先のComfyUIからシステムログを取得し、実行状況と診断ファイルに反映します。取得できない環境ではその旨を表示します。
+
+### v1.0.0 から更新する場合
+
+既存の作品とモデルを使えます。Colabでは02を新版に差し替え、Windowsでは新しいZIPを別フォルダに展開してください。作品を移すときは `progress/` と画像フォルダを含めてください。開始・終了画像に選んだファイルはその場所から読み込むため、使用中の画像は移動・削除しないでください。診断ファイルは共有前に内容を確認してください。
+
+### English
+
+Generator now has a larger video preview and a stable workspace height. Edit inputs and audition audio in Single. Use Take settings to inspect the recorded inputs, prompts, seed and generation options for the displayed take. Older takes may have partial records.
+
+Browse and enlarge images in Stills. Reuse project images for either endpoint, person references and face repair. Portraits can also be added from your computer. Windows Generator reads system logs from ComfyUI when available and includes an excerpt in diagnostics. Review diagnostics before sharing.
+
+Keep existing projects and models. Replace notebook 02 or extract the new Windows ZIP into a separate folder. Keep the entire project together, including `progress/` and all image folders.
+
+---
+
+## MV Clip Workflow v1.0.0
 
 音源、セクション付き歌詞、歌詞SRTから、編集に使うMVクリップを作るためのセットです。最初に標準ZIPを展開し、`manual.html` を開いてください。
 

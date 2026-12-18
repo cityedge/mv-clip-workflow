@@ -214,6 +214,9 @@ class RepairMixin(WorkspaceMixin):
                 row['issue'] = 'draft'
         return info
 
+    def status_log(self, requested, error):
+        return {'log_tail': log_tail(self.log)} if requested or error else {}
+
     def dispatch(self, action, values=None):
         if action == 'generate':
             raise ValueError('作品とカットを選択してください / Select an MV project and cut')
@@ -268,8 +271,7 @@ class RepairMixin(WorkspaceMixin):
                 return {'ok':True}
         result = super().dispatch(action, values)
         if action == 'status':
-            if (values and values.get('logs')) or result.get('error'):
-                result['log_tail'] = log_tail(self.log)
+            result.update(self.status_log((values or {}).get('logs'), result.get('error')))
             result['hardware'] = {k: self.info.get(k) for k in
                                   ('gpu','vram_gib','ram_gib','torch','comfy_pin','version') if self.info}
             return dict(result, repair_retry=bool(self.repair_pending))

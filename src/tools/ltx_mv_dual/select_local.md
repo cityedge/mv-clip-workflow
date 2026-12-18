@@ -163,9 +163,25 @@ ComfyUIを再起動してから `Start_MV_Clip_11_Local.cmd` を開き、接続�
 
 左のカット一覧では緑の背景が編集中のカット、水色の枠が映像の再生位置です。枠は再生中（▶）も一時停止中（⏸）も表示されます。気になる場面で水色の行をクリックすると、その映像を止めたまま「1カット」で設定を開けます。再生成後は「全編プレビュー」でそのカットの最新テイクから確認できます。バッチ生成中は再生位置だけが追従し、編集は生成終了後に行えます。
 
+### 実行状況とシステムログ
+
+「実行状況」を開くと、接続先のComfyUIから直近のログを取得します。ComfyUIの起動方法はそのままで、ログファイルの指定は不要です。同じComfyUIを使う別のアプリのログも表示されることがあります。
+
+上にスクロールすると自動追従が止まります。「末尾に戻る」で再開します。UI確認用ではログを取得しません。接続先がログを返せない場合はその旨を表示し、生成処理は続けます。
+
+「診断ファイルを保存」では、ログ取得状態と、エラー名やメモリ量などの技術情報をJSONに記録します。ログ全文は含めません。共有前に内容を確認してください。
+
 ### 画像の変更
 
-**開始画像・終了画像の差し替え**　「1カット」右下の画像の横にあるカット番号を確認し、サムネイルを押します。PCの画像（PNG、JPEG、WebP、BMP、20 MB以内）または保存済みのスナップショットを選び、「この画像を使う」を押します。I2Vは開始画像、FLF2Vは開始・終了画像を個別に変更できます。変更済みの画像には緑の枠が付きます。戻すときは同じサムネイルから「元画像に戻す」を押します。
+「1カット」の「人物参照」または「顔補修」の「本人参照（任意）」から「PCから取得…」で写真を追加できます。PNG・JPEG・WebP（20 MB以内）を選ぶと、作品の `references/` にコピーして自動選択します。同名の画像は連番で保存します。「1カット」から追加すると人物参照がオンになり、このカットの下書きに保存されます。通常生成と顔補修の選択は独立しています。補修が終わると、右の「結果を再生」が緑色になります。
+
+**開始画像・終了画像の差し替え**　中央の「1カット」で画像の横にあるカット番号を確認し、サムネイルを押します。PCの画像（PNG、JPEG、WebP、BMP、20 MB以内）または作品内の4フォルダから画像を選び、「この画像を使う」を押します。以前PCから取り込んだ画像は「差し替え画像 · replacements」から選び直せます。作品内の画像は選んだ場所を直接参照するので、使用中のファイルは移動・削除しないでください。I2Vは開始画像、FLF2Vは開始・終了画像を個別に変更できます。変更済みの画像には緑の枠が付きます。戻すときは同じサムネイルから「元画像に戻す」を押します。
+
+人物参照と顔補修の「本人参照（任意）」では「作品内の画像から選択…」を開き、フォルダを切り替えて画像を選び、「この画像を使う」を押します。どちらもスナップショットなどを使えます。選んだ画像は references にコピーし、ファイル名が違っても内容が同じなら既存ファイルを使います。BMPはPNGに変換します。
+
+**静止画を見る**　「静止画」タブで、作品内の開始・終了画像（images）、人物参照画像（references）、差し替え画像（replacements）、スナップショット（snapshots）を閲覧できます。フォルダを選ぶと12枚ずつ表示します。後者2つは更新が新しい順、ほかはファイル名順です。外部で画像を追加したら「更新」を押します。
+
+中央の画像を選ぶと右にプレビューとファイル名、元の寸法、容量が出ます。プレビューを押すと拡大し、左右キーでページをまたいで移動できます。Escで閉じます。閲覧中もカットの設定は変わりません。画像を差し替えるときは「1カット」を開きます。
 
 **スナップショット**　動画の下の「スナップショット」を押すと、その瞬間の映像を動画と同じ解像度でPNGに保存します。一時停止中も使えます。開始画像や読み込み中の縮小画像、生成・保存などの処理中は使えません。通し再生では画面に映っているテイクを記録します。後で同じ作品のどのカットにも使えます。
 
@@ -177,7 +193,7 @@ ComfyUIを再起動してから `Start_MV_Clip_11_Local.cmd` を開き、接続�
 
 ### テイクごとのSeed
 
-右ペインのファイル名の上に、表示中のテイクの生成Seedが出ます。ランダム（`-1`）でも実際に使った値を `progress/` に保存します。再利用するには「コピー」を押し、「1カット」→「カット詳細」のSeed欄に貼り付けます。テイクを選ぶだけでは設定は変わりません。顔補修では補修Seedと、分かる場合は元動画のSeedを別々に表示します。履歴にSeedがない過去の動画は「記録なし」と表示します。
+右の「生成時の設定」でテイクのSeed、生成方式、前後フレームやプロンプトを確認できます。中央の「1カット」の画像や試聴は次回の生成用です。新規テイクには使用画像の縮小版も記録します。ランダム（`-1`）でも実際に使った値を `progress/` に保存します。再利用するには「コピー」を押し、「1カット」→「カット詳細」のSeed欄に貼り付けます。テイクを選ぶだけでは設定は変わりません。顔補修では補修Seedと、分かる場合は元動画のSeedを別々に表示します。履歴にSeedがない過去の動画は「記録なし」と表示します。
 
 ### カットの選択
 
@@ -280,11 +296,17 @@ Open the folder prepared by MV Clip Prep containing `project.json` or its parent
 
 Select LTX engines and optional face repair. Connect checks the local ComfyUI node and model lists, including person reference support. Missing groups are listed above the editor. Reconnect under Connection to check again. A single available engine becomes the session default without changing the saved project default. Explicit overrides for unavailable engines remain blocked. Advanced → Release models only requests an unload when the local server is idle.
 
-**Seeds per take**　The right pane shows the displayed take’s seed above the filename. Even with random seed (`-1`), the actual value is saved in `progress/`. To reuse it, click Copy and paste into Single → Cut details → Seed. Selecting a take leaves the editor unchanged. Repaired takes show the repair seed and, when available, the source video seed separately. Older videos without a saved seed show “Not recorded”.
+**Seeds per take**　The right pane shows the displayed take’s seed in Take settings. You can also review the method, frame padding, prompt and saved input thumbnails for new takes. The images and audio preview in Single are for the next render. Even with random seed (`-1`), the actual value is saved in `progress/`. To reuse it, click Copy and paste into Single → Cut details → Seed. Selecting a take leaves the editor unchanged. Repaired takes show the repair seed and, when available, the source video seed separately. Older videos without a saved seed show “Not recorded”.
 
 **Retakes during preview**　Open the take dropdown during Sequence to pause in place and switch to Single playback. Choosing another take shows its first frame. Use the preview arrows or cut selector in Single playback to move the blue outline and the Single tab's Retake target. The editor and batch start stay put. Click the outlined row to open its settings. During sequence playback, a held frame remains the target. If no frame is available, wait for the preview before generating. Comparing other takes of that cut keeps the same target. Retake saves your edits and uses the target cut’s current settings. Choosing an older take does not restore its settings. Set Seed to `-1` on that cut for a fresh random seed each time.
 
-**Replace an input image**　In Single, check the cut ID beside the thumbnails, then click a thumbnail. Choose a file from your computer (PNG, JPEG, WebP or BMP up to 20 MB) or a saved snapshot and click Use this image. I2V has a start image. FLF2V lets you change the start and end independently. A green outline marks a replacement. Click the thumbnail and Restore original to undo it.
+**Replace an input image**　In Single, check the cut ID beside the thumbnails, then click a thumbnail. Choose a file from your computer (PNG, JPEG, WebP or BMP up to 20 MB) or an image from any of the four project folders and click Use this image. To reuse a previous import, choose Replacements. Keep the selected project files in place because the cut links to them directly. I2V has a start image. FLF2V lets you change the start and end independently. A green outline marks a replacement. Click the thumbnail and Restore original to undo it.
+
+In Person reference or Face repair’s Identity menu, choose “Choose from project…”. Select a folder and an image, then click “Use this image”. Generator copies the image to references, reusing a byte-identical file even if its name differs. BMP files are converted to PNG.
+
+**Browse stills**　In Stills, choose a project folder to view up to 12 images per page. Start and end images (images) and person references (references) are sorted by name. Replacements (replacements) and snapshots (snapshots) appear newest first. Click Refresh after adding files outside Generator.
+
+Select a thumbnail to see a preview, filename, original dimensions and file size. Click the preview to enlarge it. Use the left and right arrow keys to move across pages and Esc to close. Browsing leaves your cut settings intact. To replace an image, go to Single.
 
 **Snapshots**　Click Snapshot below a playing or paused video to save the displayed frame as a PNG at the video's native resolution. This works during Sequence and captures the visible take. Wait for the video to load and for any running jobs or saves to finish. Pick the saved frame from either thumbnail on any cut of this project.
 
@@ -311,6 +333,14 @@ UI mode allows editing, preview and CPU separation without a GPU server. Changes
 Connect to your idle local ComfyUI for generation and repair. This app requests memory release in place of Colab restarts. It never restarts your server. ComfyUI retains its uploaded inputs and outputs. Models are excluded from the ZIP.
 
 Click Separate vocals next to Guide in the header to process the whole song. When ready, the button becomes a menu with Mix (initial default) and Vocals. Each cut can override that choice. MP4s retain the original mix. Close the browser and press Ctrl+C in the console to exit.
+
+Select “Choose from computer…” under Person reference in Single or Identity (optional) in Face repair. Generator copies the PNG, JPEG or WebP (up to 20 MB) to the project's `references/` folder and numbers duplicate names. In Single, this enables Person reference and saves the selection in the current cut’s draft. The two tabs keep separate selections. The Result button turns green when the repaired take is ready.
+
+### Monitor and system log
+
+Monitor reads recent entries from the connected ComfyUI instance. No startup changes or log file configuration are required. Entries may include other applications using that instance. Scroll up to pause following and click Jump to end to resume. UI preview does not connect to ComfyUI. If logs are unavailable, the panel explains this and generation continues.
+
+Save diagnostics records the log retrieval status and selected technical details, such as error names and memory figures. It omits full logs. Review the JSON before sharing.
 
 ### Editing your clips
 

@@ -128,8 +128,10 @@ const viewer=(()=>{
       face?t('補修前を再生|Play source'):t('再生|Play');
     $('rvPlay').disabled=!loading&&(!clip||listing||finished);
     $('rvPlay').classList.toggle('danger',loading);
-    $('fixWatch').hidden=!face||!repaired();$('fixWatch').disabled=loading||listing;
     const fix=face&&repaired();
+    $('fixWatch').hidden=!fix;$('fixWatch').disabled=loading||listing;
+    $('rvPlay').classList.toggle('primary',!fix);
+    $('fixWatch').classList.toggle('primary',!!fix);
     $('fixWatch').textContent=fix?takeId(fix)+(playing(fix)?t(' 一時停止| · Pause'):t(' 結果を再生| · Result')):t('補修結果を再生|Play repaired');
     $('rvFile').textContent=face?[t('補修元 |Source ')+takeId(clip),fix&&t('結果 |Result ')+takeId(fix),playingName].filter(Boolean).join(' · '):
       [different&&clip&&t('編集中 |Editing ')+selected,playingName||clip?.name].filter(Boolean).join(' · ');

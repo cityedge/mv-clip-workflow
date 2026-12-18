@@ -1,4 +1,5 @@
 """#11 take numbering, seed history and two-step deletion."""
+import hashlib
 import json
 import re
 import secrets
@@ -194,7 +195,30 @@ def remaining_record(record, removed, remaining):
     record['status'] = 'complete'
 
 
-def snapshot(app, request):
+def settings_name(name):
+    # Bounded even for long Unicode file names. Never use request paths as keys.
+    return 'take-' + hashlib.sha256(name.encode('utf-8')).hexdigest() + '.json'
+
+
+def save_settings(root, ctx, context):
+    """One immutable input snapshot per render, independent of mutable drafts."""
+    from select_images import preview
+    settings, plan = context['settings'], context['plan']
+    name = context['mv_file'].name
+    keys = ('mode','shape','width','height','fit','audio_mode','source_audio','start','end',
+            'seconds','voice','pre_frames','post_frames','frames','generation_frames',
+            'guide_reserve','guide_memory','reference','method')
+    data = {key:plan[key] for key in keys if key in plan}
+    data.update({k:settings[k] for k in ('model','seed','prompt','effective_prompt','pass2_seed',
+                                         'steps','sampler','cfg','created_utc') if k in settings})
+    data.update(project_id=ctx['project_id'], cut=ctx['cut_id'], destination=name,
+                images=ctx['images'], video_bytes=context['mv_file'].stat().st_size,
+                previews={role:preview(context['directory']/(role+'.png'),256)
+                          for role in ('start','end','reference') if role in ctx['images'] or role in plan})
+    write_record(checked(root, 'progress', settings_name(name)), data)
+
+
+def locate(app, request):
     folder, cut, token = request['folder'], request['cut'], request['token']
     root, plan = app.project(folder)
     if root != app.drive_root.resolve()/folder or root.resolve() != root:
@@ -210,7 +234,44 @@ def snapshot(app, request):
     groups, _ = catalogue(root, plan)
     takes = next((g['takes'] for g in groups if g['id']==cut), [])
     chosen = next((t for t in takes if t['name']==path.name), None)
-    if not chosen or not chosen['take'] or not chosen.get('revision') or chosen['revision']!=request.get('revision'):
+    if not chosen or not chosen['take'] or not chosen.get('revision'):
+        raise ValueError(STALE)
+    return root, plan, path, takes, chosen
+
+
+def take_settings(app, request):
+    root, plan, path, _, chosen = locate(app, request)
+    cut, name = request['cut'], path.name
+    if request.get('revision') and request['revision'] != chosen['revision']:
+        raise ValueError(STALE)
+    size = int(chosen['revision'].split(':')[0])
+    info = repair_info(root, plan['project_id'], cut, name)
+    if info:
+        if info.get('video_bytes', size) != size:
+            return {}
+        return dict(info, repair=True)
+    data = optional_progress(root, settings_name(name))
+    if data:
+        if (data.get('project_id'), data.get('cut'), data.get('destination'), data.get('video_bytes')) != (
+                plan['project_id'], cut, name, size):
+            return {}
+        return data
+    # Older releases kept a partial receipt. Do not substitute current project inputs.
+    record = optional_progress(root, cut+'.json')
+    dest = 'renders/'+name
+    row = record.get('last_success') or {}
+    if row.get('destination') != dest:
+        row = (record.get('previous_takes') or {}).get(dest) or {}
+    if row.get('inferred') or row.get('destination') != dest or row.get('video_bytes',size) != size:
+        return {}
+    return dict(row.get('frame_plan') or {}, **{k:row[k] for k in
+                ('images','reference','method','model','seed') if k in row})
+
+
+def snapshot(app, request):
+    root, plan, path, takes, chosen = locate(app, request)
+    cut = request['cut']
+    if chosen['revision'] != request.get('revision'):
         raise ValueError(STALE)
     remaining = [t for t in takes if t is not chosen and t['take'] and t.get('revision')
                  and int(t['revision'].split(':')[0]) > 0]
@@ -218,6 +279,11 @@ def snapshot(app, request):
         raise ValueError(LAST)
     # Only exact siblings in the managed output directories. Never search backups.
     files = {'renders':path}
+    settings = checked(root, 'progress', settings_name(path.name))
+    if settings.is_file():
+        files['settings'] = settings
+    if repair_info(root, plan['project_id'], cut, path.name):
+        files['settings'] = checked(root, 'progress', path.stem.rsplit('_FIX_',1)[0]+'.repair.json')
     for quality in ('FHD','WQHD'):
         target, legacy = upscale_paths(root, quality, path.name)
         if target.exists():
@@ -274,6 +340,11 @@ class TakeManagement:
     deletion = None
 
     def dispatch(self, action, values=None):
+        if action == 'mv_stills':
+            from select_images import stills
+            return stills(self, values)
+        if action == 'mv_take_settings':
+            return take_settings(self, values)
         if action == 'mv_cuts':
             with self.lock:
                 data = super().dispatch(action, values)

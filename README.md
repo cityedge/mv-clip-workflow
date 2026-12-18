@@ -1,4 +1,4 @@
-# MV Clip Workflow v1.0.0
+# MV Clip Workflow v1.1.0
 
 音源と歌詞からMVのカットを企画し、人物参照を使ってクリップを生成します。Google ColabとWindows版Generatorで同じ作品フォルダーを使えます。
 
@@ -8,10 +8,16 @@
 
 | ファイル | 内容 |
 | --- | --- |
-| [標準セット ZIP](https://github.com/cityedge/mv-clip-workflow/releases/download/v1.0.0/MV_Clip_Workflow_v1.0.0.zip) | 企画・画像生成・字幕の3スキル、Prep、ColabのCPU・GPUノートブック、日英ガイド、企画例 |
-| [Windows版 Generator ZIP](https://github.com/cityedge/mv-clip-workflow/releases/download/v1.0.0/MV_Clip_Generator_Local_Windows_v1.0.0.zip) | ローカル生成用のアプリと導入資料。Python、NVIDIA GPU、ComfyUI v0.37.0以上が必要です。企画とPrepには標準セットを使います。 |
+| [標準セット ZIP](https://github.com/cityedge/mv-clip-workflow/releases/download/v1.1.0/MV_Clip_Workflow_v1.1.0.zip) | 企画・画像生成・字幕の3スキル、Prep、ColabのCPU・GPUノートブック、日英ガイド、企画例 |
+| [Windows版 Generator ZIP](https://github.com/cityedge/mv-clip-workflow/releases/download/v1.1.0/MV_Clip_Generator_Local_Windows_v1.1.0.zip) | ローカル生成用のアプリと導入資料。Python、NVIDIA GPU、ComfyUI v0.37.0以上が必要です。企画とPrepには標準セットを使います。 |
 
-どちらもモデルと制作素材は別途用意します。[リリースとSHA-256](https://github.com/cityedge/mv-clip-workflow/releases/tag/v1.0.0) · [旧版 v0.7.0](https://github.com/cityedge/mv-clip-workflow/releases/tag/v0.7.0)
+どちらもモデルと制作素材は別途用意します。[リリースとSHA-256](https://github.com/cityedge/mv-clip-workflow/releases/tag/v1.1.0) · [旧版 v0.7.0](https://github.com/cityedge/mv-clip-workflow/releases/tag/v0.7.0)
+
+## v1.1.0 でできるようになったこと
+
+「静止画」で作品内の画像を確認し、「1カット」で開始・終了画像を差し替えられます。スナップショットを人物参照や顔補修にも使えます。プレビューの「生成時の設定」でテイクごとの記録を確認できます。Windows版ではComfyUIのログも確認できます。
+
+v1.0.0の作品とモデルを引き続き使えます。Colabでは02を新版に差し替えてください。作品の移動時は画像フォルダと `progress/` を含めてください。
 
 ## 最初のクリップを作る
 

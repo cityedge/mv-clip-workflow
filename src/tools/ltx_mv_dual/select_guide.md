@@ -10,7 +10,7 @@
 
 分離が完了すると、同じ位置で作品標準の「原曲」（初期値）か「ボーカル」を選べます。「1カット」の「歌唱ガイド」でカットごとに「標準」「原曲」「ボーカル」を指定できます。試聴と生成のガイドだけが切り替わり、保存するMP4の音声は原曲のままです。音源なしのカットには適用しません。
 
-**人物参照**　新しいPrepで整理した参照付き企画では、カットごとに指定された顔画像を自動選択します。保存した個別設定があればそちらを優先し、「元の設定をロード」で企画の指定に戻せます。企画で指定した画像が不足する場合はPrepで補って作品フォルダーを更新してください。手動で別の画像を選ぶ場合は作品の `references/` に追加して「参照一覧を更新」を押します。
+**人物参照**　新しいPrepで整理した参照付き企画では、カットごとに指定された顔画像を自動選択します。保存した個別設定があればそちらを優先し、「元の設定をロード」で企画の指定に戻せます。企画で指定した画像が不足する場合はPrepで補って作品フォルダーを更新してください。別の画像を使うときは「人物参照」の「PCから取得…」で選ぶと、作品の `references/` に追加され、このカットの下書きに選択が保存されます。
 
 **表示言語**　①の実行後、進捗パネル右上で日本語と英語を切り替えられます。選んだ言語で②が開きます。②でも個別に変更できます。
 
@@ -52,7 +52,7 @@ Setup skips selected features with missing or incorrectly sized files. The loade
 
 If the button says “Needs Demucs”, hover over it to see the required path. After adding the file, click ↻ next to the project name. Valid saved vocals work even without the model.
 
-**Person reference**　For plans prepared with portrait support, each cut starts with its assigned image. Saved overrides take priority. Load original settings restores the planned selection. Supply missing planned images in Prep and update the project folder. To choose an alternative manually, add it to `references/` and click Refresh portraits.
+**Person reference**　For plans prepared with portrait support, each cut starts with its assigned image. Saved overrides take priority. Load original settings restores the planned selection. Supply missing planned images in Prep and update the project folder. To use a different portrait, select “Choose from computer…” under Person reference. Generator adds the image to `references/` and saves the selection in this cut’s draft.
 
 **Language**　After starting ①, choose English or Japanese at the top right of the progress panel. The workspace in ② opens in that language and has its own switch.
 

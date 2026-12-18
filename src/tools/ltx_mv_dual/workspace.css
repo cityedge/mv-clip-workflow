@@ -46,7 +46,7 @@
 #mv09 .pad{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
 #mv09 label.pad select{margin:0;width:auto;font-size:12px}
 #mv09 #singleDetails{gap:7px}
-#mv09 .layout{display:grid;grid-template-columns:20% minmax(0,1fr) 32%;min-height:396px}
+#mv09 .layout{--desk-height:396px;display:grid;grid-template-columns:20% minmax(0,1fr) 32%;min-height:var(--desk-height)}
 #mv09 aside{background:#151a23;display:flex;flex-direction:column;padding:8px}
 #mv09 .line{justify-content:space-between}
 #mv09 aside .line{height:34px;padding:0 5px}
@@ -117,15 +117,25 @@
 #mv09 .media:has(#images button:nth-child(2)) #images img{width:34%}
 #mv09 #listen{padding:4px 6px}
 #mv09 #viewer audio{width:100%;height:36px}
-#mv09 .metrics{display:grid;grid-template-columns:47% 1fr;gap:17px}
-#mv09 .metrics .line{min-height:34px;gap:4px}
+/* Keep the initial workspace height as stages arrive. Only the table and log scroll. */
+#mv09 .desk:has(#monitor:not([hidden])){min-height:var(--desk-height)}
+#mv09 #monitor{display:flex;flex-direction:column;flex:1;min-height:0}
+#mv09 .metrics{display:grid;grid-template-columns:47% 1fr;grid-template-rows:minmax(0,1fr);gap:17px;flex:1;contain:size}
+#mv09 .metrics .line{min-height:26px;gap:4px}
+#mv09 #follow{min-height:24px;padding-block:2px}
+#mv09 .timing,#mv09 .terminal{display:flex;flex-direction:column;min-height:0}
+#mv09 .timing .tools{margin:4px 0 2px}
+#mv09 #phaseScroll{flex:1;overflow:auto;overflow-anchor:none;scrollbar-width:thin;min-height:0}
+#mv09 #phaseScroll :is(td,th){padding-block:0;line-height:16px}
+#mv09 #phaseScroll :is(thead,tfoot){position:sticky;background:var(--panel)}
+#mv09 #phaseScroll thead{top:0;box-shadow:0 1px var(--line)}
+#mv09 #phaseScroll tfoot{bottom:0;box-shadow:0 -1px var(--line)}
 #mv09 table{width:100%;border-collapse:collapse;font-size:12px}
 #mv09 :is(td,th){padding:4px 3px;font-weight:400;text-align:right;overflow-wrap:anywhere}
 #mv09 :is(td,th):first-child{text-align:left}
 #mv09 thead{color:var(--dim);border-bottom:1px solid var(--line)}
 #mv09 tfoot tr{border-top:1px solid var(--line);font-weight:600}
 #mv09 tfoot tr:last-child{color:var(--accent);background:#1c3535}
-#mv09 .terminal{display:flex;flex-direction:column}
 #mv09 #logs{flex:1 1 245px;height:245px;overflow:auto;overflow-anchor:none;border-radius:6px;background:#0c1119;white-space:pre-wrap;overflow-wrap:anywhere;padding:10px;margin:0;font:12px/1.5 Consolas,monospace;color:#d3e1f2;user-select:text}
 #mv09 footer{border-top:1px solid var(--line);border-radius:0 0 10px 10px;position:sticky;bottom:0;z-index:2}
 #mv09 .run{flex:1 1 170px}
@@ -162,12 +172,12 @@
 }
 @container(max-width:600px){
  #mv09 .layout{display:flex;flex-direction:column}
- #mv09 .desk{border-right:0;min-height:370px}
+ #mv09 .desk{--desk-height:370px;border-right:0;min-height:var(--desk-height)}
  #mv09:not(.wide) #mobilePreview{display:block}
  #mv09:not(.watch) #viewer,#mv09.watch:not(.wide) .desk{display:none}
  #mv09 #viewer{border-top:1px solid var(--line)}
  #mv09 #stage{width:100%;max-width:380px;align-self:center}
- #mv09 .metrics{grid-template-columns:1fr}
+ #mv09 .metrics{grid-template-columns:1fr;grid-template-rows:minmax(250px,calc(100% - 42px)) 180px;overflow-y:auto}
  #mv09 .nav button:nth-child(2){display:none}
  #mv09 footer>.row{flex:1 1 100%;justify-content:flex-end}
  #mv09 footer button.primary{flex:1}

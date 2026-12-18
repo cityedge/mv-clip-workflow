@@ -118,9 +118,11 @@
    <section id="monitor" hidden>
     <div id="batchStats" class="line" hidden></div>
     <div class="metrics">
-     <div><div class="line"><b data-t="工程別の時間・メモリ|Time and memory"></b><span data-t="観測最大値 · MiB|Peaks · MiB"></span></div>
-      <table><thead><tr><th data-t="工程|Stage"></th><th data-t="秒|Sec"></th><th>GPU</th><th>RAM</th></tr></thead>
-       <tbody id="phases"></tbody><tfoot id="totals"></tfoot></table>
+     <div class="timing"><div class="line"><b data-t="工程別の時間・メモリ|Time and memory"></b><span data-t="観測最大値 · MiB|Peaks · MiB"></span></div>
+      <div id="phaseScroll" tabindex="0" role="region" aria-label="工程別の時間・メモリ / Time and memory">
+       <table><thead><tr><th data-t="工程|Stage"></th><th data-t="秒|Sec"></th><th>GPU</th><th>RAM</th></tr></thead>
+        <tbody id="phases"></tbody><tfoot id="totals"></tfoot></table>
+      </div>
       <div class="row wrap tools">
        <button id="diagnostics" data-t="診断ファイルを保存|Save diagnostics"></button>
        <button id="restart" data-t="生成エンジンを再起動|Restart generation engine"></button>
@@ -128,7 +130,7 @@
       <small id="diagHint" role="status" data-t="設定・計測・ログの抜粋を端末に保存します。共有前に内容を確認してください。|Saves settings, metrics and log excerpts locally. Review before sharing."></small></div>
      <div class="terminal">
       <div class="line"><b data-t="システムログ|System log"></b><button id="follow"></button></div>
-      <pre id="logs" tabindex="0" aria-label="ComfyUI backend.log"></pre>
+      <pre id="logs" tabindex="0" aria-label="ComfyUI system log"></pre>
      </div>
     </div>
    </section>

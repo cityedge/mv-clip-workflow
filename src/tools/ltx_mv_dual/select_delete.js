@@ -13,7 +13,7 @@
     const dialog=$('takeDialog'),key=info.cut+' '+takeId(info);
     $('takeQuestion').textContent=t('削除しますか？　|Delete take?  ')+key;
     $('deleteFilename').textContent=info.name;
-    const labels={renders:t('元動画|Original MP4'),FHD:'FHD',WQHD:'WQHD',thumbnail:t('サムネイル|Thumbnail'),
+    const labels={renders:t('元動画|Original MP4'),settings:t('生成時の設定|Take settings'),FHD:'FHD',WQHD:'WQHD',thumbnail:t('サムネイル|Thumbnail'),
       FHD_legacy:t('FHD（旧名）|FHD (legacy)'),WQHD_legacy:t('WQHD（旧名）|WQHD (legacy)')};
     $('deleteFiles').textContent=t('削除対象　|Remove  ')+info.files.map(f=>labels[f]).join(' · ');
     $('afterDelete').textContent=t('削除後の最新テイク　|Latest after deletion  ')+takeId({take:info.latest});

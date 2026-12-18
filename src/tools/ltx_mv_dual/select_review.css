@@ -1,0 +1,94 @@
+/* Size the editing surface independently of the current take, queue and messages. */
+#mv09 .layout{--desk-height:446px;grid-template-columns:max(104px,10%) minmax(0,1fr) 42%;grid-template-rows:var(--desk-height)}
+#mv09 .desk,#mv09 #viewer,#mv09 aside{min-height:0}
+#mv09 .desk{overflow-y:auto;scrollbar-width:thin;scrollbar-color:#52657d var(--panel)}
+#mv09 .desk>nav{position:sticky;top:0;z-index:1;background:var(--panel);flex-shrink:0}
+#mv09 .desk>.stack{flex-shrink:0}
+#mv09 .desk>#monitor{min-height:240px}
+#mv09 .desk #one{gap:7px}
+#mv09 .singleHeader{display:grid;gap:6px;align-items:end}
+@container single (min-width:510px){
+ #mv09 .singleHeader:has(#voiceSelect:not([hidden])){grid-template-columns:1fr 110px}
+ #mv09 #one #voiceSelect{display:block}
+ #mv09 #one #voiceChoice{display:block;margin-top:3px;height:32px}
+}
+#mv09 #one .expand{min-height:97px}
+#mv09 #inputMedia{min-height:44px;flex-shrink:0;flex-wrap:nowrap}
+#mv09 #images button{min-height:42px;max-width:170px;font-size:12px}
+#mv09 #images img{max-height:44px}
+#mv09 #audio{width:100%;height:36px;flex-shrink:0}
+#mv09 .desk #listen{font-size:12px}
+#mv09 #one:has(#audio:not([hidden])) .expand{min-height:76px}
+#mv09 #one:has(#audio:not([hidden])) textarea{flex-basis:64px}
+#mv09 #one #voiceSelect{font-size:12px}
+#mv09 aside{padding:5px}
+#mv09 aside .line{padding:0 2px;gap:2px;flex-wrap:nowrap}
+#mv09 #summary{font-size:11px}
+#mv09 #cutList button[data-cut]{height:39px;display:grid;grid-template-columns:1fr auto;grid-template-rows:17px 15px;gap:0 3px;padding:2px 6px;text-align:left;line-height:1.2;position:relative}
+#mv09 #cutList button b,#mv09 #cutList button small{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#mv09 #cutList button small{grid-row:2;grid-column:1/-1}
+#mv09 #cutList button em{font-size:0;grid-row:1;grid-column:2}
+#mv09 #cutList button em::after{content:attr(data-symbol);font-size:13px;font-weight:600}
+#mv09 #cutList [data-playhead]::before{position:absolute;right:21px;top:6px}
+#mv09 .nav{display:grid;grid-template-columns:1fr 1fr;gap:3px}
+#mv09 #mvNext{grid-column:1/-1;grid-row:1;font-size:12px}
+#mv09 #viewer{display:grid;grid-template-columns:auto 1fr;grid-template-rows:36px 32px minmax(0,1fr) 32px 32px 18px;gap:6px;padding-bottom:9px;overflow:auto}
+#mv09 #viewer>.line,#mv09 #selectors,#mv09 #stage,#mv09 #player,#mv09 #rvFile{grid-column:1/-1}
+#mv09 #viewer>.line{min-height:0}
+#mv09 #viewer #stage{grid-row:3;aspect-ratio:auto;width:100%;height:100%;min-height:0}
+#mv09 #viewer:has(#selectors[hidden]) #stage{grid-row:2/4}
+#mv09 #viewer #player{grid-row:4}
+#mv09 #takeSettings{grid-row:5;grid-column:1;border-color:#507469;color:var(--accent)}
+#mv09 #handoff{grid-row:5;grid-column:2;justify-content:flex-end}
+#mv09 #rvFile{grid-row:6;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#mv09 #rvStatus{position:absolute;left:6px;right:6px;top:6px;max-height:45%;overflow:auto;padding:5px 8px;background:#09111eeb;border-radius:5px;color:#f1f5fb}
+#mv09 #viewer #rvStatus.error{color:var(--error)}
+#mv09 #viewer #emptyVideo{max-height:100%;overflow:auto}
+#mv09 #viewer #player,#mv09 #viewer #handoff{flex-wrap:nowrap;min-height:0;overflow-x:auto;scrollbar-width:thin}
+#mv09 #viewer #handoff{justify-content:safe end}
+#mv09 #viewer #player button,#mv09 #viewer #handoff button{white-space:nowrap;flex:none}
+#mv09 footer .run{max-height:35px;overflow-y:auto;scrollbar-width:thin}
+#mv09 footer{min-height:56px}
+#mv09 #notice{max-height:none}
+#mv09 #reviewDialog{width:min(670px,94vw);max-height:91vh;padding:0 18px 16px;margin:auto;color:#edf5fe;background:#171e28;border:1px solid #495e79;border-radius:12px;overflow:auto;overflow-wrap:anywhere;box-shadow:0 16px 70px #0009}
+#mv09 #reviewDialog::backdrop{background:#020712b8}
+#mv09 #reviewDialog>.line{position:sticky;top:0;background:#171e28;border-bottom:1px solid var(--line);padding:11px 0;z-index:2}
+#mv09 #reviewTitle{font-size:15px}
+#mv09 #reviewName{display:block;margin:10px 0}
+#mv09 #rvSeed small{font-size:12px}
+#mv09 #rvSeed b{font-size:13px;user-select:text}
+#mv09 .reviewGrid{display:grid;grid-template-columns:auto 1fr auto 1fr;gap:7px 12px;background:#101620;padding:12px;border-radius:7px}
+#mv09 .reviewGrid dt{color:var(--dim)}
+#mv09 .reviewGrid dd{margin:0}
+#mv09 .reviewImages{display:flex;gap:12px;margin-bottom:10px}
+#mv09 .reviewImages figure{flex:1;max-width:260px;margin:0}
+#mv09 .reviewImages img{margin:5px 0;display:block;width:100%;height:116px;object-fit:contain;background:#0a1019;border-radius:5px}
+#mv09 #reviewBody .line{margin-top:12px}
+#mv09 .promptRecord{margin:5px 0 0;white-space:pre-wrap;user-select:text;padding:10px;border-radius:6px;background:#101620;line-height:1.55}
+@container (min-width:886px) and (max-width:1010px){
+ #mv09:lang(en) header .brand small{display:none}
+ #mv09:lang(en) #mvProject{flex-basis:76px}
+}
+@container (max-width:970px){
+ #mv09 #viewer{grid-template-rows:38px 32px minmax(0,1fr) auto auto 18px}
+ #mv09 #viewer #player,#mv09 #viewer #handoff{flex-wrap:wrap}
+}
+@container (max-width:650px){
+ #mv09 #reviewDialog .reviewGrid{grid-template-columns:auto 1fr}
+}
+@container (max-width:885px){
+ #mv09 .layout{grid-template-columns:minmax(0,1fr) 42%;grid-template-rows:auto var(--desk-height)}
+ #mv09 .nav{display:flex;margin:0}
+ #mv09 #mvNext{white-space:nowrap}
+}
+@container single (max-width:360px){
+ #mv09 #inputMedia{flex-wrap:wrap}
+ #mv09 #images{flex-basis:190px}
+}
+@container (max-width:600px){
+ #mv09 .layout .desk,#mv09 #viewer{height:var(--desk-height);--desk-height:446px}
+ #mv09 #viewer #stage{max-width:none}
+ #mv09 #viewer #handoff button{white-space:normal}
+ #mv09 .reviewImages{flex-wrap:wrap}
+ #mv09 .reviewImages figure{flex-basis:120px}
+}

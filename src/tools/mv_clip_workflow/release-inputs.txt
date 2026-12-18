@@ -124,6 +124,12 @@ tools/ltx_mv_dual/select_panel.html
 tools/ltx_mv_dual/select_playhead.css
 tools/ltx_mv_dual/select_policy.py
 tools/ltx_mv_dual/select_previews.js
+tools/ltx_mv_dual/select_review.css
+tools/ltx_mv_dual/select_review.html
+tools/ltx_mv_dual/select_review.js
+tools/ltx_mv_dual/select_stills.css
+tools/ltx_mv_dual/select_stills.html
+tools/ltx_mv_dual/select_stills.js
 tools/ltx_mv_dual/select_progress.py
 tools/ltx_mv_dual/select_seed.css
 tools/ltx_mv_dual/select_session.py
@@ -159,5 +165,6 @@ tools/mv_clip_workflow/images/advanced-ja.png
 tools/mv_clip_workflow/images/batch-paused.png
 tools/mv_clip_workflow/images/choices-ja.png
 tools/mv_clip_workflow/images/installed.png
+tools/mv_clip_workflow/images/take-settings.png
 tools/mv_clip_workflow/manual.html
 tools/package_mv_clip_workflow.py

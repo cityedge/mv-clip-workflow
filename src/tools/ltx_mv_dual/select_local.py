@@ -1,12 +1,15 @@
 """Local adapter for #11. Never start, stop, update or install into ComfyUI."""
 from html import escape
+from http.client import HTTPException
 import json
 from pathlib import Path
 import re
 import shutil
 import subprocess
 import sys
+import threading
 import time
+from urllib.error import HTTPError
 from urllib.parse import urlencode
 
 from local_app import LocalApp, LocalRecorder, endpoint, folder_path, main
@@ -25,6 +28,63 @@ TITLE = 'MV Clip 11 Local'
 MIN_COMFY = (0, 37, 0)
 MIN_COMFY_LABEL = '.'.join(map(str, MIN_COMFY))
 repair.PerformanceRecorder = LocalRecorder
+
+
+class ComfyLogs:
+    """One short, bounded read on demand. Never take the generation lock for I/O."""
+    def __init__(self, url, transport):
+        self.url, self.transport = url, transport
+        self.route = '/internal/logs/raw'
+        self.lock = threading.Lock()
+        self.next_read = 0
+        self.cached = {'log_tail':'', 'log_status':'waiting'}
+        self.last_error = None
+
+    def fetch(self):
+        try:
+            with self.transport.open(self.url+self.route, timeout=0.75) as response:
+                data = response.read(1024*1024+1)
+        except HTTPError as exc:
+            exc.close()
+            if exc.code != 404 or self.route != '/internal/logs/raw':
+                raise
+            self.route = '/internal/logs'
+            return self.fetch()
+        if len(data)>1024*1024:
+            raise ValueError('Oversized log response')
+        payload = json.loads(data)
+        if isinstance(payload, str):
+            text = payload
+        else:
+            entries = payload['entries']
+            if not isinstance(entries,list):
+                raise ValueError('Invalid log response')
+            text = ''.join(entry['m'] for entry in entries[-300:])
+        return text[-14000:]
+
+    def read(self, requested=True, error=None):
+        # A persistent error on the status screen should not start background polling.
+        fresh_error = bool(error) and error != self.last_error
+        self.last_error = error
+        if not requested and not fresh_error:
+            return {}
+        if not self.url:
+            return {'log_tail':'', 'log_status':'offline'}
+        if not self.lock.acquire(blocking=False):
+            return self.cached
+        try:
+            if not fresh_error and time.monotonic()<self.next_read:
+                return self.cached
+            try:
+                text = self.fetch()
+                status = 'ok' if text.strip() else 'empty'
+            except (OSError, HTTPException, ValueError, KeyError, TypeError, RecursionError):
+                text, status = '', 'unavailable'
+            self.cached = {'log_tail':text,'log_status':status}
+            self.next_read = time.monotonic()+(8 if status=='unavailable' else 1.25)
+            return self.cached
+        finally:
+            self.lock.release()
 
 
 def check_comfy_version(stats):
@@ -88,6 +148,7 @@ class Local11(VocalMixin, RuntimePolicy, RepairMixin, DualApp):
 
     def __init__(self, folder):
         super().__init__(folder)
+        self.comfy_logs = ComfyLogs(None, self.transport)
         self.selected_folder = str(self.drive_root) if self.config_file.exists() else ''
         if self.config_file.exists():
             config = json.loads(self.config_file.read_text('utf-8'))
@@ -215,6 +276,7 @@ class Local11(VocalMixin, RuntimePolicy, RepairMixin, DualApp):
             self.only_project = selected.name if single else ''
             self.drive_root = selected.parent if single else selected
             self.offline, self.nodes, self.english = offline, nodes, config['english']
+            self.comfy_logs = ComfyLogs(None if offline else self.url, self.transport)
             self.requested, self.request_repair = requested, want_repair
             self.engines, self.can_repair, self.skipped = engines, can_repair, skipped
             device = (stats.get('devices') or [{}])[0]
@@ -245,6 +307,9 @@ class Local11(VocalMixin, RuntimePolicy, RepairMixin, DualApp):
             raise ValueError('選択中の作品と異なります / Project changed')
         return super().project(folder)
 
+    def status_log(self, requested, error):
+        return self.comfy_logs.read(requested, error)
+
     def dispatch(self,action,values=None):
         if action=='local_check':
             return self.inspect_environment(values or {})
@@ -254,6 +319,9 @@ class Local11(VocalMixin, RuntimePolicy, RepairMixin, DualApp):
             return self.pick_folder(values or {})
         if not self.ready:
             raise RuntimeError('フォルダーを開いてください / Open a folder first')
+        if action=='logs':
+            log = self.comfy_logs.read()
+            return {'text':log['log_tail'],'log_status':log['log_status']}
         if action=='upscale' and not self.upscale_model().is_file():
             raise ValueError('環境チェックでモデルの場所を確認 / Check the model location: '+str(self.upscale_model()))
         if action=='mv_projects' and self.only_project:

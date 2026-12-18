@@ -1,0 +1,32 @@
+#mv09 .desk>nav{column-gap:clamp(5px,calc(6cqw - 57px),14px)}
+#mv09 #stills,#mv09 #stillPane{display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:8px;min-height:0}
+#mv09 #stills{flex:1;font-size:12px}
+#mv09 #stillCount,#mv09 #stillCaption{flex:1}
+#mv09 #stills button,#mv09 #stillPane button{font-size:12px}
+#mv09 #stillPage,#mv09 #stillPosition{font-size:12px;color:var(--dim)}
+#mv09 #stillGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(4,minmax(0,1fr));gap:6px}
+#mv09 #stillGrid button{display:grid;grid-template-rows:minmax(0,1fr) auto;min-height:0;padding:2px;gap:1px;background:#10151c}
+#mv09 #stillGrid button:hover{border-color:#859bb6}
+#mv09 #stillGrid button[aria-pressed=true]{border-color:var(--accent);background:#1c3536;color:var(--accent)}
+#mv09 #stillGrid span,#mv09 #stillName,#mv09 #stillCaption{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#mv09 #stillGrid span{grid-row:2;padding-inline:3px}
+#mv09 #stillGrid img,#mv09 #stillPhoto,#mv09 #stillLarge{width:100%;height:100%;min-height:0;object-fit:contain}
+#mv09 #stillPane{padding:0 var(--inset) 12px;grid-template-rows:44px minmax(0,1fr) 40px}
+#mv09 #stillPane>.line{border-bottom:1px solid var(--line);gap:5px}
+#mv09 #stillPane .line button,#mv09 #stills .row:last-child button{min-width:30px;min-height:28px;padding:3px 8px}
+#mv09 #stillPane .line b{flex:1}
+#mv09 #stillZoom{position:relative;display:grid;place-items:center;padding:0;background:#090e14;border:0;cursor:zoom-in}
+#mv09 #stillZoom:disabled{opacity:1;cursor:default}
+#mv09 #stillZoom:disabled #stillExpand{display:none}
+#mv09 #stillExpand{position:absolute;bottom:6px;right:6px;background:#0c111bdb;padding:3px 8px;border-radius:5px}
+#mv09 #stillMessage,#mv09 #stillZoomMessage{position:absolute;background:#0c111bdb;padding:6px 10px;border-radius:5px}
+#mv09 #stillMessage:empty,#mv09 #stillZoomMessage:empty{display:none}
+#mv09 #stillName{user-select:text}
+#mv09 #stillDialog{width:min(96vw,1640px);height:94vh;max-height:96vh;margin:auto;background:#0a0f18;color:#edf5fe;border:1px solid #495e79;border-radius:10px;padding:10px}
+#mv09 #stillDialog[open]{display:grid;grid-template-rows:auto minmax(0,1fr);gap:8px}
+#mv09 #stillDialog::backdrop{background:#020712cf}
+#mv09 #stillZoomMessage{place-self:center}
+@container(max-width:600px){
+ #mv09:not(.watch) #stillPane{display:none}
+ #mv09 #stillPane{height:446px}
+}

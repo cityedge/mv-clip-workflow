@@ -82,13 +82,16 @@ function setChoices(){
   }
 }
 function portraits(){
-  const ref=$('refFile'),old=ref.value;
   const files=refs.map(x=>[x,x]);
-  const identity=$('fixPortrait').value;
-  options($('fixPortrait'),[['',t('元の顔のみ|Original face only')],...files,
-    ...(identity&&!refs.includes(identity)?[[identity,t('画像なし · |Missing · ')+identity]]:[])],identity);
-  if(old&&!refs.includes(old))files.push([old,t('画像なし · |Missing · ')+old]);
-  options(ref,[['',t('使用しない|None')],...files],old);
+  const upload=$('portraitFile')?[
+    [':project',t('作品内の画像から選択…|Choose from project…')],
+    [':pc',t('PCから取得…|Choose from computer…')]]:[];
+  for(const [picker,label] of [[$('refFile'),'使用しない|None'],[$('fixPortrait'),'元の顔のみ|Original face only']]){
+    const old=picker.value;
+    picker.dataset.previous=old;
+    options(picker,[['',t(label)],...upload,...files,
+      ...(old&&!refs.includes(old)?[[old,t('画像なし · |Missing · ')+old]]:[])],old);
+  }
   refLabel();
 }
 function portraitPreview(){
@@ -120,6 +123,7 @@ function localize(){
   root.lang=$('language').value;
   for(const el of all('[data-t]'))el.textContent=t(el.dataset.t);
   setChoices();portraits();drawCuts();drawSources(true);viewer.localize();layout();
+  if(tab==='monitor')updateLog(lastLog,lastLogStatus);
 }
 function drawCuts(){
   const list=$('cutList'),top=list.scrollTop;
@@ -451,7 +455,7 @@ async function selectCut(id,reset=false,keepVideo=false){
   if(changed)queueStart='';
   selected=id;fillScene(v);
   if(reset){current().issue=framePlan(c.seconds,c.padding).total>720?'padding':'';current().run_seconds=current().seconds;drawCuts();}
-  if(changed)$('fixPortrait').value='';
+  if(changed)$('fixPortrait').value=$('fixPortrait').dataset.previous='';
   if(changed||reset)details=detailTabs.one=detailTabs.face=false;
   markCut(true);drawSources(reset&&!changed);
   if(!batch&&!keepVideo)viewer.align(id,source()?.name);
@@ -523,6 +527,7 @@ const phases={preparing:'入力準備|Inputs',restarting:'再起動|Restart',loa
  finalize:'MP4仕上げ|Finalize',fix_image:'追跡・顔補修|Track / redraw',fix_motion:'動きの復元|Restore motion',saving:'保存|Save'};
 function metrics(){
   const rows=Object.entries(runInfo().performance?.phases||{}),mem=state.current_memory;
+  const pane=$('phaseScroll'),atEnd=pane.scrollHeight-pane.clientHeight-pane.scrollTop<=2;
   function metric(name,time,gpu,ram){
     const row=document.createElement('tr');
     for(const value of [name,time==null?'—':time.toFixed(1),number(gpu),number(ram)])row.append(text('td',value));
@@ -534,25 +539,37 @@ function metrics(){
   $('phases').replaceChildren(...rows.map(([key,r])=>metric(t(phases[key]||key),r.seconds,r.peak_gpu_used_mib,r.peak_ram_used_mib)));
   $('totals').replaceChildren(metric(t('合計・最大|Total / peak'),rows.length?rows.reduce((s,[,r])=>s+r.seconds,0):null,
     peak('peak_gpu_used_mib'),peak('peak_ram_used_mib')),metric(t('現在|Current'),null,mem?.gpu_used_mib,mem?.ram_used_mib));
+  if(atEnd)pane.scrollTop=pane.scrollHeight;
 }
-let lastLog='',logBusy=false;
+let lastLog='',lastLogStatus='',logBusy=false;
 function scrollLog(){
   const log=$('logs');
   if(follow)log.scrollTop=log.scrollHeight;
   $('follow').textContent=follow?t('自動追従中|Following'):t('末尾に戻る|Jump to end');
   $('follow').disabled=follow;
 }
-function updateLog(value){
+function updateLog(value,status=''){
   if(typeof value!=='string'||!follow||tab!=='monitor'||session)return;
   const visible=value.replace(/\x1b\[[0-9;?]*[ -/]*[@-~]/g,'').replace(/\r\n?/g,'\n');
-  if(visible!==lastLog||!$('logs').textContent){
-    lastLog=visible;$('logs').textContent=visible||t('ログ待機中…|Waiting for log…');scrollLog();
+  const message={
+    offline:'UI確認用のため、ComfyUIに接続していません。|UI preview only. ComfyUI is not connected.',
+    unavailable:'接続先のComfyUIからシステムログを取得できません。|Cannot retrieve the system log from the connected ComfyUI.',
+    empty:'ComfyUIのログはまだありません。|ComfyUI has no log entries yet.'
+  }[status];
+  lastLog=visible;lastLogStatus=status;
+  const content=message?t(message):visible||t('ログ待機中…|Waiting for log…');
+  if(content!==$('logs').textContent){
+    $('logs').textContent=content;scrollLog();
   }
 }
 async function readLog(){
   if(finished||logBusy||!follow||tab!=='monitor'||session)return;
   logBusy=true;
-  try{updateLog((await call('logs')).text);}catch(e){$('logs').textContent=e.message;}
+  try{
+    const reply=await call('logs');
+    diagnostics.captureLog(reply.text,reply.log_status);
+    updateLog(reply.text,reply.log_status);
+  }catch(e){$('logs').textContent=e.message;}
   finally{logBusy=false;}
 }
 $('logs').onscroll=()=>{
@@ -595,7 +612,7 @@ async function sample(){
   if(timedJob(s))lastRun={workspace_job:s.workspace_job,elapsed:s.elapsed,performance:s.performance,last_seed:s.last_seed,busy:s.busy};
   if(progressId()!==oldCut||newError)drawCuts();
   if(!s.busy)stopping=false;
-  updateLog(s.log_tail);showState();
+  updateLog(s.log_tail,s.log_status);showState();
   if(s.error&&!s.busy&&newError)notice(s.error,true);
   return s;
 }
@@ -816,16 +833,31 @@ for(const el of all('[data-field]')){
   if(el.tagName==='TEXTAREA'||el.type==='number')el.oninput=edited;else el.onchange=edited;
 }
 $('fixTake').onchange=()=>{drawSources(false,$('fixTake').value);viewer.align(selected,source()?.name,true);heading();controls();};
-$('fixRefresh').onclick=$('refRefresh').onclick=()=>exclusive(async()=>{
-  refs=await call('portraits',{folder});
+function refreshPortraits(files){
+  refs=files;
   for(const id of ['refThumb','fixThumb'])$(id).dataset.key='';
   portraits();
   for(const c of cuts){
     if(c.portrait&&(!c.issue||c.issue==='portrait'))c.issue=refs.includes(c.portrait)?'':'portrait';
   }
   drawCuts();
+}
+$('fixRefresh').onclick=$('refRefresh').onclick=()=>exclusive(async()=>{
+  refreshPortraits(await call('portraits',{folder}));
 });
-$('fixPortrait').onchange=portraitPreview;
+$('refFile').onchange=$('fixPortrait').onchange=event=>{
+  const picker=event.target;
+  if(picker.value===':pc'||picker.value===':project'){
+    const projectImage=picker.value===':project';
+    picker.value=picker.dataset.previous||'';
+    if(projectImage)imageEditor.openPortrait(picker);
+    else imageEditor.pickPortrait(picker);
+    return;
+  }
+  picker.dataset.previous=picker.value;
+  if(picker.id==='refFile')edited(event);
+  else portraitPreview();
+};
 $('fixPrompt').value=repairPrompt;
 // INSERT VIEWER
 // INSERT DIAGNOSTICS

@@ -1,0 +1,43 @@
+   <section id="stills" hidden>
+    <div class="row">
+     <select id="stillFolder" aria-label="フォルダ / Folder">
+      <option value="images" data-t="開始・終了画像 · images|Start and end images · images"></option>
+      <option value="references" data-t="人物参照画像 · references|Person references · references"></option>
+      <option value="replacements" data-t="差し替え画像 · replacements|Replacements · replacements"></option>
+      <option value="snapshots" data-t="スナップショット · snapshots|Snapshots · snapshots"></option>
+     </select>
+     <button id="stillRefresh" data-t="↻ 更新|↻ Refresh"></button>
+    </div>
+    <div id="stillGrid"></div>
+    <div class="row">
+     <small id="stillCount" role="status"></small>
+     <button id="stillBack" aria-label="前のページ / Previous page">‹</button>
+     <span id="stillPage"></span>
+     <button id="stillNext" aria-label="次のページ / Next page">›</button>
+    </div>
+   </section>
+<!-- preview -->
+  <section id="stillPane" hidden>
+   <div class="line">
+    <b data-t="静止画プレビュー|Still preview"></b>
+    <span id="stillPosition"></span>
+    <button id="stillPrevImage" aria-label="前の画像 / Previous image">‹</button>
+    <button id="stillNextImage" aria-label="次の画像 / Next image">›</button>
+   </div>
+   <button id="stillZoom" aria-label="拡大 / Enlarge">
+    <img id="stillPhoto" alt="" hidden>
+    <span id="stillMessage" role="status"></span>
+    <span id="stillExpand" data-t="⤢ 拡大|⤢ Enlarge"></span>
+   </button>
+   <div><b id="stillName"></b><small id="stillInfo"></small></div>
+   <dialog id="stillDialog" aria-labelledby="stillCaption">
+    <div class="line">
+     <b id="stillCaption"></b>
+     <button id="stillZoomPrev" aria-label="前の画像 / Previous image">‹</button>
+     <button id="stillZoomNext" aria-label="次の画像 / Next image">›</button>
+     <button id="stillClose" autofocus data-t="閉じる|Close"></button>
+    </div>
+    <img id="stillLarge" alt="" hidden>
+    <span id="stillZoomMessage" role="status"></span>
+   </dialog>
+  </section>

@@ -7,7 +7,7 @@ import build_upscale
 
 read, replace = base.read, base.replace
 GPU = '11_Generate_Clips_GPU_Selective_Trial.ipynb'
-VERSION = 'v1.0.0'
+VERSION = 'v1.1.0'
 OUTPUT = base.OUTPUT.parent/('Colab_MV_Trial_'+VERSION)/GPU
 PARAMS = '''#@title ① 使用するモデルを選んで起動 / Select models and start
 #@markdown **LTX を1つ以上選択・人物参照込み / Select at least one LTX engine, including person reference**
@@ -563,7 +563,6 @@ def take_seeds(bundle):
 
     form = replace(bundle['form.html'], '    <small id="lastSeed"></small>\n', '')
     form = replace(form, "  $('lastSeed').textContent=t('前回のSeed · |Previous seed · ')+(runInfo().last_seed??'—');\n", '')
-    form = replace(form, '<small id="rvFile"></small>', '<div id="rvSeed" hidden></div><small id="rvFile"></small>')
     form = replace(form, '</style>', read('select_seed.css')+'\n</style>')
     form = replace(form, "    if(face&&!clip)$('rvFile').textContent='';", """    if(face&&!clip)$('rvFile').textContent='';
     const shown=playingName&&playingName!==clip?.name&&!playingName.includes('/')?
@@ -605,7 +604,8 @@ def attach_images(bundle):
                                     'images':ctx['images'],'image_overrides':ctx['image_overrides'],""")
     form = replace(bundle['form.html'],'<script>', '<script>\n'+read('../ltx25_colab/upload.js'))
     form = replace(form,'</style>',read('select_images.css')+'\n</style>')
-    form = replace(form, '   <div id="stage">', read('select_images.html')+'\n   <div id="stage">')
+    # Narrow layouts hide the video pane while editing. Its dialogs would be invisible.
+    form = replace(form, ' <footer>', read('select_images.html')+'\n <footer>')
     form = replace(form, '    <button id="rvMode"></button>', '''    <button id="rvMode"></button>
     <button id="snapshot" data-t="スナップショット|Snapshot" disabled></button>''')
     form = replace(form, 'async function thumbnails(){', read('select_images.js')+'\nasync function thumbnails(){')
@@ -622,6 +622,77 @@ def attach_images(bundle):
     form = replace(form, 'img.src=data.src;b.disabled=false;b.onclick=()=>viewer.still(data.src,label);', 'img.src=data.src;')
     form = replace(form, "if(path===scene.image)viewer.poster(data.src);","if(role==='start')viewer.poster(data.src);")
     form = replace(form, "$('inputMedia').hidden=tab!=='one'||!loaded||!!batch;", "$('inputMedia').hidden=tab!=='one'||(!loaded&&!current()?.image_signature)||!!batch;")
+    bundle['form.html'] = form
+
+
+def attach_review(bundle):
+    # Take-specific details are requested only when the user opens the dialog.
+    bundle['mv_runtime.py'] = replace(bundle['mv_runtime.py'],
+        "            completed = dict(ctx,seed=context['seed']", """            from select_takes import save_settings
+            save_settings(root,ctx,context)
+            completed = dict(ctx,seed=context['seed']""")
+    repair = replace(bundle['repair.py'], '        result = ColabApp.submit_and_wait(self, redraw(job, dims, opt))',
+        """        graph = redraw(job, dims, opt)
+        opt = dict(opt, effective_prompt=graph['11']['inputs']['prompt'],width=dims['width'],height=dims['height'])
+        if opt.get('portrait'):
+            from select_images import preview
+            opt['thumbnail'] = preview(folder/'portrait.png', 256)
+        result = ColabApp.submit_and_wait(self, graph)""")
+    bundle['repair.py'] = repair
+    form = bundle['form.html']
+    start = form.index('   <div class="media" id="inputMedia">')
+    media = form[start:form.index('  </section>', start)]
+    form = replace(form, media, '')
+    form = replace(form, '<div class="cutChoices">', '<div class="singleHeader"><div class="cutChoices">')
+    form = replace(form, '    <small class="warn" id="padWarning">',
+                   '    </div>\n'+media+'    <small class="warn" id="padWarning">')
+    form = replace(form, '   <small id="rvFile"></small><small id="rvStatus" role="status"></small>',
+                   read('select_review.html'))
+    form = replace(form, '    <span id="emptyVideo"></span>',
+                   '    <span id="emptyVideo"></span><small id="rvStatus" role="status"></small>')
+    form = replace(form, '   <div class="row wrap" id="handoff"', '   <div class="row" id="handoff"')
+    form = replace(form, "$('mediaCut').textContent=selected;", """$('mediaCut').textContent=selected;
+  const anchor=loaded?$('padWarning'):$('one');
+  if($('audio').nextElementSibling!==anchor)anchor.before($('inputMedia'),$('audio'));""")
+    form = replace(form, '  const changed=tab!==tabName;', """  const changed=tab!==tabName;
+  if(changed)root.querySelector('.desk').scrollTop=0;""")
+    form = replace(form, '    list.append(button);', """    const badge=button.querySelector('em');
+    badge.dataset.symbol=active?'●':badge.classList.contains('warn')?'!':c.completed?'✓':'○';
+    button.setAttribute('aria-label',title);
+    list.append(button);""")
+    form = replace(form, '</style>', read('select_review.css')+'\n</style>')
+    bundle['form.html'] = replace(form, 'function showTakeSeed(clip){',
+        read('select_review.js')+'\nfunction renderTakeSeed(clip){')
+
+
+def attach_stills(bundle):
+    form = bundle['form.html']
+    grid, preview = read('select_stills.html').split('<!-- preview -->')
+    form = replace(form, '    <button data-tab="monitor"', '''    <button data-tab="stills" data-t="静止画|Stills"></button>
+    <button data-tab="monitor"''')
+    form = replace(form, '   <section id="monitor" hidden>', grid+'   <section id="monitor" hidden>')
+    form = replace(form, '  <section id="viewer">', preview+'\n  <section id="viewer">')
+    form = replace(form, '</style>', read('select_stills.css')+'\n</style>')
+    form = replace(form, 'function layout(){', read('select_stills.js')+'\nfunction layout(){')
+    form = replace(form, "const page=session?'session':", "const page=session?'session':tab==='stills'?'stills':")
+    form = replace(form, "'advanced','upscale'])$(id).hidden", "'advanced','upscale','stills'])$(id).hidden")
+    form = replace(form, "$('headline').hidden=tab==='upscale'", "$('headline').hidden=tab==='stills'||tab==='upscale'")
+    form = replace(form, "root.classList.toggle('wide',$('viewer').hidden);", """root.classList.toggle('wide',$('viewer').hidden);
+  if(page==='stills')$('viewer').hidden=true;
+  stillBrowser.sync();""")
+    form = replace(form, "run.hidden=tab==='advanced'", "run.hidden=tab==='stills'||tab==='advanced'")
+    form = replace(form, "  if(tab==='advanced')return;", "  if(tab==='advanced'||tab==='stills')return;")
+    # As with Monitor, keep the current media context until another workflow is selected.
+    form = replace(form, 'function go(tabName){', "let beforeStills='one';\nfunction go(tabName){")
+    form = replace(form, "  const from=tab==='monitor'?previous:tab;", """  const last=tab==='monitor'?previous:tab;
+  const from=last==='stills'?beforeStills:last;
+  if(tabName==='stills')beforeStills=from;""")
+    form = replace(form, "if(changed&&tab!=='monitor'&&from!==tab){", "if(changed&&tab!=='monitor'&&tab!=='stills'&&from!==tab){")
+    form = replace(form, "const faceMode=()=>!batch&&(tab==='face'||(tab==='monitor'&&previous==='face'));",
+                   """const faceMode=()=>{
+    const page=tab==='monitor'?previous:tab;
+    return !batch&&(page==='stills'?beforeStills:page)==='face';
+  };""")
     bundle['form.html'] = form
 
 
@@ -679,6 +750,8 @@ def notebook():
     standard_decode(bundle)
     take_seeds(bundle)
     attach_images(bundle)
+    attach_review(bundle)
+    attach_stills(bundle)
     bundle['reference_files.py'] = replace(replace(bundle['reference_files.py'],
         'def verified_node_files(models):','def verified_node_files(models, directories):'),
         '    for spec in NODES:', '''    for spec in NODES:
@@ -728,11 +801,17 @@ except Exception as _problem:
 
 新しいバッチは左で選んだカットから始まります。開始位置を保って設定だけを直すには、中央の実行順リストでカット番号を押し、編集後に「バッチ」に戻ります。中断したバッチの残りは保持されます。
 
-**テイクごとのSeed**　右ペインのファイル名の上に、表示中のテイクの生成Seedが出ます。ランダム（`-1`）でも実際に使った値を `progress/` に保存します。再利用するには「コピー」を押し、「1カット」→「カット詳細」のSeed欄に貼り付けます。テイクを選ぶだけでは設定は変わりません。顔補修では補修Seedと、分かる場合は元動画のSeedを別々に表示します。履歴にSeedがない過去の動画は「記録なし」と表示します。
+**テイクごとのSeed**　右の「生成時の設定」でテイクのSeed、生成方式、前後フレームやプロンプトを確認できます。中央の「1カット」の画像や試聴は次回の生成用です。新規テイクには使用画像の縮小版も記録します。ランダム（`-1`）でも実際に使った値を `progress/` に保存します。再利用するには「コピー」を押し、「1カット」→「カット詳細」のSeed欄に貼り付けます。テイクを選ぶだけでは設定は変わりません。顔補修では補修Seedと、分かる場合は元動画のSeedを別々に表示します。履歴にSeedがない過去の動画は「記録なし」と表示します。
 
 **本編を見ながら再生成**　本編プレビュー中にテイク欄を開くと、その場で一時停止して単体表示に戻ります。別のテイクを選ぶと先頭画像が表示されます。「1カット」の右下の再生成ボタンは、本編プレビューで映っているカットを対象にします。次の動画を待っている間は、画面に残っているカットが対象です。単体に戻って同じカットのテイクを比較している間も対象は変わりません。押すと編集中の下書きを保存し、対象カットの現在の設定で新しいテイクを作ります。過去のテイクを選んでも当時の設定には戻りません。毎回シードを変えるには、対象カットのSeedを `-1` にします。
 
-**開始画像・終了画像の差し替え**　「1カット」右下の画像の横にあるカット番号を確認し、サムネイルを押します。PCの画像（PNG、JPEG、WebP、BMP、20 MB以内）または保存済みのスナップショットを選び、「この画像を使う」を押します。I2Vは開始画像、FLF2Vは開始・終了画像を個別に変更できます。変更済みの画像には緑の枠が付きます。戻すときは同じサムネイルから「元画像に戻す」を押します。
+**開始画像・終了画像の差し替え**　中央の「1カット」で画像の横にあるカット番号を確認し、サムネイルを押します。PCの画像（PNG、JPEG、WebP、BMP、20 MB以内）または作品内の4フォルダから画像を選び、「この画像を使う」を押します。以前PCから取り込んだ画像は「差し替え画像 · replacements」から選び直せます。作品内の画像は選んだ場所を直接参照するので、使用中のファイルは移動・削除しないでください。I2Vは開始画像、FLF2Vは開始・終了画像を個別に変更できます。変更済みの画像には緑の枠が付きます。戻すときは同じサムネイルから「元画像に戻す」を押します。
+
+人物参照と顔補修の「本人参照（任意）」では「作品内の画像から選択…」を開き、フォルダを切り替えて画像を選び、「この画像を使う」を押します。どちらもスナップショットなどを使えます。選んだ画像は references にコピーし、ファイル名が違っても内容が同じなら既存ファイルを使います。BMPはPNGに変換します。
+
+**静止画を見る**　「静止画」タブで、作品内の開始・終了画像（images）、人物参照画像（references）、差し替え画像（replacements）、スナップショット（snapshots）を閲覧できます。フォルダを選ぶと12枚ずつ表示します。後者2つは更新が新しい順、ほかはファイル名順です。外部で画像を追加したら「更新」を押します。
+
+中央の画像を選ぶと右にプレビューとファイル名、元の寸法、容量が出ます。プレビューを押すと拡大し、左右キーでページをまたいで移動できます。Escで閉じます。閲覧中もカットの設定は変わりません。画像を差し替えるときは「1カット」を開きます。
 
 **スナップショット**　動画の下の「スナップショット」を押すと、その瞬間の映像を動画と同じ解像度でPNGに保存します。一時停止中も使えます。開始画像や読み込み中の縮小画像、生成・保存などの処理中は使えません。通し再生では画面に映っているテイクを記録します。後で同じ作品のどのカットにも使えます。
 
@@ -747,11 +826,17 @@ except Exception as _problem:
 
 A new batch starts at the cut selected on the left. To edit a cut without changing the start, click its ID in the batch queue, then return to Batch. An interrupted queue keeps its remaining cuts.
 
-**Seeds per take**　The right pane shows the displayed take’s seed above the filename. Even with random seed (`-1`), the actual value is saved in `progress/`. To reuse it, click Copy and paste into Single → Cut details → Seed. Selecting a take leaves the editor unchanged. Repaired takes show the repair seed and, when available, the source video seed separately. Older videos without a saved seed show “Not recorded”.
+**Seeds per take**　The right pane shows the displayed take’s seed in Take settings. You can also review the method, frame padding, prompt and saved input thumbnails for new takes. The images and audio preview in Single are for the next render. Even with random seed (`-1`), the actual value is saved in `progress/`. To reuse it, click Copy and paste into Single → Cut details → Seed. Selecting a take leaves the editor unchanged. Repaired takes show the repair seed and, when available, the source video seed separately. Older videos without a saved seed show “Not recorded”.
 
 **Retakes during sequence review**　Open the take dropdown during Sequence to pause in place and switch to Single playback. Choosing another take shows its first frame. In the Single tab, Retake targets the cut on screen, including the frame held while the next cut loads. Comparing other takes of that cut keeps the same target. Retake saves your edits and uses the target cut’s current settings. Choosing an older take does not restore its settings. Set Seed to `-1` on that cut for a fresh random seed each time.
 
-**Replace an input image**　In Single, check the cut ID beside the thumbnails, then click a thumbnail. Choose a file from your computer (PNG, JPEG, WebP or BMP up to 20 MB) or a saved snapshot and click Use this image. I2V has a start image. FLF2V lets you change the start and end independently. A green outline marks a replacement. Click the thumbnail and Restore original to undo it.
+**Replace an input image**　In Single, check the cut ID beside the thumbnails, then click a thumbnail. Choose a file from your computer (PNG, JPEG, WebP or BMP up to 20 MB) or an image from any of the four project folders and click Use this image. To reuse a previous import, choose Replacements. Keep the selected project files in place because the cut links to them directly. I2V has a start image. FLF2V lets you change the start and end independently. A green outline marks a replacement. Click the thumbnail and Restore original to undo it.
+
+In Person reference or Face repair’s Identity menu, choose “Choose from project…”. Select a folder and an image, then click “Use this image”. Generator copies the image to references, reusing a byte-identical file even if its name differs. BMP files are converted to PNG.
+
+**Browse stills**　In Stills, choose a project folder to view up to 12 images per page. Start and end images (images) and person references (references) are sorted by name. Replacements (replacements) and snapshots (snapshots) appear newest first. Click Refresh after adding files outside Generator.
+
+Select a thumbnail to see a preview, filename, original dimensions and file size. Click the preview to enlarge it. Use the left and right arrow keys to move across pages and Esc to close. Browsing leaves your cut settings intact. To replace an image, go to Single.
 
 **Snapshots**　Click Snapshot below a playing or paused video to save the displayed frame as a PNG at the video's native resolution. This works during Sequence and captures the visible take. Wait for the video to load and for any running jobs or saves to finish. Pick the saved frame from either thumbnail on any cut of this project.
 
