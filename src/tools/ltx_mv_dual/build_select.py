@@ -8,7 +8,7 @@ import build_upscale
 
 read, replace = base.read, base.replace
 GPU = '11_Generate_Clips_GPU_Selective_Trial.ipynb'
-VERSION = 'v1.2.0'
+VERSION = 'v1.2.1'
 OUTPUT = base.OUTPUT.parent/('Colab_MV_Trial_'+VERSION)/GPU
 PARAMS = '''#@title ① 使用するモデルを選んで起動 / Select models and start
 #@markdown **LTX を1つ以上選択・人物参照込み / Select at least one LTX engine, including person reference**
@@ -30,13 +30,21 @@ def section(source, start, end, body):
 
 def monitor_transport(rt):
     return replace(rt, 'connection = websocket.create_connection(',
-                   'from select_monitor import PromptMonitor\n        connection = PromptMonitor(self, ')
+                   'from select_monitor import PromptMonitor, StatusTimeout\n        connection = PromptMonitor(self, ')
 
 
 def runtime(rt):
     rt = monitor_transport(rt)
     rt = replace(rt, 'entry = self.api("/history/" + prompt_id).get(prompt_id)',
                  'entry = connection.history(prompt_id, deadline)')
+    # A timed-out private engine cannot reliably acknowledge another API call.
+    # Stop it directly, preserving the timeout reason for the single retry.
+    rt = replace(rt, '        except BaseException:\n            if prompt_id:',
+                 """        except BaseException as exc:
+            if isinstance(exc, StatusTimeout) and self.mv_active:
+                self.stop_backend()
+                raise
+            if prompt_id:""")
     # Only the MV Generator disables the inherited post-job flush. On the
     # pinned ComfyUI even free_memory=True alone can unload every model.
     rt = replace(rt, 'if action == "generate":\n                    self.api("/free",',
@@ -438,6 +446,7 @@ def workspace(form):
     form = replace(form, 'const t=pair=>', '''const session11=__SESSION_11__;
 $('language').value=session11.english?'en':'ja';
 const available=tag=>session11.engines.includes(tag);
+const initialEngine=available('LTX23')?'LTX23':'LTX25';
 const missingPortrait=()=>$('refEnabled').checked&&!refs.includes($('refFile').value);
 const t=pair=>''')
     form = replace(form, "const issueLabel=code=>t(({portrait:", "const issueLabel=code=>t(({engine:'①で追加|Enable in ①',portrait:")
@@ -487,8 +496,8 @@ function problem(c){
     form = replace(form, "$('handoff').hidden=face||", """$('openRepair').hidden=!session11.repair;
     $('handoff').hidden=(!session11.repair&&!different&&tab!=='batch')||face||""")
     form = replace(form, '  function toFace(){','  function toFace(){\n    if(!session11.repair)return;')
-    form = replace(form, "defaultEngine='LTX25',defaultMethod=", "defaultEngine=session11.engines[0],defaultMethod=")
-    form = replace(form, "defaultEngine='LTX25';defaultMethod=", "defaultEngine=session11.engines[0];defaultMethod=")
+    form = replace(form, "defaultEngine='LTX25',defaultMethod=", "defaultEngine=initialEngine,defaultMethod=")
+    form = replace(form, "defaultEngine='LTX25';defaultMethod=", "defaultEngine=initialEngine;defaultMethod=")
     return cut_navigation(sequence_follow(upscale_form(take_controls(voice_form(form)))))
 
 

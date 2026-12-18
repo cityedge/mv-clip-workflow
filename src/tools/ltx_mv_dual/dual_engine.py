@@ -20,11 +20,12 @@ def resolve(choice, default):
 
 
 class DualEngine:
+    initial_engine = 'LTX25'
     generation_tag = 'LTX25'
 
     def default_engine(self, folder, change=None):
         if not folder:
-            return 'LTX25'
+            return self.initial_engine
         root, plan = self.project(folder)
         path = inside(root, 'progress/engine.default.json')
         if change is not None:
@@ -34,8 +35,8 @@ class DualEngine:
         if path.is_file():
             saved = load_json(path)
             if saved.get('project_id') == plan['project_id']:
-                return resolve(saved['engine'], 'LTX25')
-        return 'LTX25'
+                return resolve(saved['engine'], self.initial_engine)
+        return self.initial_engine
 
     def scene(self, folder, cut_id, *, reset_draft=False):
         v = super().scene(folder, cut_id, reset_draft=reset_draft)

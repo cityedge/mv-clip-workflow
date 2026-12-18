@@ -1,5 +1,22 @@
 # MV Clip Workflow 変更履歴
 
+## [v1.2.1](https://github.com/cityedge/mv-clip-workflow/releases/tag/v1.2.1)
+
+- **Colabのタイムアウト復旧**　1カット・バッチの動画生成中、ComfyUIに処理状況を問い合わせても応答がない場合は、ComfyUIを再起動し、同じ設定とSeedで再生成します。成功すればバッチを続行します。再試行はプロセス終了や対象のGPUエラーと合わせて1回までです。「今すぐ中止」や保存失敗では再生成しません。
+- **応答待ち時間**　初期値は30秒で、詳細設定で5〜120秒の範囲で変更できます。「再接続の試行回数」は廃止しました。生成に30秒以上かかっても、状況確認に応答があれば続行します。Windows版では外部のComfyUIを自動停止・再起動しません。
+- **標準エンジン**　Colab・Windowsともに、両方使える場合の初期値をLTX 2.3に変更しました。作品標準を保存していない既存作品にも適用されます。保存済みの作品標準とカットごとの指定は維持されます。
+
+### v1.2.0 から更新する場合
+
+Colabでは02を新版に差し替え、新しいランタイムで①から実行してください。Windows版は別フォルダーに展開してください。モデルの再取得は不要です。これまでLTX 2.5を使っていた作品では、再生成前に画面上部の「作品標準」を確認してください。
+
+### English
+
+- If a job status check times out during Single or Batch generation, Colab restarts ComfyUI and retries with the same settings and seed. A successful retry resumes the batch. Timeouts, process exits and supported GPU errors share one retry. Manual cancellation and save failures do not trigger regeneration.
+- The status timeout defaults to 30 seconds (adjustable from 5 to 120 seconds). The separate retry count has been removed. The timeout does not limit render duration. Windows leaves the external ComfyUI server running.
+- With both engines available, projects without a saved default now open with LTX 2.3. Saved project defaults and cut overrides are preserved. Check the engine before regenerating older projects.
+- Replace notebook 02 and start a fresh runtime, or extract the Windows ZIP into a new folder. Existing models can be reused.
+
 ## [v1.2.0](https://github.com/cityedge/mv-clip-workflow/releases/tag/v1.2.0)
 
 - **MSRの冒頭補正**　LTX 2.5で人物参照（MSR V2）を使うと、冒頭の乱れを避けるため、初期設定では前に12F（0.5秒）追加して生成し、保存時に切り落とします。先頭の構図は開始画像からずれる場合があります。保存する動画の長さと音源区間は変わりません。

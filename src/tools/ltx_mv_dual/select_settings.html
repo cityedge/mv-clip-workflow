@@ -33,10 +33,6 @@
   <span><b data-t="応答待ち時間|Response timeout"></b><small data-t="生成状況を1回確認する際の待ち時間です。動画の生成時間には影響しません。|Timeout for each status request. This does not limit render duration."></small></span>
   <span class="row"><input id="historyTimeout" type="number" min="5" max="120" step="1" required><span data-t="秒（5〜120）|s (5–120)"></span></span>
  </label>
- <label class="policyRow">
-  <span><b data-t="再接続の試行回数|Connection retries"></b><small data-t="応答がないときは5秒間隔で同じジョブを再確認します。動画の再生成は行いません。|Retry the same job status after 5 s without submitting another render."></small></span>
-  <span class="row"><input id="historyRetries" type="number" min="0" max="10" step="1" required><span data-t="回（0〜10）|times (0–10)"></span></span>
- </label>
  <small class="policyNote" data-t="GPUメモリ不足やCPUとGPUの配置不一致を検出すると、エンジンを再起動し、同じSeedで1回だけ再試行します。|On CUDA memory or CPU/GPU device errors, the engine restarts and retries once with the same seed."></small>
  <div class="row wrap policyActions">
   <small data-t="保存先　settings/mv-clip.json|File　settings/mv-clip.json"></small>

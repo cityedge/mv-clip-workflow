@@ -13,11 +13,12 @@ from urllib.parse import quote
 import ltx25_runtime
 from ltx25_core import FPS
 from ltx25_runtime import log_tail
+from select_monitor import StatusTimeout
 from select_takes import TakeManagement
 from select_upscale import UpscaleMixin
 
 DEFAULTS = dict(flf_restart=True, guide_reserve='safe', restart_after=12, mp3_pcm=True,
-                free_after_generate=False, history_timeout=30, history_retries=5, msr_pre=12)
+                free_after_generate=False, history_timeout=30, msr_pre=12)
 FORMAT = 'mv-clip-runtime/1'
 
 
@@ -26,7 +27,6 @@ def validated(raw):
             or type(raw['flf_restart']) is not bool or type(raw['mp3_pcm']) is not bool
             or type(raw['free_after_generate']) is not bool
             or type(raw['history_timeout']) is not int or not 5 <= raw['history_timeout'] <= 120
-            or type(raw['history_retries']) is not int or not 0 <= raw['history_retries'] <= 10
             or type(raw['msr_pre']) is not int or not 0 <= raw['msr_pre'] <= FPS
             or raw['guide_reserve'] not in ('safe','standard','off')
             or type(raw['restart_after']) is not int or not 1 <= raw['restart_after'] <= 30):
@@ -53,7 +53,8 @@ def read_settings(root):
     raw = doc.get('settings')
     if isinstance(raw, dict):
         raw.setdefault('free_after_generate', False)  # v1.0/v1.1, keep other choices
-        for key in ('history_timeout', 'history_retries', 'msr_pre'):
+        raw.pop('history_retries', None)  # v1.2.0 used a separate retry count
+        for key in ('history_timeout', 'msr_pre'):
             raw.setdefault(key, DEFAULTS[key])
     return validated(raw)
 
@@ -150,6 +151,8 @@ class CudaRecoveries:
 
 
 class RuntimePolicy(UpscaleMixin, TakeManagement):
+    initial_engine = 'LTX23'
+    owns_backend = False
     pcm_cache = None
     _batch_cover = None
 
@@ -383,8 +386,14 @@ class RuntimePolicy(UpscaleMixin, TakeManagement):
             self.check_cancel()
             # A dead worker can surface as a socket error, a failed HTTP call
             # or an execution error. Never resubmit on a disconnect alone.
-            reason = 'engine_exit' if self.engine_exited() else (
-                retry_reason(exc) if isinstance(exc, RuntimeError) else None)
+            if self.engine_exited():
+                reason = 'engine_exit'
+            elif self.owns_backend and isinstance(exc, StatusTimeout):
+                # The dedicated Colab worker was deliberately stopped on timeout.
+                # Windows wraps this as a plain TimeoutError and owns no worker.
+                reason = 'status_timeout'
+            else:
+                reason = retry_reason(exc) if isinstance(exc, RuntimeError) else None
             if not reason or not self.mv_active:
                 raise
             try:
@@ -395,8 +404,9 @@ class RuntimePolicy(UpscaleMixin, TakeManagement):
         meta = dict(self.mv_active.get('frame_plan',{}), retry_reason=reason)
         self.mv_active['frame_plan'] = meta
         self.update(phase='restarting', frame_plan=meta,
-                    message=('ComfyUI停止後の復旧中 / Recovering stopped ComfyUI'
-                             if reason=='engine_exit' else 'GPUエラーで再起動中 / Restarting after GPU error'))
+                    message={'engine_exit':'ComfyUI停止後の復旧中 / Recovering stopped ComfyUI',
+                             'status_timeout':'応答待ち時間超過・ComfyUI再起動中 / Status timeout · restarting ComfyUI'
+                             }.get(reason, 'GPUエラーで再起動中 / Restarting after GPU error'))
         self.record_phase('restarting')
         self.check_cancel()
         self.restart_backend()
@@ -404,4 +414,14 @@ class RuntimePolicy(UpscaleMixin, TakeManagement):
         self.backend_used = True
         self.update(phase='generating',message='同じ設定で再試行中 / Retrying the same cut')
         self.record_phase('loading')
-        return super().submit_and_wait(graph)
+        try:
+            return super().submit_and_wait(graph)
+        except StatusTimeout:
+            # Restore a usable worker even after the single retry is exhausted.
+            if not self.owns_backend:
+                raise
+            self.check_cancel()
+            self.update(phase='restarting',message='再試行がタイムアウト・復旧中 / Retry timed out · restoring ComfyUI')
+            self.record_phase('restarting')
+            self.restart_backend()
+            raise

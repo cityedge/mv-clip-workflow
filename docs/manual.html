@@ -118,9 +118,9 @@ p,li,td,td:first-child,th,dd,strong,h3,.map span,.warn{color:#111}h2,h3{break-af
 <output id="count" aria-live="polite"></output><nav aria-label="目次"></nav></aside>
 <main>
 <article lang="ja"><section id="start" data-title="最初の1本まで">
-<h1>MV Clip Workflow ユーザーガイド · v1.2.0</h1>
+<h1>MV Clip Workflow ユーザーガイド · v1.2.1</h1>
 <p>曲に合わせて静止画を並べ、歌手の顔がよく見える1カットで動きを試しましょう。手応えをつかんだら残りをまとめて生成し、通して見ながら気になる場面だけを直せます。</p>
-<div class="actions downloads"><a class="action" href="https://github.com/cityedge/mv-clip-workflow/releases/download/v1.2.0/MV_Clip_Workflow_v1.2.0.zip" target="_blank" rel="noopener noreferrer">標準セット v1.2.0 · ZIP</a><a class="action" href="https://github.com/cityedge/mv-clip-workflow/releases/download/v1.2.0/MV_Clip_Generator_Local_Windows_v1.2.0.zip" target="_blank" rel="noopener noreferrer">Windows版 Generator のみ v1.2.0 · ZIP</a><a class="action" href="https://github.com/cityedge/mv-clip-workflow/releases/download/v1.2.0/SHA256SUMS-v1.2.0.txt" target="_blank" rel="noopener noreferrer">SHA-256</a><a class="action" href="https://github.com/cityedge/mv-clip-workflow/releases/tag/v0.7.0" target="_blank" rel="noopener noreferrer">旧版 v0.7.0</a></div>
+<div class="actions downloads"><a class="action" href="https://github.com/cityedge/mv-clip-workflow/releases/download/v1.2.1/MV_Clip_Workflow_v1.2.1.zip" target="_blank" rel="noopener noreferrer">標準セット v1.2.1 · ZIP</a><a class="action" href="https://github.com/cityedge/mv-clip-workflow/releases/download/v1.2.1/MV_Clip_Generator_Local_Windows_v1.2.1.zip" target="_blank" rel="noopener noreferrer">Windows版 Generator のみ v1.2.1 · ZIP</a><a class="action" href="https://github.com/cityedge/mv-clip-workflow/releases/download/v1.2.1/SHA256SUMS-v1.2.1.txt" target="_blank" rel="noopener noreferrer">SHA-256</a><a class="action" href="https://github.com/cityedge/mv-clip-workflow/releases/tag/v0.7.0" target="_blank" rel="noopener noreferrer">旧版 v0.7.0</a></div>
 <div class="actions"><a class="action" href="index.html">Prep を開く</a><a class="action" download href="mv-clip-workflow.zip">プラグイン ZIP</a><a class="action" download href="01_MV_Clip_Downloader_CPU.ipynb">01 モデル準備</a><a class="action" download href="02_MV_Clip_Generator_GPU.ipynb">02 動画生成</a></div>
 <p class="muted">同梱ファイルを使うときは、先に標準ZIP全体を展開してください。Windows版は別ZIPです。モデルと映像素材は含まれていません。</p>
 <h3>今あるものから始める</h3>
@@ -233,7 +233,7 @@ p,li,td,td:first-child,th,dd,strong,h3,.map span,.warn{color:#111}h2,h3{break-af
 <p>緑の行は編集対象、水色の枠は通し再生の位置です。右だけでテイクを比較すると、編集中のカットと異なる映像を見られます。実行直前には<strong>右下の操作名とカット番号</strong>を確認します。</p>
 <p>左の一覧と前後ボタンは通常「1カット」を開きます。「顔補修」では補修を続けて最新テイクを選び、「アップスケール」では解像度を保って「個別テイク」に切り替えます。「次の未生成」は「1カット」を開きます。素材不足や要確認の表示があれば先にその行を見ます。</p>
 <h3 id="defaults">作品標準とカット個別の優先順位</h3>
-<p>上部で作品全体の初期値を選びます。中央の項目を「標準」にしておくと、その後の作品標準の変更に追従します。値を明示したカットだけはその値を使います。<a href="#settings">詳細設定</a>は全作品共通です。</p>
+<p>上部で作品全体の初期値を選びます。両エンジンが使える場合、作品標準が未設定ならLTX 2.3で開きます。保存済みの作品標準は維持されます。中央の項目を「標準」にしておくと、その後の作品標準の変更に追従します。値を明示したカットだけはその値を使います。<a href="#settings">詳細設定</a>は全作品共通です。</p>
 <table><tr><th>例</th><th>作品標準を2.5から2.3へ変更した後</th></tr>
 <tr><td>C001　標準</td><td>次の生成は2.3です。保存済みの2.5の動画は残ります。</td></tr>
 <tr><td>C002　2.5固定</td><td>次も2.5です。今回2.5が無効なら、固定を解除するか起動構成に追加します。</td></tr>
@@ -363,7 +363,7 @@ upscaled/WQHD/  C013_T02_UP_WQHD_LTX25_曲名_095_126-103_482.mp4</pre>
 <li>「計測開始」を押し、②で問題の起きた操作を再現します。カット間やComfyUI停止後も、Colabのランタイムが動いている間は計測を続けます。</li>
 <li>最後の処理から約60秒待って「計測終了」を押します。「レポートを保存（HTML）」で処理中と処理後のRAM最大値や再起動を確認します。詳細な時系列は「CSVを保存」で取得できます。</li></ol>
 <p>目標間隔は約0.05秒、最長6時間です。取得できない値は空欄または「—」になります。ツールは生成設定を変更しません。作品名、素材、プロンプトは含みませんが、カット番号や時刻などは記録されます。保存先はColabの一時ディスクです。次の計測を始める前、またはランタイムを削除する前に必要なファイルをダウンロードしてください。</p>
-<p class="note">1カット・バッチでは、対象のGPUメモリ不足やCPUとGPUの配置不一致を検出すると、同じ設定とSeedで1回だけ自動再試行します。Colabでは生成前に停止したComfyUIを復旧し、推論中のプロセス終了も同じ再試行枠で扱います。中止や保存失敗で再生成はしません。再度失敗したらエラー報告を保存してください。Colabの診断には終了コードと、取得できた場合はOS全体のメモリ不足による強制終了回数が含まれます。回数だけでは終了したプロセスを特定できません。</p>
+<p class="note">1カット・バッチでは、対象のGPUメモリ不足やCPUとGPUの配置不一致を検出すると、同じ設定とSeedで1回だけ自動再試行します。Colabでは生成前に停止したComfyUIを復旧し、推論中の応答タイムアウトやプロセス終了も同じ再試行枠で扱います。中止や保存失敗で再生成はしません。再度失敗したらエラー報告を保存してください。Colabの診断には終了コードと、取得できた場合はOS全体のメモリ不足による強制終了回数が含まれます。回数だけでは終了したプロセスを特定できません。</p>
 </section>
 <section id="settings" data-title="詳細設定・再起動">
 <h2><span>16</span>全作品に効く設定を変える</h2>
@@ -376,8 +376,7 @@ upscaled/WQHD/  C013_T02_UP_WQHD_LTX25_曲名_095_126-103_482.mp4</pre>
 <tr><td>FLF2VのGPUメモリ確保</td><td>画像取り込み前のVAE用に安全優先は最低4 GiB、従来は最低2 GiB。「追加確保なし」も選べます。メモリ不足時は安全優先に戻します。</td></tr>
 <tr><td>MSR 前フレーム標準値</td><td>初期値は12F。既存の作品でもMSRの個別値がないカットに適用します。I2V・FLF2V、8+3・フル8の全組み合わせで、MSRの個別値、MSRの標準値の順に優先します。通常の前フレーム数は加算しません。前後込みで30秒を超えた場合は、そのカットのMSR値や後フレームを減らしてください。</td></tr>
 <tr><td>応答待ち時間</td><td>動画生成・顔補修で、ComfyUIに処理状況を問い合わせるときの1回あたりの待ち時間です。初期値は30秒、範囲は5〜120秒です。生成自体が30秒を超えても続行します。</td></tr>
-<tr><td>再接続の試行回数</td><td>通信が途切れたら5秒待って同じジョブを再確認します。初期値は追加5回、範囲は0〜10回です。応答が戻ると回数をリセットします。進捗表示の接続が戻らなくても、結果を取得できれば保存します。待機中も「今すぐ中止」が使えます。</td></tr>
-<tr><td>応答が戻らない場合</td><td>初期値で毎回30秒待った場合の目安は約3分25秒です。確認の上限に達するとColabは該当ジョブの中止を試みます。Windowsでは外部のComfyUIに処理が残る場合があります。キューを確認し、処理が終わってから「接続設定」で再接続してください。</td></tr>
+<tr><td>応答が戻らない場合</td><td>Colabの1カット・バッチ生成では、応答待ち時間を超えるとComfyUIを再起動し、同じ設定とSeedで最大1回再試行します。成功すればバッチを続行します。進捗表示だけが途切れても処理状況を確認できる間は続行します。Windowsでは外部のComfyUIを停止しません。キューを確認し、処理が終わってから「接続設定」で再接続してください。</td></tr>
 <tr><td>長尺の再起動基準</td><td>初期値は前後フレーム込みで12秒超。1〜30秒で変更できます。例えば本体12秒に前6Fを足すと基準を超えます。これは安定性のための目安です。生成上限は30秒のままです。</td></tr>
 <tr><td>MP3の切り出し</td><td>最初の試聴・生成で全曲を一時WAVに展開し、以後は共用します。直接切り出す設定もあります。元音源に変更は加えません。</td></tr></table>
 <p>待機中に「ComfyUIを再起動」で、現在の構成のまま内部エンジンを起動し直せます。新しい機能を有効にする場合は①→②を再実行します。ローカル版は起動中のComfyUIへ「モデルを解放」を要求します。</p>
@@ -421,9 +420,9 @@ upscaled/WQHD/  C013_T02_UP_WQHD_LTX25_曲名_095_126-103_482.mp4</pre>
 </section>
 </article>
 <article lang="en" hidden><section id="en-start" data-title="First clip">
-<h1>MV Clip Workflow user guide · v1.2.0</h1>
+<h1>MV Clip Workflow user guide · v1.2.1</h1>
 <p>Start with a song and lyrics. Check the timing with stills, try one shot of the singer, then generate the rest. Watch the sequence and revisit only the shots that need work.</p>
-<div class="actions downloads"><a class="action" href="https://github.com/cityedge/mv-clip-workflow/releases/download/v1.2.0/MV_Clip_Workflow_v1.2.0.zip" target="_blank" rel="noopener noreferrer">Standard package v1.2.0 · ZIP</a><a class="action" href="https://github.com/cityedge/mv-clip-workflow/releases/download/v1.2.0/MV_Clip_Generator_Local_Windows_v1.2.0.zip" target="_blank" rel="noopener noreferrer">Windows · Generator only v1.2.0 · ZIP</a><a class="action" href="https://github.com/cityedge/mv-clip-workflow/releases/download/v1.2.0/SHA256SUMS-v1.2.0.txt" target="_blank" rel="noopener noreferrer">SHA-256</a><a class="action" href="https://github.com/cityedge/mv-clip-workflow/releases/tag/v0.7.0" target="_blank" rel="noopener noreferrer">Legacy v0.7.0</a></div>
+<div class="actions downloads"><a class="action" href="https://github.com/cityedge/mv-clip-workflow/releases/download/v1.2.1/MV_Clip_Workflow_v1.2.1.zip" target="_blank" rel="noopener noreferrer">Standard package v1.2.1 · ZIP</a><a class="action" href="https://github.com/cityedge/mv-clip-workflow/releases/download/v1.2.1/MV_Clip_Generator_Local_Windows_v1.2.1.zip" target="_blank" rel="noopener noreferrer">Windows · Generator only v1.2.1 · ZIP</a><a class="action" href="https://github.com/cityedge/mv-clip-workflow/releases/download/v1.2.1/SHA256SUMS-v1.2.1.txt" target="_blank" rel="noopener noreferrer">SHA-256</a><a class="action" href="https://github.com/cityedge/mv-clip-workflow/releases/tag/v0.7.0" target="_blank" rel="noopener noreferrer">Legacy v0.7.0</a></div>
 <div class="actions"><a class="action" href="index.html">Open Prep</a><a class="action" download href="mv-clip-workflow.zip">Plugin ZIP</a><a class="action" download href="01_MV_Clip_Downloader_CPU.ipynb">01 · Models</a><a class="action" download href="02_MV_Clip_Generator_GPU.ipynb">02 · Generate</a></div>
 <p class="muted">Extract the whole standard ZIP first. The Windows generator is a separate download. Models and production media are not bundled.</p>
 <h3>Where to begin</h3>
@@ -529,6 +528,7 @@ upscaled/WQHD/  C013_T02_UP_WQHD_LTX25_曲名_095_126-103_482.mp4</pre>
 <p>Green marks the cut being edited. The blue outline follows sequence playback. Preview can show another take while you edit. Check the action and cut number at bottom right before running.</p>
 <p>Click a left row or arrows to edit a cut. Face repair stays open on the latest take. Upscale keeps resolution and switches to One take. Next pending opens Single. Resolve missing media and warnings first.</p>
 <h3 id="en-defaults">Project defaults versus cut overrides</h3>
+<p>With both engines available, projects without a saved engine default open with LTX 2.3. Existing project defaults and explicit cut choices are preserved.</p>
 <p>Choose Default for a cut to follow the top bar. After switching 2.5 to 2.3, an inherited cut uses 2.3 next time. A cut pinned to 2.5 still needs 2.5. Explicit zero padding stays zero even when the project changes to 6 frames. Previously rendered videos stay intact.</p>
 <p>With one enabled engine, the session default uses it for inherited cuts without overwriting the saved engine default. <a href="#en-settings">Advanced settings</a> apply across projects.</p>
 </section>
@@ -643,7 +643,7 @@ upscaled/WQHD/  C013_T02_UP_WQHD_LTX25_song_095_126-103_482.mp4</pre>
 <li>Click Start, return to ② and reproduce the issue. Recording continues between cuts and after ComfyUI exits while the Colab runtime stays alive.</li>
 <li>Wait about 60 seconds after the last operation and click Stop. Save report (HTML) compares peak RAM during and after each job and shows restarts. Save CSV downloads the timeline.</li></ol>
 <p>The recorder targets 0.05-second intervals for up to six hours. Unavailable readings appear blank or as —. Recording leaves generation settings unchanged and includes timestamps and cut IDs but excludes project titles, media and prompts. Files live on temporary disk. Download before starting a new trace or deleting the runtime.</p>
-<p class="note">Single and Batch retry recognized GPU memory and CPU/GPU device errors once with the same settings and seed. Colab also restarts a stopped ComfyUI before generation. A process exit during inference shares the same one-retry limit. Cancellation and save errors do not trigger regeneration. Save an error report if the retry fails. Colab includes exit codes and, when available, the system-wide OOM kill count. That count alone cannot identify which process exited.</p>
+<p class="note">Single and Batch retry recognized GPU memory and CPU/GPU device errors once with the same settings and seed. Colab also restarts a stopped ComfyUI before generation. A status timeout or process exit during inference shares the same one-retry limit. Cancellation and save errors do not trigger regeneration. Save an error report if the retry fails. Colab includes exit codes and, when available, the system-wide OOM kill count. That count alone cannot identify which process exited.</p>
 </section>
 <section id="en-settings" data-title="Advanced and restart">
 <h2><span>16</span>Apply settings to all projects</h2>
@@ -656,8 +656,7 @@ upscaled/WQHD/  C013_T02_UP_WQHD_LTX25_song_095_126-103_482.mp4</pre>
 <tr><td>Long clips</td><td>Restart above 12 seconds including padding. Adjustable from 1 to 30. A 12-second shot with six pre-frames crosses the default threshold. Generation remains capped at 30 seconds.</td></tr>
 <tr><td>Default MSR pre-frames</td><td>12F for new and existing projects. In both I2V and FLF2V, with 8+3 or Full 8, an explicit MSR value overrides the MSR default. Normal pre-frames are ignored. If the padded clip exceeds 30 seconds, reduce MSR pre-frames or post-frames on that cut.</td></tr>
 <tr><td>Response timeout</td><td>Each status request during generation or face repair waits up to 30 seconds by default (5–120 seconds). A render can take longer.</td></tr>
-<tr><td>Connection retries</td><td>After a communication failure, wait 5 seconds and check the same job again. The default is 5 extra attempts (0–10). A successful response resets the count. Results can still be saved when live progress is unavailable. You can cancel while waiting.</td></tr>
-<tr><td>If the engine stays unreachable</td><td>With default settings, six full timeouts and five pauses take about 3 minutes 25 seconds. Colab then tries to cancel the affected job. On Windows the external server may still be working. Check its queue and reconnect under Connection once idle.</td></tr>
+<tr><td>If the engine stays unreachable</td><td>On a status timeout in Single or Batch, Colab restarts ComfyUI and retries once with the same settings and seed. A successful retry resumes the batch. A lost live progress connection alone does not interrupt a responsive job. Windows leaves the external server running. Check its queue and reconnect under Connection once idle.</td></tr>
 <tr><td>Release memory after generation (/free)</td><td>Colab only. Off by default to reuse models between cuts. The legacy option requests cleanup after every generation and can temporarily increase system RAM use. Windows skips this request after normal generation.</td></tr>
 <tr><td>MP3</td><td>Decode once to a temporary full WAV for auditioning and generation. Direct MP3 seeking is optional. The original stays intact.</td></tr></table>
 <p>Restart ComfyUI while idle to keep the current configuration. To enable additional features rerun ① and ②. The local version releases models instead of restarting the external server.</p>

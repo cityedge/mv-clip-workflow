@@ -34,7 +34,7 @@ CPU版10とGPU版11に別々のランタイムを確保できれば、11で生�
 
 **ComfyUIを再起動**　②の「詳細設定」または「実行状況」から、現在のモデル構成のままComfyUIを再起動できます。追加モデルを有効にするには①→②を実行します。構成が変わると①が自動で再起動するため、手動再起動は不要です。
 
-**エンジン単独時**　「標準」のカットは今回選択したエンジンを使い、Driveの作品標準は変更しません。未選択のエンジンを個別指定したカットは、設定を変更するか①で追加してください。
+**作品標準**　両方使える場合、作品標準が未設定ならLTX 2.3で開きます。単独起動時は「標準」のカットは今回選択したエンジンを使い、Driveの作品標準は変更しません。未選択のエンジンを個別指定したカットは、設定を変更するか①で追加してください。
 
 **詳細設定**　②の「詳細設定」は全作品共通です。「保存して適用」で `LTX25_Colab/settings/mv-clip.json` に保存し、次の処理から使います。「初期値に戻す」も保存して確定します。生成中や保存待ちの間は変更できません。
 
@@ -43,7 +43,7 @@ CPU版10とGPU版11に別々のランタイムを確保できれば、11で生�
 - 長尺の初期値は前後フレーム込みで12秒超です。1〜30秒を指定できます。エンジンの切り替えを含め、生成前の再起動は最大1回です。
 - MP3は初回の試聴または生成で全曲を一時WAVに展開し、そこから切り出します。原曲と字幕の時間差がある場合は別途調整してください。
 - 「動画生成後のメモリ解放（/free）」は初期値がオフです。同じエンジンでの連続生成ではモデルを再利用します。従来のオンに戻すと、解放中にシステムRAMが急増することがあります。作業の区切りでメモリを空けるには「ComfyUIを再起動」を使えます。
-- 1カット・バッチでは、停止しているComfyUIを生成前に復旧します。推論中にプロセスの終了、対象のGPUメモリ不足、CPUとGPUの配置不一致を検出すると、同じ設定とSeedで合わせて1回だけ再試行します。中止や保存失敗は対象外です。停止・エラー時は再起動前に「実行状況」→「エラー報告を保存」を押し、報告用JSONを確認してから共有してください。終了コードとOS全体のOOMカウンターは原因の切り分けに使えます。
+- 1カット・バッチでは、停止しているComfyUIを生成前に復旧します。推論中に応答タイムアウト（初期30秒）、プロセスの終了、対象のGPUメモリ不足、CPUとGPUの配置不一致を検出すると、ComfyUIを再起動して同じ設定とSeedで合わせて1回だけ再試行します。中止や保存失敗は対象外です。停止・エラー時は再起動前に「実行状況」→「エラー報告を保存」を押し、報告用JSONを確認してから共有してください。終了コードとOS全体のOOMカウンターは原因の切り分けに使えます。
 
 **Setup**　Prepare the engines and optional features with CPU notebook 10. Each engine includes person reference. Existing files from 01, 03, 06 and 08 are reused. Keep models and projects under My Drive / LTX25_Colab. Use one runtime per project. Select at least one engine. Fast loading uses additional authorization with the same account and needs up to 99.3 GB plus 12 GiB reserve. Disable it for direct Drive access. Unavailable transfer groups fall back to Drive. The total includes reused weights.
 
@@ -65,7 +65,7 @@ New outputs add `UP_FHD` or `UP_WQHD` after the take number, as in `C013_T02_UP_
 
 **Deleting takes**　After jobs and saves finish, select a cut and take in Preview and click Delete. Check the cut and filename in the dialog. The app keeps the last take and your draft. Deleting a take removes the selected MP4, its cached thumbnail and matching files under both new and legacy names directly in `upscaled/FHD/` and `upscaled/WQHD/`. There is no in-app undo. Separate repair takes and dated trial outputs from notebook 12 remain. The highest remaining number becomes the latest take. Keep `progress/take-numbers.v1.json` to prevent number reuse. Use one runtime per project and avoid older writers.
 
-**Changing features**　Finish all jobs and saves before rerunning ① followed by ②. This restarts the engine when needed and reuses verified files until the runtime is deleted. Reopening ② resets the paused queue. In single-engine mode, inherited cuts use that engine for this session without changing the saved project default. Enable any explicitly requested engine or edit the cut.
+**Changing features**　Finish all jobs and saves before rerunning ① followed by ②. This restarts the engine when needed and reuses verified files until the runtime is deleted. Reopening ② resets the paused queue. With both engines available, projects without a saved engine default open with LTX 2.3. In single-engine mode, inherited cuts use that engine for this session without changing the saved project default. Enable any explicitly requested engine or edit the cut.
 
 If separate CPU and GPU runtimes are available, use CPU 10 to add missing models to the same Drive folder while GPU 11 is working. Leave active models in place. Use **Finish and save** in 10 and wait for confirmation. Keep 11 open. After its jobs and saves finish, rerun ① and ②. If new files are still syncing, wait briefly and retry ①.
 
@@ -73,4 +73,4 @@ If separate CPU and GPU runtimes are available, use CPU 10 to add missing models
 
 **Advanced**　While idle, choose Save and apply to save settings for all projects in `LTX25_Colab/settings/mv-clip.json`. Save after Reset to defaults as well. Defaults restart a previously used engine before FLF2V, request at least 4 GiB for VAE encoding and restart above 12 seconds including frame padding (adjustable from 1 to 30). These settings override older per-cut GPU memory choices. Video generation uses standard `VAEDecode` and ignores decoder preferences in older drafts. The first preview or generation decodes an MP3 to a temporary WAV.
 
-Leave **Release memory after generation (/free)** off to reuse models. The legacy option can temporarily increase system RAM use. Single and Batch restart a stopped backend before generation. If it exits during inference or reports a recognized CUDA memory or CPU/GPU device error, one retry uses the original seed. Cancellation and save failures do not trigger another inference. If a job stalls or fails, choose Monitor → Save error report before restarting. The JSON includes exit information and the system-wide OOM kill count when available. Review it before sharing.
+Leave **Release memory after generation (/free)** off to reuse models. The legacy option can temporarily increase system RAM use. Single and Batch restart a stopped backend before generation. If a status check times out (default 30 seconds), the engine exits or a recognized CUDA memory or CPU/GPU device error occurs, Colab restarts ComfyUI and retries once with the original seed. Cancellation and save failures do not trigger another inference. If a job stalls or fails, choose Monitor → Save error report before restarting. The JSON includes exit information and the system-wide OOM kill count when available. Review it before sharing.

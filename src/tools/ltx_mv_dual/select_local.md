@@ -148,7 +148,7 @@ ComfyUIを再起動してから `Start_MV_Clip_11_Local.cmd` を開き、接続�
 
 1. MV Clip Prepで準備した `project.json` 入りの作品フォルダーか、その親を選びます。企画の `mv-video-plan.json` はPrepに渡します。作品を別の場所で開くときは、`references/`、`progress/`、`renders/` も含めてフォルダーごと移してください。
 2. 使用するLTXと顔補修をチェックし、起動済みのComfyUIに「接続して開く」で接続します。人物参照を含むモデルとノードを接続先の一覧で確認します。選択したうち利用できるLTXが1つ以上あれば、その構成で開きます。使えない機能と不足項目は画面上部に表示されます。機能を追加したら「接続設定」から再接続してください。
-3. LTXが1つだけの接続では「今回の標準」が適用され、保存した作品標準は維持されます。別エンジンを個別指定したカットは、設定変更または再接続してから生成します。
+3. 両方使える場合、作品標準が未設定ならLTX 2.3で開きます。LTXが1つだけの接続では「今回の標準」が適用され、保存した作品標準は維持されます。別エンジンを個別指定したカットは、設定変更または再接続してから生成します。
 4. 新形式 `mv-colab-project/2` ではカットごとの人物参照を `references/` から自動選択します。手動変更は下書きに保存され、「元の設定をロード」で企画の指定に戻ります。旧形式 `/1` も開けます。企画で指定された画像が不足する場合は、作品の `project.json` にある配置先に戻して一覧を更新してください。
 5. バッチ中に保存済みのカット番号をクリックすると、先頭の静止画を表示します。動画を見るには右ペインの「再生」を押します。
 
@@ -156,7 +156,7 @@ ComfyUIを再起動してから `Start_MV_Clip_11_Local.cmd` を開き、接続�
 - ComfyUIの標準接続先は `http://127.0.0.1:8189` です。動画生成と顔補修は他の作業と併用しないでください。通常の動画生成後に `/free` は送りません。Colabの再起動に相当する場面で、アイドル中のComfyUIにモデル解放を要求します。「詳細設定」から手動でも解放できます。ComfyUIが終了したときは、ご自身で起動して再接続してください。
 - 「今すぐ中止」は、動画生成・顔補修で実行中または待機中のジョブをIDで指定して中止します。停止できる工程まで時間がかかることがあります。中止したテイクは保存しません。バッチで現在の1本を保存してから止めるには「このカット後に停止」を選びます。
 - 上部の「歌唱」にある「ボーカル分離」を押すと全曲を処理します。完了すると同じ場所で「原曲」（初期値）か「ボーカル」を選べます。各カットの「歌唱ガイド」で個別指定もできます。完成動画には原曲を使います。
-- 「詳細設定」で生成・顔補修中の応答待ち時間（初期30秒）と再接続の試行回数（初期5回）を変更できます。通信に失敗すると5秒後に同じジョブを再確認します。上限に達してもComfyUI側で処理が続く場合は、キューが空になってから再接続してください。
+- 「詳細設定」で生成・顔補修中の応答待ち時間を変更できます（初期30秒、5〜120秒）。処理状況の確認がタイムアウトしても外部のComfyUIは停止しません。キューを確認し、処理が終わってから再接続してください。
 - 作品の renders にMP4、progress に設定と記録、stems に分離結果を保存します。詳細設定は作品の親フォルダーに保存します。ComfyUIの入出力にも処理ファイルが残ります。
 - 終了はブラウザを閉じてコンソールで Ctrl+C を押します。
 
@@ -299,9 +299,9 @@ For an existing installation, the launcher tries `LTX_LOCAL_PYTHON`, the local `
 
 Open the folder prepared by MV Clip Prep containing `project.json` or its parent. Keep `references/`, `progress/` and `renders/` with the project. The local app supports `mv-colab-project/1` and `/2`. Each planned portrait is selected from `references/`. Manual changes persist in the cut draft until you load the original settings. A saved batch row shows the first frame. Press Play for the video.
 
-Select LTX engines and optional face repair. Connect checks the local ComfyUI node and model lists, including person reference support. Missing groups are listed above the editor. Reconnect under Connection to check again. A single available engine becomes the session default without changing the saved project default. Explicit overrides for unavailable engines remain blocked. Advanced → Release models only requests an unload when the local server is idle.
+Select LTX engines and optional face repair. Connect checks the local ComfyUI node and model lists, including person reference support. Missing groups are listed above the editor. Reconnect under Connection to check again. With both engines available, projects without a saved engine default open with LTX 2.3. A single available engine becomes the session default without changing the saved project default. Explicit overrides for unavailable engines remain blocked. Advanced → Release models only requests an unload when the local server is idle.
 
-Advanced settings control the response timeout (30 seconds) and retries (5) during generation and face repair. After a communication failure the app waits 5 seconds before checking the same job. If attempts run out, check the external ComfyUI queue and reconnect once idle.
+Advanced settings control the status timeout during generation and face repair (default 30 seconds, range 5–120). A timeout leaves the external ComfyUI server running. Check its queue and reconnect once idle.
 
 **MSR pre-frames**　LTX 2.5 with a person reference (MSR V2) generates 12 extra frames (0.5 s) at the start by default and trims them to reduce opening artifacts. The first visible frame may differ from the start image. The saved duration and audio interval stay unchanged.
 

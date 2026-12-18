@@ -5,6 +5,10 @@ import time
 from urllib.error import HTTPError
 
 
+class StatusTimeout(TimeoutError):
+    """An accepted prompt stopped responding to status requests."""
+
+
 class PromptMonitor:
     RETRY_DELAY = 5
 
@@ -15,9 +19,7 @@ class PromptMonitor:
         self.url, self.options = url, options
         settings = app.settings_info()['current']
         self.timeout = settings['history_timeout']
-        self.retries = settings['history_retries']
         self.connection = websocket.create_connection(url, **options)
-        self.remaining = self.retries
         self.reconnect_at = 0
         # One read at a time. A long HTTP read must not delay a user stop
         # or prevent the parent from noticing a dead Colab child.
@@ -43,15 +45,13 @@ class PromptMonitor:
                 if self.app.cancel.is_set():
                     time.sleep(.2)
                     return
-                if not self.remaining or time.monotonic() < self.reconnect_at:
+                if time.monotonic() < self.reconnect_at:
                     self.app.cancel.wait(2)
                     return
-                self.remaining -= 1
                 self.connection = self.ws.create_connection(self.url, **self.options)
                 self.app.update(message='進捗接続が戻りました / Progress reconnected')
             data = self.connection.recv()
             if data:
-                self.remaining = self.retries
                 return data
         except self.ws.WebSocketTimeoutException:
             if self.connection is not None:
@@ -71,32 +71,31 @@ class PromptMonitor:
             raise TimeoutError('生成が時間切れになりました / Generation timed out')
 
     def history(self, prompt_id, deadline=None):
-        self.check(deadline)
-        original = self.app.state.get('message', '')
-        for attempt in range(self.retries + 1):
-            if attempt:
-                self.app.update(message=(
-                    f'エンジンの応答を待っています（再確認 {attempt}/{self.retries}） / '
-                    f'Waiting for engine (retry {attempt}/{self.retries})'))
-                until = time.monotonic() + self.RETRY_DELAY
-                while time.monotonic() < until:
-                    self.app.cancel.wait(.25)
-                    self.check(deadline)
+        # A successful reply (including an empty history) ends this wait.
+        # Short disconnects share one time budget, never a fresh timeout per attempt.
+        end = time.monotonic() + self.timeout
+        remaining = self.timeout
+        message = 'ComfyUIの応答待ち時間を超えました / ComfyUI status check timed out'
+        while True:
             self.check(deadline)
-            if attempt:
-                self.app.update(history_retries_used=self.app.state.get('history_retries_used', 0)+1)
-            request = self.reader.submit(self.app.api, '/history/' + prompt_id, timeout=self.timeout)
-            while not wait([request], timeout=.25).done:
+            request = self.reader.submit(self.app.api, '/history/' + prompt_id, timeout=remaining)
+            while not wait([request], timeout=min(.25, remaining)).done:
                 self.check(deadline)
+                remaining = end - time.monotonic()
+                if remaining <= 0:
+                    raise StatusTimeout(message)
             self.check(deadline)
             try:
-                result = request.result()
+                return request.result().get(prompt_id)
             except (HTTPError, InterruptedError):
                 raise
             except (OSError, IncompleteRead) as exc:
-                if attempt == self.retries:
-                    raise TimeoutError('ComfyUIの応答を確認できません / ComfyUI status check timed out') from exc
-                continue
-            if attempt:
-                self.app.update(message=original)
-            return result.get(prompt_id)
+                if isinstance(getattr(exc, 'reason', exc), TimeoutError):
+                    raise StatusTimeout(message) from exc
+                # A reset/refusal can return immediately. Avoid a busy loop.
+                self.app.cancel.wait(min(1, max(0, end - time.monotonic())))
+                self.check(deadline)
+                remaining = end - time.monotonic()
+                if remaining <= 0:
+                    raise StatusTimeout(message) from exc
+                self.app.update(history_retries_used=self.app.state.get('history_retries_used', 0)+1)

@@ -240,6 +240,7 @@ def oom_kill_count():
 
 
 class SelectApp(VocalMixin, RuntimePolicy, DualColabApp):
+    owns_backend = True
     model_tag = 'MV_GENERATOR_1_0_0'
     loader_language = 'ja'
     setup_complete = False
