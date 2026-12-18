@@ -191,6 +191,7 @@ class UpscaleMixin:
             self.state.update(busy=True, operation='upscale', phase='preparing', error='', result=None,
                               started=time.monotonic(), elapsed_seconds=None, frame_plan=None, workspace_job=None,
                               performance=None, last_seed=None, upscale_done=0, upscale_name='',
+                              upscale_cut=None, upscale_take=None, upscale_total=len(queue), upscale_quality=data['quality'],
                               message='EfRLFN 4× を準備中 / Preparing EfRLFN 4×')
             try:
                 self.pool.submit(self.upscale_job, root, ledger, data, queue)
@@ -216,7 +217,8 @@ class UpscaleMixin:
                         for row in queue:
                             self.check_cancel()
                             label = f"{quality} · {done+1}/{total} · {row['cut']} T{row['take']:02}"
-                            self.update(phase='upscaling', message=label, upscale_name=row['name'])
+                            self.update(phase='upscaling', message=label, upscale_name=row['name'],
+                                        upscale_cut=row['cut'], upscale_take=row['take'])
                             original, _, _ = verify(root, quality, row)
                             with source.open('wb') as sink:
                                 source_sha256 = digest(original, sink)

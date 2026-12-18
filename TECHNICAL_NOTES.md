@@ -1,4 +1,4 @@
-# MV Clip Workflow v1.1.0 技術ノート
+# MV Clip Workflow v1.2.0 技術ノート
 
 [利用ガイド](https://cityedge.github.io/mv-clip-workflow/manual.html) · [変更履歴](CHANGELOG.md) · [v0.7.0の技術ノート](https://github.com/cityedge/mv-clip-workflow/blob/v0.7.0/TECHNICAL_NOTES.md)
 
@@ -51,6 +51,13 @@ LTX25_Colab/
 生成したMP4は `renders/` 直下に保存されます。例は `C013_T02_LTX25_song_095_126-103_482.mp4` です。発行済み番号は `progress/take-numbers.v1.json` で管理します。残っている最大番号が最新テイクです。`progress/` には下書きや画像割当も含まれるので、作品のバックアップ時に残してください。
 
 アップスケールは最新テイク一式、全テイク、個別テイクを選べます。FHD出力の例は `upscaled/FHD/C013_T02_UP_FHD_LTX25_song_095_126-103_482.mp4` です。WQHDは `UP_WQHD` です。`progress/upscale/` を照合して処理済みの出力をスキップします。
+
+## v1.2.0 の人物参照と連続生成
+
+- LTX 2.5の人物参照（MSR V2）では「カット詳細」のMSR前フレーム数を優先し、未指定なら「詳細設定」の値を使います。範囲は0～24F、初期値は12Fです。通常の前フレーム数には加算しません。保存する映像の尺と音声区間は維持します。[MSR設定](src/tools/ltx_mv_dual/select_msr.js)
+- Colabでは、モデル解放時にシステムRAMの使用量が急増することがあるため、通常生成後の `/free` を初期設定でオフにしました。長尺などの再起動条件は維持します。Windows版では外部ComfyUIの自動再起動を行いません。[生成時の制御](src/tools/ltx_mv_dual/select_policy.py)
+- 進捗の接続が切れても、同じジョブの結果を確認します。詳細設定の応答待ち時間は初期値30秒、再接続は追加5回です。Colabの推論中にプロセスが終了したときの再生成は、対象GPUエラーと合わせて最大1回です。
+- 「実行状況」の[エラー報告](src/tools/ltx_mv_dual/select_monitor.py)は回復済みのGPUメモリ確保警告をエラーと区別します。Colabで記録するOOMキル回数はOS全体の累計です。カット間や終了後も調べる場合は02末尾の[精密計測](src/tools/ltx_mv_dual/select_probe.py)を使います。
 
 ## v1.1.0 の静止画とテイク記録
 

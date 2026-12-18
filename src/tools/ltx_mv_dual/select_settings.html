@@ -2,6 +2,14 @@
  <div class="line"><b data-t="全作品共通の設定|Settings for all projects"></b><small id="policyStatus" role="status"></small></div>
  <small id="policyWarning" class="warn" hidden data-t="設定を読めなかったため初期値を使用中です。保存すると設定ファイルを置き換えます。|Settings could not be read. Defaults are active. Saving replaces the settings file."></small>
  <label class="policyRow">
+  <span><b data-t="MSR 前フレーム標準値|Default MSR pre-frames"></b><small data-t="LTX 2.5の人物参照時は通常の前フレーム設定より優先します。冒頭の乱れを切り落とすため、開始画像と先頭フレームがずれることがあります。|Overrides normal pre-frames for LTX 2.5 person references. Trimming initial artifacts may shift the first frame away from the start image."></small></span>
+  <select id="msrPreDefault"></select>
+ </label>
+ <label class="policyRow" id="postFreeRow" hidden>
+  <span><b data-t="動画生成後のメモリ解放（/free）|Release memory after generation (/free)"></b><small data-t="オフでモデルを再利用します。オンでは解放中にシステムRAMが急増することがあります。|Off reuses models. Enabling this can cause a spike in system RAM during cleanup."></small></span>
+  <select id="freeAfterGenerate"><option value="no" data-t="オフ（推奨）|Off (recommended)"></option><option value="yes" data-t="オン（従来の動作）|On (legacy behavior)"></option></select>
+ </label>
+ <label class="policyRow">
   <span><b data-t="FLF2Vの生成前|Before FLF2V"></b><small data-t="同じエンジンで直前に生成していた場合も再起動します。|Start fresh even if the previous cut used the same engine."></small></span>
   <select id="flfRestart"><option value="yes" data-t="再起動する（推奨）|Restart (recommended)"></option><option value="no" data-t="通常の条件のみ|Standard rules only"></option></select>
  </label>
@@ -20,6 +28,14 @@
  <label class="policyRow">
   <span><b data-t="MP3の切り出し|MP3 clip audio"></b><small data-t="試聴と生成で一時ディスクのWAVを共用します。Driveの原曲は変更しません。|Preview and generation share one local WAV. The original on Drive stays intact."></small></span>
   <select id="mp3Pcm"><option value="yes" data-t="先にWAVに変換（推奨）|Decode to WAV (recommended)"></option><option value="no" data-t="MP3から直接|Seek in MP3"></option></select>
+ </label>
+ <label class="policyRow">
+  <span><b data-t="応答待ち時間|Response timeout"></b><small data-t="生成状況を1回確認する際の待ち時間です。動画の生成時間には影響しません。|Timeout for each status request. This does not limit render duration."></small></span>
+  <span class="row"><input id="historyTimeout" type="number" min="5" max="120" step="1" required><span data-t="秒（5〜120）|s (5–120)"></span></span>
+ </label>
+ <label class="policyRow">
+  <span><b data-t="再接続の試行回数|Connection retries"></b><small data-t="応答がないときは5秒間隔で同じジョブを再確認します。動画の再生成は行いません。|Retry the same job status after 5 s without submitting another render."></small></span>
+  <span class="row"><input id="historyRetries" type="number" min="0" max="10" step="1" required><span data-t="回（0〜10）|times (0–10)"></span></span>
  </label>
  <small class="policyNote" data-t="GPUメモリ不足やCPUとGPUの配置不一致を検出すると、エンジンを再起動し、同じSeedで1回だけ再試行します。|On CUDA memory or CPU/GPU device errors, the engine restarts and retries once with the same seed."></small>
  <div class="row wrap policyActions">

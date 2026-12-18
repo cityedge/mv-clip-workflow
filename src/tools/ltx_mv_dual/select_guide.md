@@ -42,7 +42,8 @@ CPU版10とGPU版11に別々のランタイムを確保できれば、11で生�
 - FLF2Vでは使用済みのエンジンを生成前に再起動し、画像を取り込むVAE用に最低4 GiBの空きを要求します。旧カットのGPUメモリ確保設定より、ここで選んだ値を優先します。処理時間が延びる場合は「通常の条件のみ」「従来」に変更できます。
 - 長尺の初期値は前後フレーム込みで12秒超です。1〜30秒を指定できます。エンジンの切り替えを含め、生成前の再起動は最大1回です。
 - MP3は初回の試聴または生成で全曲を一時WAVに展開し、そこから切り出します。原曲と字幕の時間差がある場合は別途調整してください。
-- 1カット・バッチで対象のGPUメモリ不足やCPUとGPUの配置不一致を検出したときは、同じ設定とSeedで1回だけ自動再試行します。再度失敗したら「実行状況」で診断ファイルを保存してください。
+- 「動画生成後のメモリ解放（/free）」は初期値がオフです。同じエンジンでの連続生成ではモデルを再利用します。従来のオンに戻すと、解放中にシステムRAMが急増することがあります。作業の区切りでメモリを空けるには「ComfyUIを再起動」を使えます。
+- 1カット・バッチでは、停止しているComfyUIを生成前に復旧します。推論中にプロセスの終了、対象のGPUメモリ不足、CPUとGPUの配置不一致を検出すると、同じ設定とSeedで合わせて1回だけ再試行します。中止や保存失敗は対象外です。停止・エラー時は再起動前に「実行状況」→「エラー報告を保存」を押し、報告用JSONを確認してから共有してください。終了コードとOS全体のOOMカウンターは原因の切り分けに使えます。
 
 **Setup**　Prepare the engines and optional features with CPU notebook 10. Each engine includes person reference. Existing files from 01, 03, 06 and 08 are reused. Keep models and projects under My Drive / LTX25_Colab. Use one runtime per project. Select at least one engine. Fast loading uses additional authorization with the same account and needs up to 99.3 GB plus 12 GiB reserve. Disable it for direct Drive access. Unavailable transfer groups fall back to Drive. The total includes reused weights.
 
@@ -70,4 +71,6 @@ If separate CPU and GPU runtimes are available, use CPU 10 to add missing models
 
 **Restart ComfyUI**　In ②, Advanced and Monitor both restart ComfyUI with the current configuration. To enable added models, rerun ① and ②. Step ① automatically restarts ComfyUI when the configuration changes.
 
-**Advanced**　While idle, choose Save and apply to save settings for all projects in `LTX25_Colab/settings/mv-clip.json`. Save after Reset to defaults as well. Defaults restart a previously used engine before FLF2V, request at least 4 GiB for VAE encoding and restart above 12 seconds including frame padding (adjustable from 1 to 30). These settings override older per-cut GPU memory choices. Video generation uses standard `VAEDecode` and ignores decoder preferences in older drafts. The first preview or generation decodes an MP3 to a temporary WAV. Single and Batch retry eligible CUDA memory or CPU/GPU device errors once after an engine restart with the original seed. Save diagnostics from Monitor if the retry fails.
+**Advanced**　While idle, choose Save and apply to save settings for all projects in `LTX25_Colab/settings/mv-clip.json`. Save after Reset to defaults as well. Defaults restart a previously used engine before FLF2V, request at least 4 GiB for VAE encoding and restart above 12 seconds including frame padding (adjustable from 1 to 30). These settings override older per-cut GPU memory choices. Video generation uses standard `VAEDecode` and ignores decoder preferences in older drafts. The first preview or generation decodes an MP3 to a temporary WAV.
+
+Leave **Release memory after generation (/free)** off to reuse models. The legacy option can temporarily increase system RAM use. Single and Batch restart a stopped backend before generation. If it exits during inference or reports a recognized CUDA memory or CPU/GPU device error, one retry uses the original seed. Cancellation and save failures do not trigger another inference. If a job stalls or fails, choose Monitor → Save error report before restarting. The JSON includes exit information and the system-wide OOM kill count when available. Review it before sharing.

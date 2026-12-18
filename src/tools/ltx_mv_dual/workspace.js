@@ -567,7 +567,7 @@ async function readLog(){
   logBusy=true;
   try{
     const reply=await call('logs');
-    diagnostics.captureLog(reply.text,reply.log_status);
+    diagnostics.captureLog(reply.text,reply.log_status,reply.cuda_recoveries);
     updateLog(reply.text,reply.log_status);
   }catch(e){$('logs').textContent=e.message;}
   finally{logBusy=false;}

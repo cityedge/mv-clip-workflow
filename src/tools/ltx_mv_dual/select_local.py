@@ -321,7 +321,9 @@ class Local11(VocalMixin, RuntimePolicy, RepairMixin, DualApp):
             raise RuntimeError('フォルダーを開いてください / Open a folder first')
         if action=='logs':
             log = self.comfy_logs.read()
-            return {'text':log['log_tail'],'log_status':log['log_status']}
+            reply = {'text':log['log_tail'],'log_status':log['log_status']}
+            self.attach_recoveries(reply)
+            return reply
         if action=='upscale' and not self.upscale_model().is_file():
             raise ValueError('環境チェックでモデルの場所を確認 / Check the model location: '+str(self.upscale_model()))
         if action=='mv_projects' and self.only_project:

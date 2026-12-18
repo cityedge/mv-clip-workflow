@@ -158,6 +158,21 @@ def build(output=OUTPUT):
     local_app = source.replace((LOCAL/'app.py').read_text('utf-8'),
         ",\n                    'tiled': 'LTX25ColabTiledDecode' in self.nodes", '')
     local_app = source.replace(local_app, ",['tiled','tiled']", '')
+    local_app = source.monitor_transport(local_app)
+    local_app = source.section(local_app,'                    if not raw:', '                    if isinstance(raw, str):','')
+    local_app = source.replace(local_app,"                history = self.api('/history/'+prompt_id).get(prompt_id)",
+        """                if cancelled:
+                    history = self.api('/history/'+prompt_id, timeout=5).get(prompt_id)
+                else:
+                    try:
+                        history = connection.history(prompt_id)
+                    except TimeoutError as exc:
+                        raise TimeoutError('応答がありません。ComfyUIのキューを確認し、処理終了後に再接続してください / '
+                                           'ComfyUI status check timed out. Check the queue and reconnect once idle.') from exc
+                    except InterruptedError:
+                        if not self.cancel.is_set():
+                            raise
+                        continue  # Send the targeted cancellation on the next iteration.""")
     local_app = source.section(local_app, "                    self.api('/queue', {'delete': [prompt_id]})",
                                '                try:\n                    raw = connection.recv()', '''                    try:
                         self.cancel_prompt(prompt_id)

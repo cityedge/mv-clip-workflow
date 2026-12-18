@@ -1,5 +1,34 @@
 # MV Clip Workflow 変更履歴
 
+## [v1.2.0](https://github.com/cityedge/mv-clip-workflow/releases/tag/v1.2.0)
+
+- **MSRの冒頭補正**　LTX 2.5で人物参照（MSR V2）を使うと、冒頭の乱れを避けるため、初期設定では前に12F（0.5秒）追加して生成し、保存時に切り落とします。先頭の構図は開始画像からずれる場合があります。保存する動画の長さと音源区間は変わりません。
+- **精密計測（Colab）**　02の末尾に任意の計測ツールを追加しました。カット間や生成終了後を含め、システムRAM、GPUメモリ、ComfyUIのプロセスなどを記録し、CSVとグラフ付きHTMLを保存できます。
+- **Colabの連続生成**　毎回の動画生成後にComfyUIへ `/free` を送る処理を初期設定でオフにしました。従来の動作は「詳細設定」→「動画生成後のメモリ解放（/free）」で選べます。解放中にシステムRAMの使用量が急増する場合があります。エンジン切り替え、FLF2V、長尺の再起動条件は従来どおりです。
+- **応答待ちと再接続**　Colab・Windows共通で、動画生成や顔補修の状況確認が一時的に失敗した場合は同じジョブを再確認します。「詳細設定」で応答待ち時間と再接続の試行回数を変更できます。進捗表示が切れても生成結果を確認します。
+- **自動復旧**　Colabの1カット・バッチ生成前にComfyUIの停止を検出すると起動し直します。推論中のプロセス終了と従来の対象GPUエラーを合わせて、同じ設定とSeedで最大1回再試行します。中止や保存失敗による再生成は行いません。
+- **エラー報告を保存**　Colab・Windowsの「実行状況」で、従来の診断ボタンから処理概要、メモリ、ComfyUIの応答、ログの技術情報をまとめたJSONを保存できます。Generatorが応答しないときは画面の最終記録を使います。Colabでは終了コードとOS全体のOOMキル回数も記録します。回数だけでは終了したプロセスを特定できません。
+- **回復済みの警告**　GPUメモリ確保の再試行に成功した `cudaMallocAsync` の警告を報告用JSONに記録します。エラーとは別に、取得件数、ログ時刻、推定できたカット番号と工程を確認できます。
+- **Windows版**　従来どおり外部のComfyUIに対して通常生成後の解放要求や自動再起動は行いません。手動のモデル解放は引き続き使えます。
+
+### v1.1.0 から更新する場合
+
+Colabの02を差し替え、新しいランタイムで①から実行してください。モデルの再取得は不要です。以前の詳細設定を引き継ぎます。既存作品にもMSRの標準値12Fを適用します。従来の前フレーム数で再生成する場合は「カット詳細」の「MSR 前フレーム」にその値を指定してください。動画生成後のメモリ解放はオフ、応答待ち時間は30秒、再接続は追加5回で始まります。
+
+### English
+
+The optional Memory trace panel at the bottom of notebook 02 records memory and process changes during and between jobs. Download the CSV or a standalone HTML report with charts.
+
+In Monitor, Save error report exports a JSON summary of the operation, memory, ComfyUI responsiveness and recent technical log excerpts on Colab and Windows. The form falls back to the last browser sample if Generator does not respond.
+
+LTX 2.5 with a person reference (MSR V2) generates 12 extra frames (0.5 s) at the start by default and trims them to reduce opening artifacts. The first visible frame may differ from the start image. The saved duration and audio interval stay unchanged. Existing projects also inherit 12F unless the cut specifies an MSR value.
+
+Colab and Windows retry status checks for the same generation or face repair job. Advanced settings control the response timeout (30 seconds) and additional attempts (5 by default). Result checks continue if live progress disconnects.
+
+Recovered `cudaMallocAsync` warnings are listed separately with their count, log timestamps and estimated cut and phase when available.
+
+The Colab Generator now keeps models between cuts by default. Advanced settings can restore the previous post-generation `/free` request, which may briefly increase system RAM usage. Existing preventive restart rules still apply. Single and batch generation restart a stopped ComfyUI before inference. If the process exits during inference, it shares the single same-seed retry with recognized GPU errors. Diagnostics report exit codes and system-wide OOM kills. Windows continues to use an externally managed server. Replace notebook 02 and start a new runtime. Existing models and preferences are reusable.
+
 ## [v1.1.0](https://github.com/cityedge/mv-clip-workflow/releases/tag/v1.1.0)
 
 - **テイクを見ながら調整**　右の動画プレビューを広げ、左のカット一覧をコンパクトにしました。工程やログが増えてもフォームの高さが変わりません。次の生成に使う開始・終了画像と音声試聴は「1カット」にあります。

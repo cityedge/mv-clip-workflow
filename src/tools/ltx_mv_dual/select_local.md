@@ -153,9 +153,10 @@ ComfyUIを再起動してから `Start_MV_Clip_11_Local.cmd` を開き、接続�
 5. バッチ中に保存済みのカット番号をクリックすると、先頭の静止画を表示します。動画を見るには右ペインの「再生」を押します。
 
 - 「UI確認用に開く」はComfyUIなしで使えます。下書き、作品標準、分離結果などは実際に保存されます。制作用のデータを変更したくない場合は作品のコピーを選んでください。
-- ComfyUIの標準接続先は `http://127.0.0.1:8189` です。動画生成と顔補修は他の作業と併用しないでください。Colabの再起動に相当する場面で、アイドル中のComfyUIにモデル解放を要求します。「詳細設定」から手動でも解放できます。ComfyUI自体の起動・停止は行いません。
+- ComfyUIの標準接続先は `http://127.0.0.1:8189` です。動画生成と顔補修は他の作業と併用しないでください。通常の動画生成後に `/free` は送りません。Colabの再起動に相当する場面で、アイドル中のComfyUIにモデル解放を要求します。「詳細設定」から手動でも解放できます。ComfyUIが終了したときは、ご自身で起動して再接続してください。
 - 「今すぐ中止」は、動画生成・顔補修で実行中または待機中のジョブをIDで指定して中止します。停止できる工程まで時間がかかることがあります。中止したテイクは保存しません。バッチで現在の1本を保存してから止めるには「このカット後に停止」を選びます。
 - 上部の「歌唱」にある「ボーカル分離」を押すと全曲を処理します。完了すると同じ場所で「原曲」（初期値）か「ボーカル」を選べます。各カットの「歌唱ガイド」で個別指定もできます。完成動画には原曲を使います。
+- 「詳細設定」で生成・顔補修中の応答待ち時間（初期30秒）と再接続の試行回数（初期5回）を変更できます。通信に失敗すると5秒後に同じジョブを再確認します。上限に達してもComfyUI側で処理が続く場合は、キューが空になってから再接続してください。
 - 作品の renders にMP4、progress に設定と記録、stems に分離結果を保存します。詳細設定は作品の親フォルダーに保存します。ComfyUIの入出力にも処理ファイルが残ります。
 - 終了はブラウザを閉じてコンソールで Ctrl+C を押します。
 
@@ -169,7 +170,7 @@ ComfyUIを再起動してから `Start_MV_Clip_11_Local.cmd` を開き、接続�
 
 上にスクロールすると自動追従が止まります。「末尾に戻る」で再開します。UI確認用ではログを取得しません。接続先がログを返せない場合はその旨を表示し、生成処理は続けます。
 
-「診断ファイルを保存」では、ログ取得状態と、エラー名やメモリ量などの技術情報をJSONに記録します。ログ全文は含めません。共有前に内容を確認してください。
+停止・エラー時は再起動する前に「実行状況」→「エラー報告を保存」を押してください。処理内容、接続先のComfyUIの応答、メモリ量、エラーやログから抽出できた技術情報をJSONで保存します。応答がなくても画面の最終記録を利用できます。自動送信はありません。共有前に内容を確認してください。
 
 ### 画像の変更
 
@@ -192,6 +193,10 @@ ComfyUIを再起動してから `Start_MV_Clip_11_Local.cmd` を開き、接続�
 本編プレビュー中にテイク欄を開くと、その場で一時停止して単体表示に戻ります。別のテイクを選ぶと先頭画像が表示されます。単体でも「＜」「＞」や「テイク確認」のカット欄で移動すると、左の水色の枠と「1カット」の再生成ボタンが追従します。中央の編集内容とバッチの開始位置は変わりません。設定を開くには左の水色の行をクリックします。本編の連続再生で前の映像が残る間は、そのカットが対象です。映像も先頭画像も確認できない間は「映像待ち」となります。単体に戻って同じカットのテイクを比較している間も対象は変わりません。押すと編集中の下書きを保存し、対象カットの現在の設定で新しいテイクを作ります。過去のテイクを選んでも当時の設定には戻りません。毎回シードを変えるには、対象カットのSeedを `-1` にします。
 
 ### テイクごとのSeed
+
+**MSR 前フレーム**　LTX 2.5で人物参照（MSR V2）を使うと、冒頭の乱れを避けるため、初期設定では前に12F（0.5秒）追加して生成し、保存時に切り落とします。先頭の構図は開始画像からずれる場合があります。保存する動画の長さと音源区間は変わりません。
+
+「詳細設定」→「MSR 前フレーム標準値」で全作品の標準値を変更できます。「1カット」→「カット詳細」→「MSR 前フレーム」でそのカットだけ標準または0〜24Fを選べます。0Fを選ぶと前を追加しません。通常の前フレーム設定は保持され、人物参照をオフにするかLTX 2.3に切り替えると元に戻ります。後フレームは従来どおりです。
 
 右の「生成時の設定」でテイクのSeed、生成方式、前後フレームやプロンプトを確認できます。中央の「1カット」の画像や試聴は次回の生成用です。新規テイクには使用画像の縮小版も記録します。ランダム（`-1`）でも実際に使った値を `progress/` に保存します。再利用するには「コピー」を押し、「1カット」→「カット詳細」のSeed欄に貼り付けます。テイクを選ぶだけでは設定は変わりません。顔補修では補修Seedと、分かる場合は元動画のSeedを別々に表示します。履歴にSeedがない過去の動画は「記録なし」と表示します。
 
@@ -296,6 +301,12 @@ Open the folder prepared by MV Clip Prep containing `project.json` or its parent
 
 Select LTX engines and optional face repair. Connect checks the local ComfyUI node and model lists, including person reference support. Missing groups are listed above the editor. Reconnect under Connection to check again. A single available engine becomes the session default without changing the saved project default. Explicit overrides for unavailable engines remain blocked. Advanced → Release models only requests an unload when the local server is idle.
 
+Advanced settings control the response timeout (30 seconds) and retries (5) during generation and face repair. After a communication failure the app waits 5 seconds before checking the same job. If attempts run out, check the external ComfyUI queue and reconnect once idle.
+
+**MSR pre-frames**　LTX 2.5 with a person reference (MSR V2) generates 12 extra frames (0.5 s) at the start by default and trims them to reduce opening artifacts. The first visible frame may differ from the start image. The saved duration and audio interval stay unchanged.
+
+Set Default MSR pre-frames in Advanced settings across projects. In Single → Cut details → MSR pre-frames, choose Default or 0–24 frames for the cut. Choose 0F to disable the extra lead-in. Switching off the reference or selecting LTX 2.3 restores your normal pre-frame choice. Post-frames are unchanged.
+
 **Seeds per take**　The right pane shows the displayed take’s seed in Take settings. You can also review the method, frame padding, prompt and saved input thumbnails for new takes. The images and audio preview in Single are for the next render. Even with random seed (`-1`), the actual value is saved in `progress/`. To reuse it, click Copy and paste into Single → Cut details → Seed. Selecting a take leaves the editor unchanged. Repaired takes show the repair seed and, when available, the source video seed separately. Older videos without a saved seed show “Not recorded”.
 
 **Retakes during preview**　Open the take dropdown during Sequence to pause in place and switch to Single playback. Choosing another take shows its first frame. Use the preview arrows or cut selector in Single playback to move the blue outline and the Single tab's Retake target. The editor and batch start stay put. Click the outlined row to open its settings. During sequence playback, a held frame remains the target. If no frame is available, wait for the preview before generating. Comparing other takes of that cut keeps the same target. Retake saves your edits and uses the target cut’s current settings. Choosing an older take does not restore its settings. Set Seed to `-1` on that cut for a fresh random seed each time.
@@ -330,7 +341,7 @@ New outputs add `UP_FHD` or `UP_WQHD` after the take number, as in `C013_T02_UP_
 
 UI mode allows editing, preview and CPU separation without a GPU server. Changes persist even in UI mode. Use a project copy for testing.
 
-Connect to your idle local ComfyUI for generation and repair. This app requests memory release in place of Colab restarts. It never restarts your server. ComfyUI retains its uploaded inputs and outputs. Models are excluded from the ZIP.
+Connect to your idle local ComfyUI for generation and repair. Normal generation does not send `/free` after each cut. The app requests memory release in place of Colab restarts. If the server exits, start it yourself and reconnect. ComfyUI retains its uploaded inputs and outputs. Models are excluded from the ZIP.
 
 Click Separate vocals next to Guide in the header to process the whole song. When ready, the button becomes a menu with Mix (initial default) and Vocals. Each cut can override that choice. MP4s retain the original mix. Close the browser and press Ctrl+C in the console to exit.
 
@@ -340,7 +351,7 @@ Select “Choose from computer…” under Person reference in Single or Identit
 
 Monitor reads recent entries from the connected ComfyUI instance. No startup changes or log file configuration are required. Entries may include other applications using that instance. Scroll up to pause following and click Jump to end to resume. UI preview does not connect to ComfyUI. If logs are unavailable, the panel explains this and generation continues.
 
-Save diagnostics records the log retrieval status and selected technical details, such as error names and memory figures. It omits full logs. Review the JSON before sharing.
+If a job stalls or fails, click Monitor → Save error report before restarting. The JSON includes job details, ComfyUI responsiveness, memory and technical excerpts from logs and errors. If the app is unreachable, the open form uses its last sample. Review the file before sharing it manually.
 
 ### Editing your clips
 

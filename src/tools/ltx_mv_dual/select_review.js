@@ -52,7 +52,7 @@ function drawReview(d){
   }else{
     row('生成方式|Method',['8plus3','full8'].includes(d.method)?method(d.method):null);
     row('生成モード|Mode',d.mode?.toUpperCase());
-    row('前フレーム|Pre-frames',d.pre_frames);
+    row(ref?.technique==='MSR V2'&&Object.hasOwn(ref,'msr_pre')?'MSR 前フレーム|MSR pre-frames':'前フレーム|Pre-frames',d.pre_frames);
     row('後フレーム|Post-frames',d.post_frames);
     row('音源区間（秒）|Audio range (s)',d.audio_mode==='none'?off:
       d.start!=null&&d.end!=null?Number(d.start).toFixed(3)+' – '+Number(d.end).toFixed(3):null);

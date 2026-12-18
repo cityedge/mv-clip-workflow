@@ -14,3 +14,4 @@ src/tools/ltx_mv_dual/build_colab.py text eol=crlf
 src/tools/ltx_mv_dual/colab_guide.md text eol=crlf
 src/tools/ltx_mv_dual/dual.js text eol=crlf
 src/tools/ltx_mv_dual/dual_engine.py text eol=crlf
+src/tools/mv_clip_workflow/CHANGELOG.md text eol=crlf

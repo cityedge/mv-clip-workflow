@@ -1,15 +1,15 @@
-#mv09 #advanced{padding:4px 0;display:flex;flex-direction:column;gap:5px}
+#mv09 #advanced{padding:4px 0;display:flex;flex-direction:column;gap:3px}
 #mv09 #advanced>.line{justify-content:space-between}
 #mv09 #policyStatus{color:var(--accent)}
 #mv09 #policyStatus.warn,#mv09 [data-tab="advanced"].warn{color:var(--warn)}
-#mv09 .policyRow{display:grid;grid-template-columns:minmax(0,1fr) minmax(224px,32%);align-items:center;gap:12px;padding:9px 0;border-bottom:1px solid var(--line)}
+#mv09 .policyRow{display:grid;grid-template-columns:minmax(0,1fr) minmax(224px,32%);align-items:center;gap:12px;padding:3px 0;border-bottom:1px solid var(--line)}
 #mv09 .policyRow small{display:block;margin-top:2px}
 #mv09 .policyRow :is(input,select){margin:0}
 #mv09 .policyRow .row>span{white-space:nowrap}
 #mv09 .policyNote{padding:4px 0}
 #mv09 .policyActions{margin-top:4px}
 #mv09 .policyActions small{margin-right:auto}
-#mv09 #runtimeRestart{border-top:1px solid var(--line);margin-top:5px;padding-top:10px}
+#mv09 #runtimeRestart{border-top:1px solid var(--line);margin-top:2px;padding-top:5px}
 @container(max-width:1050px){#mv09 nav{gap:9px;font-size:12px}}
 @container(max-width:650px){
  #mv09 .policyRow{grid-template-columns:minmax(0,1fr);gap:5px}

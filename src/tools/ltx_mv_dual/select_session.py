@@ -2,10 +2,12 @@
 from pathlib import Path
 import shutil
 import threading
+import time
 
 import drive_models
 from colab_app import DualColabApp
 from dual_engine import PROFILES
+from ltx25_runtime import log_tail
 from drive_transfer import RESERVE, snapshot
 from reference_files import LORAS, NODES, NODE_DIR, MSR_DIR, FACE_DIR
 from repair_files import QWEN, REPAIR_DIR, REPAIR_EXTRA
@@ -225,9 +227,58 @@ class SelectionLoader(drive_models.ModelLoader):
         return super().prepare(setup)
 
 
+def oom_kill_count():
+    """System-wide counter. A change alone does not identify the victim."""
+    try:
+        with open('/proc/vmstat', encoding='ascii') as stats:
+            for line in stats:
+                if line.startswith('oom_kill '):
+                    return int(line.split()[1])
+    except (OSError, ValueError, IndexError):
+        pass
+    return None
+
+
 class SelectApp(VocalMixin, RuntimePolicy, DualColabApp):
     model_tag = 'MV_GENERATOR_1_0_0'
     loader_language = 'ja'
+    setup_complete = False
+    _expected_stop = None
+    _last_exit = None
+    _oom_baseline = None
+
+    def engine_exited(self):
+        # ready covers setup, not liveness. Never treat an orderly stop
+        # (cancel, FLF2V, engine change, shutdown) as an inference crash.
+        proc = self.process
+        if not self.setup_complete or proc is None or proc is self._expected_stop:
+            return False
+        code = proc.poll()
+        if code is None:
+            return False
+        if self._last_exit is None or self._last_exit['pid'] != proc.pid:
+            self._last_exit = dict(pid=proc.pid, exit_code=code, oom_kill=oom_kill_count(),
+                                   time=int(time.time()))
+        return True
+
+    def stop_backend(self):
+        # start_backend truncates the log on retry and between repair passes.
+        trace = self.cuda_recoveries
+        if trace.active:
+            trace.before_restart = (*trace.before_restart, *trace.parse(log_tail(self.log)))[-256:]
+        # Remember unexpected deaths before start_backend replaces the Popen.
+        if not self.engine_exited():
+            self._expected_stop = self.process
+        super().stop_backend()
+
+    def engine_status(self):
+        with self.lock:
+            stopped = self.engine_exited()
+            proc = self.process
+            code = proc.poll() if proc is not None else None
+            return dict(pid=proc.pid if proc is not None else None, exit_code=code,
+                        stopped=stopped, last_exit=self._last_exit,
+                        oom_kill=oom_kill_count(), oom_kill_start=self._oom_baseline)
 
     @property
     def engines(self):
@@ -250,6 +301,8 @@ class SelectApp(VocalMixin, RuntimePolicy, DualColabApp):
             if panel.failure or not self.ready:  # No selected engine available, or T4 released.
                 return
             self.load_preferences()
+            if self._oom_baseline is None:
+                self._oom_baseline = oom_kill_count()
             panel.finished = True
             panel.show()
             self.setup_complete = True
@@ -278,4 +331,7 @@ class SelectApp(VocalMixin, RuntimePolicy, DualColabApp):
                     engine = self.default_engine(v['mv_context']['folder'])
                 if engine not in self.engines:
                     raise ValueError('①でエンジンを追加してください / Enable this engine in ①')
-        return super().dispatch(action, values)
+        reply = super().dispatch(action, values)
+        if action == 'status':
+            reply['backend'] = self.engine_status()
+        return reply

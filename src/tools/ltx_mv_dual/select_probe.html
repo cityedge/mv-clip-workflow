@@ -1,0 +1,99 @@
+<style>
+#mvTrace{font:13px/1.5 system-ui,sans-serif;color:#e4edf9;background:#141c28;border:1px solid #344459;border-radius:9px;max-width:930px;padding:14px;color-scheme:dark}
+#mvTrace header,#mvTrace footer,#mvTrace .stats{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#mvTrace strong{font-size:15px;margin-right:auto}#mvTrace small{color:#afbed3;font-size:12px}
+#mvTrace .stats{margin:12px 0 8px}#mvTrace .stats div{background:#202c3d;border-radius:5px;flex:1 1 130px;padding:6px 10px}
+#mvTrace b{color:#9ee2cf;display:block;font-size:15px;font-variant-numeric:tabular-nums}
+#mvTrace button,#mvTrace select{color:inherit;background:#243248;border:1px solid #526179;border-radius:5px;padding:6px 11px;font:inherit;cursor:pointer}
+#mvTrace button:disabled{opacity:.45;cursor:default}
+#mvTrace [data-cmd=start]:enabled{background:#91dbc6;color:#112721}
+#mvTrace [data-cmd=stop]:enabled{border-color:#f69a88;color:#ffc1b7}
+#mvTrace footer{border-top:1px solid #344459;margin:10px 0;padding-top:11px}
+#mvTrace [role=status]{color:#ffce91}#mvTrace [data-info]{overflow-wrap:anywhere}
+</style>
+<section id="mvTrace">
+<header><strong>MV Clip __VERSION__ · <span data-t="精密計測|Memory trace"></span></strong>
+<span data-state></span><select aria-label="言語 / Language"><option value="0">日本語</option><option value="1">English</option></select></header>
+<div class="stats">
+<div><small data-t="経過時間・件数|Elapsed · Samples"></small><b data-val="time">—</b></div>
+<div><small>RAM · GiB</small><b data-val="ram_MiB">—</b></div>
+<div><small>GPU · GiB</small><b data-val="gpu_MiB">—</b></div>
+<div><small>ComfyUI RSS · GiB</small><b data-val="rss_MiB">—</b></div>
+<div><small>OS oom_kill Δ</small><b data-val="oom_delta">—</b></div>
+</div>
+<small data-t="メモリは現在値 / 観測最大値。— は未取得。|Memory shows current / observed peak. — means unavailable."></small>
+<div data-info></div>
+<footer>
+<button data-cmd="start" data-t="計測開始|Start" disabled></button>
+<button data-cmd="stop" data-t="計測終了|Stop" disabled></button>
+<button data-cmd="status" data-t="状況を更新|Refresh"></button>
+<button data-cmd="csv" data-t="CSVを保存|Save CSV" disabled></button>
+<button data-cmd="html" data-t="レポートを保存（HTML）|Save report (HTML)" disabled></button>
+</footer>
+<div role="status"></div>
+<small data-t="開始後は②で操作してください。最後の処理から約60秒待って計測を終了してください。|Use ② while recording. Wait about 60 s after the last operation, then stop."></small><br>
+<small data-t="約0.05秒間隔・最長6時間。保存は計測終了後、次の計測やランタイム削除の前に行ってください。|Target interval 0.05 s, up to 6 h. Download after stopping, before restarting the trace or deleting the runtime."></small>
+</section>
+<script>
+(()=>{
+  const root=document.getElementById('mvTrace'), $=s=>root.querySelector(s), lang=$('select');
+  const t=s=>s.split('|')[Number(lang.value)], note=$('[role=status]');
+  let state={},timer,busy=false;
+  const gib=v=>v==null?'—':(v/1024).toFixed(2);
+  function draw(){
+    for(const e of root.querySelectorAll('[data-t]'))e.textContent=t(e.dataset.t);
+    const s=state.sample||{}, sec=Math.floor(s.sec||0);
+    $('[data-state]').textContent=state.error?t('計測エラー|Recorder error'):state.running?t('● 計測中|● Recording'):
+      s.events?.includes('limit')?t('上限で終了|Time limit reached'):state.ready?t('計測終了|Stopped'):t('待機中|Idle');
+    for(const e of root.querySelectorAll('[data-val]')){
+      const k=e.dataset.val;
+      e.textContent=k==='time'?[Math.floor(sec/3600),Math.floor(sec/60)%60,sec%60].map(v=>String(v).padStart(2,'0')).join(':')+' · '+(s.samples||0)
+        :k==='oom_delta'?(s[k]??'—'):gib(s[k])+' / '+gib(s.peaks?.[k]);
+    }
+    $('[data-info]').textContent=[s.cut,s.task,s.phase,s.step,s.pid&&'PID '+s.pid,s.exit!=null&&'Exit '+s.exit,state.error].filter(Boolean).join(' · ');
+    for(const b of root.querySelectorAll('button')){
+      const cmd=b.dataset.cmd;
+      b.disabled=busy||(cmd==='start'?!!state.running:cmd==='stop'?!state.running:cmd==='status'?false:!state.ready||state.running);
+    }
+  }
+  async function request(...args){
+    const r=(await google.colab.kernel.invokeFunction('mv_clip.precision',args,{})).data['application/json'];
+    if(!r||r.failure)throw Error();
+    return r;
+  }
+  async function act(cmd,auto=false){
+    if(busy)return;
+    clearTimeout(timer);
+    busy=true;draw();
+    if(!auto)note.textContent='';
+    try{
+      if(cmd==='html'||cmd==='csv'){
+        const parts=[];let name='',pos=0;
+        note.textContent=t('準備中…|Preparing…');
+        while(true){
+          const chunk=await request(cmd,name,pos);
+          if(!chunk.data||chunk.offset<=pos)throw Error();
+          name=chunk.name;pos=chunk.offset;
+          parts.push(Uint8Array.from(atob(chunk.data),v=>v.charCodeAt(0)));
+          note.textContent=Math.floor(100*pos/chunk.size)+'%';
+          if(pos>=chunk.size)break;
+        }
+        const a=document.createElement('a');
+        a.href=URL.createObjectURL(new Blob(parts,{type:cmd==='csv'?'text/csv':'text/html'}));
+        a.download=name;root.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
+        note.textContent=t('ダウンロード開始 · |Download started · ')+name;
+      }else{
+        state=await request(cmd);note.textContent='';
+      }
+    }catch{
+      note.textContent=t('通信または保存に失敗しました。「状況を更新」で確認してください。|Request failed. Check the connection and refresh.');
+    }finally{
+      busy=false;draw();
+      if(state.running&&root.isConnected)timer=setTimeout(()=>act('status',true),3000);
+    }
+  }
+  lang.onchange=draw;
+  root.querySelectorAll('button').forEach(b=>b.onclick=()=>act(b.dataset.cmd));
+  act('status');
+})();
+</script>

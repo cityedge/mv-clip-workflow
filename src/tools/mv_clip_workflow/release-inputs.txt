@@ -120,10 +120,14 @@ tools/ltx_mv_dual/select_images.js
 tools/ltx_mv_dual/select_images.py
 tools/ltx_mv_dual/select_local.md
 tools/ltx_mv_dual/select_local.py
+tools/ltx_mv_dual/select_monitor.py
+tools/ltx_mv_dual/select_msr.js
 tools/ltx_mv_dual/select_panel.html
 tools/ltx_mv_dual/select_playhead.css
 tools/ltx_mv_dual/select_policy.py
 tools/ltx_mv_dual/select_previews.js
+tools/ltx_mv_dual/select_probe.html
+tools/ltx_mv_dual/select_probe.py
 tools/ltx_mv_dual/select_review.css
 tools/ltx_mv_dual/select_review.html
 tools/ltx_mv_dual/select_review.js

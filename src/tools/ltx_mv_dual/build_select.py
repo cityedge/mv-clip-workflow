@@ -1,13 +1,14 @@
 """Build the standalone #11 GPU trial. The #09 bundle stays reproducible."""
 import ast
 import json
+import textwrap
 
 import build_repair as base
 import build_upscale
 
 read, replace = base.read, base.replace
 GPU = '11_Generate_Clips_GPU_Selective_Trial.ipynb'
-VERSION = 'v1.1.0'
+VERSION = 'v1.2.0'
 OUTPUT = base.OUTPUT.parent/('Colab_MV_Trial_'+VERSION)/GPU
 PARAMS = '''#@title ① 使用するモデルを選んで起動 / Select models and start
 #@markdown **LTX を1つ以上選択・人物参照込み / Select at least one LTX engine, including person reference**
@@ -27,7 +28,25 @@ def section(source, start, end, body):
     return replace(source, source[first:last], body)
 
 
+def monitor_transport(rt):
+    return replace(rt, 'connection = websocket.create_connection(',
+                   'from select_monitor import PromptMonitor\n        connection = PromptMonitor(self, ')
+
+
 def runtime(rt):
+    rt = monitor_transport(rt)
+    rt = replace(rt, 'entry = self.api("/history/" + prompt_id).get(prompt_id)',
+                 'entry = connection.history(prompt_id, deadline)')
+    # Only the MV Generator disables the inherited post-job flush. On the
+    # pinned ComfyUI even free_memory=True alone can unload every model.
+    rt = replace(rt, 'if action == "generate":\n                    self.api("/free",',
+                 'if action == "generate" and self.preferences["free_after_generate"]:\n                    self.last_free_request = time.monotonic()\n                    self.api("/free",')
+    rt = replace(rt, 'if not self.ready and not resume_cancelled:',
+                 'if not self.ready and not resume_cancelled and not (action == "generate" and self.engine_exited()):')
+    rt = replace(rt, 'if not self.ready and action == "generate":',
+                 'if not self.ready and action == "generate" and not self.engine_exited():')
+    rt = replace(rt, 'if prompt_id:\n                try:\n                    self.api("/queue",',
+                 'if prompt_id and not self.engine_exited():\n                try:\n                    self.api("/queue",')
     # The shared exception handler also handles a partially accepted prompt.
     rt = section(rt, '                if prompt_id:\n                    self.api("/queue",',
                  '                raise RuntimeError("生成条件を受理できません', '')
@@ -88,7 +107,7 @@ def runtime(rt):
     # A manual restart has its own status, even when the last job was a face repair.
     rt = replace(rt, 'busy=True, manual_restart=True, phase="restarting"',
                  'busy=True, manual_restart=True, operation="restart", phase="restarting"')
-    return replace(rt, '        markup, script = html.split', '''        config = dict(engines=self.engines, repair=self.model_loader.repair, english=self.loader_language=='en', settings=self.settings_info(), manualRestart=True)
+    return replace(rt, '        markup, script = html.split', '''        config = dict(engines=self.engines, repair=self.model_loader.repair, english=self.loader_language=='en', settings=self.settings_info(), manualRestart=True, managedBackend=True)
         html = html.replace('__SESSION_11__', json.dumps(config))
         markup, script = html.split''')
 
@@ -107,6 +126,85 @@ def loader(src):
     src = replace(src, '            stop = threading.Event()', '            stop = self.cancel')
     return replace(src, '        self.confirm(headers=True)', '''        self.panel.phase("モデル参照先を確認 / Checking model locations")
         self.confirm(headers=True)''')
+
+
+def attach_msr_padding(bundle):
+    # Resolve the override only for a concrete engine. Drafts keep both choices.
+    ref = replace(bundle['reference.py'], '    for key, (default, low, high) in LIMITS.items():',
+        """    pre = raw.get('msr_pre')
+    if pre is not None and (type(pre) is not int or not 0 <= pre <= 24):
+        raise ValueError('MSR前フレームは0〜24 / MSR pre-frames must be 0–24')
+    values['msr_pre'] = pre
+    for key, (default, low, high) in LIMITS.items():""")
+    bundle['reference.py'] = ref + """
+
+
+def effective_padding(handles, tag, ref, standard):
+    if tag == 'LTX25' and ref['enabled']:
+        pre = ref['msr_pre']
+        return dict(handles, pre=standard if pre is None else pre)
+    return handles
+"""
+    bundle['workspace_media.py'] = replace(bundle['workspace_media.py'],
+        "                values['padding'] = padding(values['padding'], default)",
+        """                from reference import effective_padding, settings
+                from dual_engine import resolve
+                # DualEngine rechecks a submitted project default before enqueueing.
+                tag = resolve(values.get('engine','inherit'),
+                              values.get('engine_default') or self.default_engine(ctx['folder']))
+                values['padding'] = effective_padding(padding(values['padding'], default), tag,
+                    settings(values.get('reference')), self.preferences['msr_pre'])""")
+    repair = replace(bundle['repair.py'], 'def check_cut(row, prefs, portraits, defaults=ZERO):',
+        'def check_cut(row, prefs, portraits, defaults, engine, msr_pre):')
+    repair = replace(repair, "        handles = padding(row['padding'], defaults)",
+        """        from reference import effective_padding
+        from dual_engine import resolve
+        row.update(reference_enabled=ref['enabled'], msr_pre=ref['msr_pre'])
+        handles = effective_padding(padding(row['padding'], defaults),
+                                    resolve(row['engine_choice'],engine), ref, msr_pre)""")
+    bundle['repair.py'] = replace(repair, "info['reference_files'], info['padding_default'])",
+        "info['reference_files'], info['padding_default'],\n                                         info['engine_default'], self.preferences['msr_pre'])")
+
+    form = bundle['form.html']
+    def change(old,new):
+        nonlocal form
+        form = replace(form,old,new)
+    change('aria-label="前フレーム / Pre-frames"></select>',
+           'aria-label="前フレーム / Pre-frames"></select><output id="msrApplied" hidden></output>')
+    change('    <div class="pair" id="strengths">', '''    <div class="pair" id="strengths">
+     <label><span data-t="MSR 前フレーム|MSR pre-frames"></span><select data-field id="msrPre"></select></label>''')
+    change('</style>', '''#mv09 #msrApplied{display:flex;align-items:center;min-height:32px;padding:0 5px;color:var(--accent);background:#15252c;border:1px solid #34595b;border-radius:6px;font-size:12px;white-space:nowrap}
+#mv09 #strengths:has(#msrPre):has(label:nth-child(3):not([hidden])){grid-template-columns:1.25fr 1fr 1fr}
+@container single (max-width:360px){#mv09 #strengths:has(#msrPre):has(label:nth-child(3):not([hidden])){grid-template-columns:1fr 1fr}}
+</style>''')
+    change("function framePlan(seconds,pad){\n  const pre=pad?.pre", read('select_msr.js')+
+           "\nfunction framePlan(seconds,pad,cut){\n  const pre=msrOverride(cut)??pad?.pre")
+    change("  const frames=Array.from({length:25},(_,i)=>[String(i),i+'F']);",
+        """  const frames=Array.from({length:25},(_,i)=>[String(i),i+'F']);
+  options($('msrPre'),[['inherit',t('標準 · |Default · ')+policy.current().msr_pre+'F'],...frames],$('msrPre').value);""")
+    change("function refLabel(){", "function refLabel(){\n  msrLabel();")
+    change("#refEnabled,#refFile,#strengths input", "#refEnabled,#refFile,#strengths input,#msrPre")
+    change("  for(const el of all('[data-field]'))el.disabled=blocked||!ready;",
+        """  for(const el of all('[data-field]'))el.disabled=blocked||!ready;
+  if(msrOverride()!=null)$('preChoice').disabled=true;""")
+    change("reference:pick(ref,['enabled','msr1','msr2','lora','guidance']),",
+        """reference:pick(ref,['enabled','msr1','msr2','lora','guidance','msr_pre']),
+         effective_pre_frames:msrOverride()??v.padding?.pre??defaultPads.pre,""")
+    change("padding:padChoice(),padding_default:defaultPads},",
+           "padding:padChoice(),padding_default:defaultPads,effective_pre_frames:msrOverride()??padChoice().pre??defaultPads.pre},")
+    change("  delete v.reference_files;", "  v.reference.msr_pre=msrChoice();\n  delete v.reference_files;")
+    change("  refs=v.reference_files||[];", "  $('msrPre').value=String(v.reference.msr_pre??'inherit');\n  refs=v.reference_files||[];")
+    form = form.replace('c.padding=v.padding;', 'c.padding=v.padding;c.reference_enabled=v.reference.enabled;c.msr_pre=v.reference.msr_pre;')
+    change("framePlan(duration,c.padding)", "framePlan(duration,c.padding,c)")
+    change("  try{defaultEngine=await call('engine_default',{folder,engine:$('engineDefault').value});}",
+           "  try{defaultEngine=await call('engine_default',{folder,engine:$('engineDefault').value});refreshPaddingIssues();}")
+    form = section(form,"    for(const c of cuts)if(!c.issue||c.issue==='padding'){",
+                   "  }finally{setChoices();}", "    refreshPaddingIssues();\n")
+    change("  if(c.issue&&!livePortrait)return c.issue;", """  if(c.issue&&c.issue!=='padding'&&!livePortrait)return c.issue;
+  if(framePlan(c.run_seconds??c.seconds,c.padding,c).total>720)return 'padding';""")
+    change("  $('refHint').textContent=msr?t('pic1", "  $('refHint').textContent=msr?t('人物参照時はMSRの前フレームを優先します。pic1")
+    change("|Missing pic1 instructions", "|With a portrait, MSR pre-frames override normal pre-frames. Missing pic1 instructions")
+    bundle['form.html'] = form
 
 
 def cut_controls(form):
@@ -263,13 +361,16 @@ def advanced_settings(form):
     form = replace(form,"  $('tiled').checked=!!v.tiled;\n",'')
     form = section(form,"  $('guide').hidden=","  refs=v.reference_files", '')
     form = replace(form,",tiled:$('tiled').checked,guide_memory:scene.mode==='flf2v'&&$('guideMemory').checked", '')
-    form = replace(form,"  status.push(active,stopping?", """  if(state.frame_plan?.retry_reason&&state.operation==='generate')
+    form = replace(form,"  status.push(active,stopping?", """  if(!state.busy&&state.backend?.stopped)
+    status.push(t('ComfyUI停止・次の生成時に復旧|ComfyUI stopped · recovery on next generation'));
+  if(state.frame_plan?.retry_reason&&state.operation==='generate')
     status.push(t('自動再試行 1/1|Auto retry 1/1'));
   status.push(active,stopping?""")
     form = replace(form, "    batch.saved++;current()", "    if(state.frame_plan?.retry_reason)batch.recovered=(batch.recovered||0)+1;\n      batch.saved++;current()")
     form = replace(form, "+batch.saved+'/'+items.length);", "+batch.saved+'/'+items.length+(batch.recovered?t(' · 再試行成功 | · Recovered ')+batch.recovered:''));")
     form = replace(form, "'audio_mode','guide_memory','tiled','method'", "'audio_mode','method'")
-    form = replace(form,'{engine_effective:activeEngine()', '{runtime_settings:policy.current(),engine_effective:activeEngine()')
+    form = replace(form,'    job.cut=cutId(v.mv_context',"""    job.runtime_settings=policy.current();
+    job.cut=cutId(v.mv_context""")
     return form
 
 
@@ -696,6 +797,25 @@ def attach_stills(bundle):
     bundle['form.html'] = form
 
 
+def add_probe(nb):
+    # Keep the optional tool outside the setup bundle (also used on Windows).
+    header = 'mv-precision-probe'
+    title = ('## トラブルシューティング用・精密計測ツール / Troubleshooting · Memory trace\n\n'
+             '任意。①の後で実行し「計測開始」→ ②で操作 → 最後の処理から約60秒待って「計測終了」。'
+             'ランタイムを削除する前に結果を保存してください。\n\n'
+             'Optional. After ①, run this cell and start recording. Use ②, wait about 60 seconds after the last operation, '
+             'then stop and download before deleting the runtime.\n')
+    code = ('#@title 精密計測パネルを開く / Open memory recorder {display-mode: "form"}\n'
+            'def _mv_open_probe(app):\n' + textwrap.indent(read('select_probe.py'), '    ') +
+            f'\n    panel(app, {read("select_probe.html")!r}, {VERSION!r})\n'
+            '_mv_open_probe(globals().get("_LTX25"))\n')
+    nb['metadata']['colab'].setdefault('collapsed_sections', []).append(header)
+    nb['cells'].extend([
+        dict(id=header, cell_type='markdown', metadata={'id':header}, source=title.splitlines(True)),
+        dict(id='mv-probe-panel', cell_type='code', metadata={'cellView':'form'}, outputs=[],
+             execution_count=None, source=code.splitlines(True))])
+
+
 def notebook():
     nb = base.gpu_notebook()
     bundle = base.ref.dual.extract_bundle(nb)
@@ -752,6 +872,9 @@ def notebook():
     attach_images(bundle)
     attach_review(bundle)
     attach_stills(bundle)
+    attach_msr_padding(bundle)
+    bundle['repair.py'] = replace(bundle['repair.py'], "cut=ctx['cut_id'],\n",
+                                  "cut=ctx['cut_id'], mode=values.get('mode','i2v'),\n")
     bundle['reference_files.py'] = replace(replace(bundle['reference_files.py'],
         'def verified_node_files(models):','def verified_node_files(models, directories):'),
         '    for spec in NODES:', '''    for spec in NODES:
@@ -764,7 +887,7 @@ def notebook():
         bundle[name] = bundle[name].replace('06を再実行','10を再実行').replace('rerun 06','rerun 10')\
             .replace('08を再実行','10を再実行').replace('Rerun 08','Rerun 10').replace('08のファイル','10のファイル')
     bundle['ltx25_runtime.py'] = replace(bundle['ltx25_runtime.py'], 'install_reference_nodes, check_reference_nodes,', 'install_reference_nodes,')
-    for filename in ('select_session.py','select_progress.py','select_panel.html','select_policy.py','select_takes.py'):
+    for filename in ('select_session.py','select_progress.py','select_panel.html','select_policy.py','select_monitor.py','select_takes.py'):
         bundle[filename] = read(filename)
     setup = replace(setup, original, repr(bundle))
     setup = PARAMS+setup[setup.index('DRIVE_ROOT = "'):]
@@ -793,6 +916,12 @@ except Exception as _problem:
                     '「1カット」の生成方式の右で、前フレーム・後フレームをそれぞれ標準または0〜24Fに設定します。')
     guide = replace(guide,'In Single → Details, choose Default or 0–24 frames independently.',
                     'In Single, use Pre-frames and Post-frames next to Method. Choose Default or 0–24 frames independently.')
+    guide = replace(guide,'前・後とも初期値は0Fです。','通常は前・後とも初期値は0Fです。')
+    guide = replace(guide,'冒頭が乱れる場合は前を3〜8F、',
+                    'LTX 2.5で人物参照を使うときだけ、通常の前フレームは「MSR 前フレーム」に切り替わります。冒頭の乱れを避けるため初期値は12Fです。「詳細設定」で標準値を、「カット詳細」でそのカットの値を変更できます。')
+    guide = replace(guide,'Pre and Post default to 0F.', 'Normal pre-frames and post-frames default to 0F.')
+    guide = replace(guide,'Try 3–8 frames before a distorted opening or a few after an abrupt vocal ending.',
+                    'With an LTX 2.5 person reference, MSR overrides normal pre-frames to trim opening artifacts. Change the 12F default in Advanced settings or override it in Cut details. Try a few post-frames for an abrupt vocal ending.')
     guide = replace(guide,'**テイク確認**', '''**サムネイル**　完成動画の先頭画像を作品の `thumbnails/` にJPEGで保存します。作品を開くと最新テイクの先頭画像や未生成カットの開始画像を順に先読みします。既存の動画にJPEGがない場合は、初回に動画から作成するため時間がかかります。過去テイクは選択時に読み込みます。Driveで動画を差し替えたら「動画一覧を更新」を押してください。
 
 **全編プレビューから修正**　左のカット一覧では緑の背景が編集中のカット、水色の枠が映像の再生位置です。枠は再生中（▶）も一時停止中（⏸）も表示されます。気になる場面で水色の行をクリックすると、その映像を止めたまま「1カット」で設定を開けます。再生成後は「全編プレビュー」でそのカットの最新テイクから確認できます。バッチ生成中は再生位置だけが追従し、編集は生成終了後に行えます。
@@ -848,6 +977,7 @@ The new input applies to future renders of this cut. A change since the last suc
     put('mv-startup-text', read('select_guide.md')+'\n'+guide[guide.index('②で作品'):guide.index('**Setup**')]+guide[guide.index('In ② choose'):])
     put('ltx25-02','## ② MV制作 / MV workspace\n\n①の設定を変更したらこのセルも再実行してください。 / Rerun this cell after changing ①.\n')
     nb['metadata']['colab']['name'] = GPU
+    add_probe(nb)
     return nb
 
 
