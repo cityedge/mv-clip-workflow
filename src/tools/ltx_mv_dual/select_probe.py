@@ -9,24 +9,75 @@ import time
 from pathlib import Path
 
 
+PSI = tuple(f'psi_{resource}_{scope}' for resource in ('memory', 'io') for scope in ('some', 'full'))
+VM = ('pgmajfault', 'pgscan_direct', 'pswpin', 'pswpout')
+COUNTERS = tuple(k + '_us' for k in PSI) + VM
+SCAN_ZONES = tuple('pgscan_direct_' + zone for zone in ('dma', 'dma32', 'normal', 'high', 'movable'))
+VM_FIELDS = {'oom_kill', *VM, *SCAN_ZONES}
+
+
 def fields(path, names):
     try:
         with open(path, encoding='ascii', errors='replace') as f:
-            return {s[0]: int(s[1]) for line in f if len(s := line.split()) > 1 and s[0] in names}
-    except (OSError, ValueError):
+            return {s[0]: int(s[1]) for line in f if len(s := line.split()) > 1
+                    and s[0] in names and s[1].isdecimal()}
+    except OSError:
         return {}
+
+
+def pressure(resource):
+    # The kernel reports cumulative microseconds, plus rolling percentages.
+    # Keep some/full separate: full is already included in some.
+    values = {}
+    try:
+        with open('/proc/pressure/' + resource, encoding='ascii', errors='replace') as f:
+            for line in f:
+                parts = line.split()
+                if not parts or parts[0] not in ('some', 'full'):
+                    continue
+                prefix = f'psi_{resource}_{parts[0]}'
+                for item in parts[1:]:
+                    key, _, value = item.partition('=')
+                    if key == 'total' and value.isdecimal():
+                        values[prefix + '_us'] = int(value)
+                    elif key == 'avg10':
+                        try:
+                            pct = float(value)
+                        except ValueError:
+                            continue
+                        if 0 <= pct <= 100:
+                            values[prefix + '_avg10'] = pct
+    except OSError:
+        pass
+    return values
 
 
 def memory(pid):
     m = fields('/proc/meminfo', {'MemTotal:', 'MemAvailable:'})
     p = fields(f'/proc/{pid}/status', {'VmRSS:', 'VmHWM:', 'RssAnon:', 'RssFile:'}) if pid else {}
+    vm = fields('/proc/vmstat', VM_FIELDS)
+    # Older kernels only expose per-zone counts. Exclude pgscan_direct_throttle.
+    zones = [vm[k] for k in SCAN_ZONES if k in vm]
+    if 'pgscan_direct' not in vm and zones:
+        vm['pgscan_direct'] = sum(zones)
     def mib(k):
         return round(k / 1024, 1) if k is not None else None
     free = m.get('MemAvailable:')
     used = m['MemTotal:'] - free if free is not None and 'MemTotal:' in m else None
     return dict(ram_MiB=mib(used), available_MiB=mib(free), rss_MiB=mib(p.get('VmRSS:')),
                 hwm_MiB=mib(p.get('VmHWM:')), anon_MiB=mib(p.get('RssAnon:')),
-                file_MiB=mib(p.get('RssFile:')), oom_kill=fields('/proc/vmstat', {'oom_kill'}).get('oom_kill'))
+                file_MiB=mib(p.get('RssFile:')), oom_kill=vm.get('oom_kill'),
+                **{k: vm.get(k) for k in VM}, **pressure('memory'), **pressure('io'))
+
+
+def interval_values(row, previous):
+    if not previous:
+        return
+    row['interval_ms'] = round((row['sec'] - previous['sec']) * 1000)
+    for key in COUNTERS:
+        a, b = previous.get(key), row.get(key)
+        if a is not None and b is not None and b >= a:
+            row[key + '_delta'] = b - a
 
 
 def token(value):
@@ -39,6 +90,7 @@ class Recorder:
     max_seconds = 6 * 3600
     columns = ('utc sec stage job cut task phase step mode engine method restart_reason retry_reason '
                'pid exit ram_MiB available_MiB rss_MiB hwm_MiB anon_MiB file_MiB gpu_MiB oom_kill events free_sec').split()
+    columns += ['interval_ms', *COUNTERS, *(k + '_delta' for k in COUNTERS), *(k + '_avg10' for k in PSI)]
 
     def __init__(self, app, folder):
         self.app, self.folder = app, folder
@@ -120,6 +172,9 @@ class Recorder:
                        sec=sec, stage='active' if busy else ('after' if job else 'idle'),
                        phase=token(st.get('phase')), step=token(getattr(a.recorder, 'current', None)) if busy else '',
                        pid=pid, exit=rc, gpu_MiB=None, **memory(pid if rc is None else None))
+            interval_values(row, prev)
+            if row.get('interval_ms', 0) >= 1000:
+                events.append('sample_gap')
             if gpu is not None:
                 try:
                     row['gpu_MiB'] = round(nv.nvmlDeviceGetMemoryInfo(gpu).used / 2**20, 1)
@@ -149,7 +204,7 @@ class Recorder:
                 flush_at = now + 1
             samples += 1
             for k in ('ram_MiB','gpu_MiB','rss_MiB'):
-                if row[k] is not None:
+                if row.get(k) is not None:
                     peaks[k] = max(peaks.get(k, 0), row[k])
             self.status = dict(row, peaks=peaks.copy(), samples=samples,
                                oom_delta=oom-first_oom if oom is not None else None)
@@ -190,11 +245,33 @@ def report(source, target, status):
     series = {'ram_MiB': '#6fe4c1', 'gpu_MiB': '#f8b65b', 'rss_MiB': '#84adff'}
     bins = {k: [None] * width for k in series}
     jobs, marks = {}, []
+    periods, gaps = {}, []
+    previous = None
     with source.open(encoding='utf-8', newline='') as f:
         for r in csv.DictReader(f):
             if r.get('events') is None:
                 continue
             sec = float(r['sec'])
+            # A delta covers the interval that started at the preceding sample.
+            # Keep intervals crossing a cut boundary with the original cut.
+            if previous is not None and r.get('interval_ms'):
+                key = previous['job'], previous['stage']
+                period = periods.setdefault(key, dict(start=previous['sec'], cut=previous['cut'],
+                                                       stage=previous['stage'], longest=0))
+                gap = int(r['interval_ms'])
+                period['longest'] = max(period['longest'], gap)
+                period['end'] = r['sec']
+                for k in COUNTERS:
+                    value = r.get(k + '_delta')
+                    if value:
+                        period[k] = period.get(k, 0) + int(value)
+                if gap >= 1000:
+                    gaps.append(dict(start=previous['sec'], end=r['sec'], longest=gap, cut=previous['cut'],
+                                     stage=previous['step'] or previous['stage'],
+                                     **{k: int(r[k+'_delta']) for k in COUNTERS if r.get(k+'_delta')}))
+                    gaps.sort(key=lambda g: g['longest'], reverse=True)
+                    del gaps[10:]
+            previous = r
             i = min(width-1, int(sec / span * width))
             for k, points in bins.items():
                 if r[k]:
@@ -243,6 +320,13 @@ def report(source, target, status):
                           gib(j['active']), gib(j['after']), gib(j['gpu']), j['reason'], j['result'] or '—')) for j in jobs.values()))
     events = table('秒 / s|Cut|イベント / Event|PID|終了コード / Exit|OS oom_kill',
                    (row(m) for m in marks)) if marks else 'なし / None'
+    def pressure_table(items):
+        def stalled(p, resource):
+            return ' / '.join(f'{p[k]/1e6:.3f}' if k in p else '—'
+                              for k in (f'psi_{resource}_some_us', f'psi_{resource}_full_us'))
+        return table('区間 / s|Cut|工程 / Stage|最大間隔 / ms|RAM待ち / s|I/O待ち / s|pgmajfault|pgscan_direct|pswpin|pswpout',
+                     (row((f"{p['start']}–{p['end']}", p['cut'] or '—', p['stage'], p['longest'],
+                           stalled(p, 'memory'), stalled(p, 'io'), *(p.get(k, '—') for k in VM))) for p in items))
     peaks = status.get('peaks', {})
     legend = '　'.join(f'<b style="color:{series[k]}">{label} {gib(peaks.get(k))}</b>'
                       for k,label in zip(series, ('RAM','GPU','ComfyUI RSS')))
@@ -261,6 +345,21 @@ Peak per time bin. Dashed lines mark events below. RSS overlaps system RAM.</p>
 <h2>処理別 / Operations · GiB</h2>{summary}
 <p>「処理後」は次の処理開始または計測終了までのRAM最大値です。— は未取得。<br>
 After = peak RAM until the next job or the end of recording. — = unavailable.</p>
+<h2>OS全体の待ち時間とメモリ回収 / System pressure and reclaim</h2>
+<p>RAM・I/O待ちは、少なくとも1つのタスクが待った秒数 / 実行対象の全タスクが同時に待った秒数（PSI some / full）。両者は重なるため合算しません。<br>
+RAM and I/O show seconds stalled for at least one / all non-idle tasks. Full is included in some.</p>
+{pressure_table(periods.values()) if periods else '—'}
+<p>active は処理中、after は処理後、idle は初回処理前です。pgmajfault はメジャーページフォルトの回数、
+pgscan_direct は直接回収で走査したページ数、pswpin / pswpout はスワップの読込 / 書出ページ数です。<br>
+Active = running, after = between jobs or after the last job, idle = before the first job.
+Counters show major faults, pages scanned in direct reclaim and pages swapped in / out.</p>
+<p>区間の開始時点のカット・工程に、取得できた増分のみを集計します。— は未取得です。OS全体の値から原因のプロセスは特定できません。<br>
+Only observed deltas are included, attributed to the cut and stage at the start of each interval.
+— = unavailable. System-wide figures cannot identify the responsible process.</p>
+<h2>計測間隔が1秒以上の区間 / Longest sampling gaps ≥ 1 s · Top 10</h2>
+{pressure_table(gaps) if gaps else 'なし / None'}
+<p>計測間隔は実際の記録の間隔です。生成が止まった時間を直接示すものではありません。<br>
+Gaps measure time between samples. They can include delays in the recorder itself.</p>
 <h2>イベント / Events</h2>{events}
 <p>free_request は解放要求時刻です。oom_kill はOS全体の累計で、対象プロセスを特定できません。<br>
 free_request marks the request. System-wide OOM counts do not identify the affected process.</p>''', encoding='utf-8')

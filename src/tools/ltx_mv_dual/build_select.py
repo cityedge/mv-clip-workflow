@@ -5,10 +5,11 @@ import textwrap
 
 import build_repair as base
 import build_upscale
+import build_cuts
 
 read, replace = base.read, base.replace
 GPU = '11_Generate_Clips_GPU_Selective_Trial.ipynb'
-VERSION = 'v1.2.1'
+VERSION = 'v1.3.0'
 OUTPUT = base.OUTPUT.parent/('Colab_MV_Trial_'+VERSION)/GPU
 PARAMS = '''#@title ① 使用するモデルを選んで起動 / Select models and start
 #@markdown **LTX を1つ以上選択・人物参照込み / Select at least one LTX engine, including person reference**
@@ -898,6 +899,7 @@ def notebook():
     bundle['ltx25_runtime.py'] = replace(bundle['ltx25_runtime.py'], 'install_reference_nodes, check_reference_nodes,', 'install_reference_nodes,')
     for filename in ('select_session.py','select_progress.py','select_panel.html','select_policy.py','select_monitor.py','select_takes.py'):
         bundle[filename] = read(filename)
+    build_cuts.attach(bundle, read, replace, section)
     setup = replace(setup, original, repr(bundle))
     setup = PARAMS+setup[setup.index('DRIVE_ROOT = "'):]
     setup = replace(setup,'/app_mv_repair_trial6_v','/app_mv_generator_100_v')
@@ -937,6 +939,8 @@ except Exception as _problem:
 
 **カットの選択**　左のカット一覧や前後の矢印でカットを選ぶと、「1カット」で設定を開きます。「顔補修」ではそのまま最新テイクに切り替わります。「アップスケール」では解像度を保って「個別テイク」に切り替え、最新テイクを選び、上書きのチェックを外します。テイクがなければ補修・アップスケールは実行できません。「次の未生成」は対象があれば常に「1カット」を開きます。
 
+**別撮りと追加カット**　「1カット」の番号の横でI2VとFLF2Vを切り替え、FLF2Vでは終了画像を選びます。「歌唱ガイド」で音源の有無を切り替え、カット詳細で長さや音源区間を確認します。「＋ カット追加」では白紙、既存カット、生成テイク、プレビュー中のフレームを選べます。追加カットはバッチに含み、全編プレビューからは除きます。削除しても画像や動画は残ります。作品の移動時は追加カットの定義を含む `progress/` ごと移してください。
+
 新しいバッチは左で選んだカットから始まります。開始位置を保って設定だけを直すには、中央の実行順リストでカット番号を押し、編集後に「バッチ」に戻ります。中断したバッチの残りは保持されます。
 
 **テイクごとのSeed**　右の「生成時の設定」でテイクのSeed、生成方式、前後フレームやプロンプトを確認できます。中央の「1カット」の画像や試聴は次回の生成用です。新規テイクには使用画像の縮小版も記録します。ランダム（`-1`）でも実際に使った値を `progress/` に保存します。再利用するには「コピー」を押し、「1カット」→「カット詳細」のSeed欄に貼り付けます。テイクを選ぶだけでは設定は変わりません。顔補修では補修Seedと、分かる場合は元動画のSeedを別々に表示します。履歴にSeedがない過去の動画は「記録なし」と表示します。
@@ -961,6 +965,8 @@ except Exception as _problem:
 **Edit during sequence review**　The green row is the cut in the editor. A blue outline follows the displayed video during playback (▶) and pause (⏸). Click that row to open Single and keep the current frame paused. After regenerating, click Sequence to review the new take from that cut. During a batch the outline still follows playback. Wait until the batch finishes to edit.
 
 **Selecting a cut**　Use the cut list or the previous and next arrows to open a cut in Single. Face repair stays open and selects the latest take. Upscale keeps the resolution, switches to One take, selects the latest take and clears the replacement checkbox. Both tools disable processing for cuts without a take. Next pending opens Single when a pending cut is available.
+
+**Alternate shots**　Switch I2V and FLF2V next to the cut ID in Single. Supply an end image for FLF2V. Choose No audio or a song guide and check the duration or range in Cut details. Use + Add cut to start blank, copy a cut or recorded take, or capture the current video frame. Extras participate in batches and stay out of Sequence. Removing an extra preserves the media. Keep the project's `progress/` folder when moving it.
 
 A new batch starts at the cut selected on the left. To edit a cut without changing the start, click its ID in the batch queue, then return to Batch. An interrupted queue keeps its remaining cuts.
 

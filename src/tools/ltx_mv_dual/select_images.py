@@ -51,7 +51,8 @@ def bindings(cut, rows, signature):
     saved = rows.get(cut['id'], {})
     if saved.get('fingerprint') != signature:
         return {}
-    return {slot:saved[slot] for slot, key in ROLES.items() if cut.get(key) and slot in saved}
+    # An I2V shot can gain an end image. Keep it available across mode switches.
+    return {slot:saved[slot] for slot in ROLES if slot in saved}
 
 
 def bind_images(root, original, rows, signature, available):
@@ -151,7 +152,7 @@ def gallery(root, plan, cut, role, bound, v):
     offset = min(max(0,int(v.get('offset',0))), max(0,len(files)-1)//PAGE*PAGE)
     result = dict(total=len(files), offset=offset, page=PAGE, items=[])
     if v.get('initial') and role in ROLES:
-        original = next(a for a in plan['assets'] if a['id']==cut[ROLES[role]])
+        original = next((a for a in plan['assets'] if a['id']==cut[ROLES[role]]), {})
         path = inside(root,original['path']) if original.get('path') else None
         result['original'] = preview(path,640)
         result['current'] = preview(stored(root,bound[role]),640) if role in bound else ''
@@ -313,7 +314,7 @@ def dispatch(app, action, v):
     role = v.get('role')
     if action=='mv_image_gallery' and cut and role in ('reference','repair'):
         return gallery(root,plan,cut,role,{},v)
-    if not cut or role not in ROLES or not cut.get(ROLES[role]):
+    if not cut or role not in ROLES:
         raise ValueError(INVALID)
     signature = fingerprint(plan,cut)
     rows = choices(root, plan)
@@ -326,7 +327,7 @@ def dispatch(app, action, v):
         raise ValueError(INVALID)
     kind = v.get('kind')
     if kind=='original':
-        asset = next(a for a in plan['assets'] if a['id']==cut[ROLES[role]])
+        asset = next((a for a in plan['assets'] if a['id']==cut[ROLES[role]]), {})
         if not asset.get('path') or not preview(inside(root,asset['path']),128):
             raise ValueError('元画像がありません / Original image unavailable')
         bound.pop(role,None)
@@ -340,7 +341,7 @@ def dispatch(app, action, v):
     elif kind=='project':
         path, _ = project_image(root,v)
         relative = path.relative_to(root).as_posix()
-        asset = next(a for a in plan['assets'] if a['id']==cut[ROLES[role]])
+        asset = next((a for a in plan['assets'] if a['id']==cut[ROLES[role]]), {})
         if relative == asset.get('path'):
             bound.pop(role,None)
         else:

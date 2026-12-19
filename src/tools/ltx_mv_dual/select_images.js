@@ -77,25 +77,24 @@ const imageEditor=(()=>{
       notice(t('参照画像を追加しました · |Added portrait · ')+added.name);
     });
   };
-  snap.onclick=()=>{
-    if(snap.disabled||blocked()||video.seeking||video.readyState<2||!shown)return;
+  snap.onclick=()=>{if(!snap.disabled&&!blocked())void exclusive(capture);};
+  async function capture(){
+    if(video.seeking||video.readyState<2||!shown)throw Error(t('映像を読み込んでください|Load a video first'));
     const frame=document.createElement('canvas');
     frame.width=video.videoWidth;frame.height=video.videoHeight;
     const tag=shown.split('/').pop().match(/^([a-z0-9_-]{1,80}?_T\d+)_/i)?.[1]||'video';
     const stamp={folder,project_id:current().project_id,tag,ms:Math.round(video.currentTime*1000)};
     // No await before drawImage. Loading and PNG encoding cannot move the capture time.
-    try{frame.getContext('2d').drawImage(video,0,0);}
-    catch(err){notice(err.message,true);return;}
-    void exclusive(async()=>{
-      const progress=p=>notice(t('スナップショットを保存中 |Saving snapshot ')+p);
-      progress('');
-      const png=await new Promise(resolve=>frame.toBlob(resolve,'image/png'));
-      if(!png)throw Error(t('フレームを取得できません|Could not capture this frame'));
-      await upload(new File([png],'snapshot.png',{type:'image/png'}),
-        id=>call('mv_image_snapshot',{...stamp,upload:id}),progress);
-      notice(t('スナップショット保存済み · |Snapshot saved · ')+tag+' · '+(stamp.ms/1000).toFixed(3)+'s');
-    });
-  };
+    frame.getContext('2d').drawImage(video,0,0);
+    const progress=p=>notice(t('スナップショットを保存中 |Saving snapshot ')+p);
+    progress('');
+    const png=await new Promise(resolve=>frame.toBlob(resolve,'image/png'));
+    if(!png)throw Error(t('フレームを取得できません|Could not capture this frame'));
+    const savedFrame=await upload(new File([png],'snapshot.png',{type:'image/png'}),
+      id=>call('mv_image_snapshot',{...stamp,upload:id}),progress);
+    notice(t('スナップショット保存済み · |Snapshot saved · ')+tag+' · '+(stamp.ms/1000).toFixed(3)+'s');
+    return savedFrame;
+  }
   function hint(message,error=false){
     $('imageHint').textContent=message;
     $('imageHint').classList.toggle('error',error);
@@ -237,5 +236,5 @@ const imageEditor=(()=>{
   $('imageRestore').onclick=()=>apply({kind:'original'});
   $('imageApply').onclick=()=>apply(active?.pick);
   const openPortrait=picker=>open(picker.id==='refFile'?'reference':'repair',picker);
-  return {bind,missing,sync,pickPortrait,openPortrait};
+  return {bind,missing,sync,pickPortrait,openPortrait,capture};
 })();

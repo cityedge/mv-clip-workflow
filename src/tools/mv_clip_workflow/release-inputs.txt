@@ -79,6 +79,7 @@ tools/ltx_mv_dual/Start_MV_Clip_11_Local.cmd
 tools/ltx_mv_dual/app.py
 tools/ltx_mv_dual/build.py
 tools/ltx_mv_dual/build_colab.py
+tools/ltx_mv_dual/build_cuts.py
 tools/ltx_mv_dual/build_prepare.py
 tools/ltx_mv_dual/build_reference.py
 tools/ltx_mv_dual/build_repair.py
@@ -110,6 +111,10 @@ tools/ltx_mv_dual/repair_files.py
 tools/ltx_mv_dual/repair_guide.md
 tools/ltx_mv_dual/repair_io.py
 tools/ltx_mv_dual/repair_progress.py
+tools/ltx_mv_dual/select_cuts.css
+tools/ltx_mv_dual/select_cuts.html
+tools/ltx_mv_dual/select_cuts.js
+tools/ltx_mv_dual/select_cuts.py
 tools/ltx_mv_dual/select_delete.css
 tools/ltx_mv_dual/select_delete.html
 tools/ltx_mv_dual/select_delete.js

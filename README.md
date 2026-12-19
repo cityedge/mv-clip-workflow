@@ -1,4 +1,4 @@
-# MV Clip Workflow v1.2.1
+# MV Clip Workflow v1.3.0
 
 音源と歌詞からMVのカットを企画し、人物参照を使ってクリップを生成します。Google ColabとWindows版Generatorで同じ作品フォルダーを使えます。
 
@@ -8,18 +8,21 @@
 
 | ファイル | 内容 |
 | --- | --- |
-| [標準セット ZIP](https://github.com/cityedge/mv-clip-workflow/releases/download/v1.2.1/MV_Clip_Workflow_v1.2.1.zip) | 企画・画像生成・字幕の3スキル、Prep、ColabのCPU・GPUノートブック、日英ガイド、企画例 |
-| [Windows版 Generator ZIP](https://github.com/cityedge/mv-clip-workflow/releases/download/v1.2.1/MV_Clip_Generator_Local_Windows_v1.2.1.zip) | ローカル生成用のアプリと導入資料。Python、NVIDIA GPU、ComfyUI v0.37.0以上が必要です。企画とPrepには標準セットを使います。 |
+| [標準セット ZIP](https://github.com/cityedge/mv-clip-workflow/releases/download/v1.3.0/MV_Clip_Workflow_v1.3.0.zip) | 企画・画像生成・字幕の3スキル、Prep、ColabのCPU・GPUノートブック、日英ガイド、企画例 |
+| [Windows版 Generator ZIP](https://github.com/cityedge/mv-clip-workflow/releases/download/v1.3.0/MV_Clip_Generator_Local_Windows_v1.3.0.zip) | ローカル生成用のアプリと導入資料。Python、NVIDIA GPU、ComfyUI v0.37.0以上が必要です。企画とPrepには標準セットを使います。 |
 
-どちらもモデルと制作素材は別途用意します。[リリースとSHA-256](https://github.com/cityedge/mv-clip-workflow/releases/tag/v1.2.1) · [旧版 v0.7.0](https://github.com/cityedge/mv-clip-workflow/releases/tag/v0.7.0)
+どちらもモデルと制作素材は別途用意します。[リリースとSHA-256](https://github.com/cityedge/mv-clip-workflow/releases/tag/v1.3.0) · [旧版 v0.7.0](https://github.com/cityedge/mv-clip-workflow/releases/tag/v0.7.0)
 
-## v1.2.1 の主な変更
+## v1.3.0 の主な変更
 
-- Colabで動画生成中にComfyUIが状況確認に応答しなくなると、ComfyUIを再起動し、同じ設定とSeedで最大1回再試行します。成功すればバッチを続行します。
-- 応答待ち時間の初期値は30秒です。状況確認に応答があれば、時間のかかる生成も続行します。Windows版では外部のComfyUIを自動再起動しません。
-- 作品標準が未設定で両方のエンジンが使える場合は、LTX 2.3で開きます。既存作品の再生成前には「作品標準」を確認してください。
+- **カットの変更**　「1カット」でI2VとFLF2Vを切り替え、終了画像を指定できます。「歌唱ガイド」で音源の有無も変更できます。設定はカットごとに保存され、バッチにも反映されます。
+- **別撮りを追加**　「＋ カット追加」で白紙から作るほか、既存カット、設定の記録がある生成テイク、プレビュー中のフレームを使えます。追加カットは `AD001` から採番します。一覧から削除しても、画像や生成済みの動画は残ります。
+- **同じカットを1〜4回生成**　右下の回数を選ぶと、各回を別テイクに保存します。Seedが `-1` なら毎回ランダム、固定値なら指定値から1ずつ増やします。「この生成後に停止」で現在のテイクまで保存できます。バッチは各カット1回です。
+- **Colabの精密計測**　02末尾の計測ツールに、メモリやI/Oの待ち時間、ページ回収、スワップ、計測間隔の空きを追加しました。
 
-v1.2.0の作品とモデルを引き続き使えます。Colabでは02を差し替え、新しいランタイムで①から実行してください。Windowsでは新版を別フォルダーに展開してください。[変更履歴と更新時の注意](CHANGELOG.md)
+### v1.2.1 から更新する場合
+
+Colabでは02を差し替え、新しいランタイムで①から実行します。Windows版は別フォルダーに展開してください。既存のモデルと作品を使えます。新しいカットの設定と追加カットは `progress/` に保存されます。作品を移すときは `project.json`、素材、`renders/`、`progress/` を含む作品フォルダー全体を移してください。 [変更履歴](CHANGELOG.md)
 
 ## 最初のクリップを作る
 

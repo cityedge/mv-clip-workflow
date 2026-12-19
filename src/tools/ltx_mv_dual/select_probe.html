@@ -22,6 +22,8 @@
 <div><small>OS oom_kill Δ</small><b data-val="oom_delta">—</b></div>
 </div>
 <small data-t="メモリは現在値 / 観測最大値。— は未取得。|Memory shows current / observed peak. — means unavailable."></small>
+<div><small data-t="OS待ち時間の割合（10秒平均・一部 / 全体）|OS stalls (10 s average · some / full)"></small>
+　RAM <span data-psi="memory"></span>　I/O <span data-psi="io"></span></div>
 <div data-info></div>
 <footer>
 <button data-cmd="start" data-t="計測開始|Start" disabled></button>
@@ -43,6 +45,12 @@
   function draw(){
     for(const e of root.querySelectorAll('[data-t]'))e.textContent=t(e.dataset.t);
     const s=state.sample||{}, sec=Math.floor(s.sec||0);
+    for(const e of root.querySelectorAll('[data-psi]')){
+      e.textContent=['some','full'].map(scope=>{
+        const v=s['psi_'+e.dataset.psi+'_'+scope+'_avg10'];
+        return v==null?'—':v.toFixed(2)+'%';
+      }).join(' / ');
+    }
     $('[data-state]').textContent=state.error?t('計測エラー|Recorder error'):state.running?t('● 計測中|● Recording'):
       s.events?.includes('limit')?t('上限で終了|Time limit reached'):state.ready?t('計測終了|Stopped'):t('待機中|Idle');
     for(const e of root.querySelectorAll('[data-val]')){

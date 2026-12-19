@@ -1,0 +1,16 @@
+#mv09 #cutDialog{color:inherit;background:#171e28;border:1px solid #455672;border-radius:10px;width:min(465px,92vw);max-height:90vh;overflow:auto;padding:15px;font-size:13px}
+#mv09 #cutDialog::backdrop{background:#050911bd}
+#mv09 #extraForm{display:grid;gap:10px;margin:10px 0}
+#mv09 #extraForm label{min-width:0}
+#mv09 #extraForm select,#mv09 #extraLabel{width:100%}
+#mv09 #extraGroups{display:grid;gap:6px;padding:10px;border:1px solid var(--line);border-radius:6px}
+#mv09 #extraStatus{color:var(--warn);overflow-wrap:anywhere}
+#mv09 #extraApply{flex-shrink:0}
+#mv09 #extraApply.remove,#mv09 #removeCut{color:#ffbdb8;background:#36242d;border-color:#79505a}
+#mv09 #addCut{margin-top:4px;padding:3px;font-size:11px;color:var(--accent);flex-shrink:0}
+#mv09 #cutMode,#mv09 #removeCut{width:auto;min-height:26px;padding:2px 5px;font-size:12px}
+#mv09 #section{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#mv09 #headline #range{white-space:nowrap}
+#mv09 #cutList .extras{display:block;margin:6px 0 3px;color:var(--accent);border-top:1px solid var(--line);padding-top:5px}
+#mv09 #images button.empty{color:var(--warn);border:1px dashed currentColor;justify-content:center}
+@media(max-width:850px){#mv09 #addCut{margin:0}#mv09 #extraGroups{gap:3px}}

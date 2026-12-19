@@ -1,4 +1,23 @@
-# MV Clip Workflow v1.2.1
+# MV Clip Workflow v1.3.0
+
+## v1.3.0 の主な変更
+
+- **カットの変更**　「1カット」でI2VとFLF2Vを切り替え、終了画像を指定できます。「歌唱ガイド」で音源の有無も変更できます。設定はカットごとに保存され、バッチにも反映されます。
+- **別撮りを追加**　「＋ カット追加」で白紙から作るほか、既存カット、設定の記録がある生成テイク、プレビュー中のフレームを使えます。追加カットは `AD001` から採番します。一覧から削除しても、画像や生成済みの動画は残ります。
+- **同じカットを1〜4回生成**　右下の回数を選ぶと、各回を別テイクに保存します。Seedが `-1` なら毎回ランダム、固定値なら指定値から1ずつ増やします。「この生成後に停止」で現在のテイクまで保存できます。バッチは各カット1回です。
+- **Colabの精密計測**　02末尾の計測ツールに、メモリやI/Oの待ち時間、ページ回収、スワップ、計測間隔の空きを追加しました。
+
+### v1.2.1 から更新する場合
+
+Colabでは02を差し替え、新しいランタイムで①から実行します。Windows版は別フォルダーに展開してください。既存のモデルと作品を使えます。新しいカットの設定と追加カットは `progress/` に保存されます。作品を移すときは `project.json`、素材、`renders/`、`progress/` を含む作品フォルダー全体を移してください。
+
+### English
+
+- Switch between I2V and FLF2V, set the end image and turn audio on or off in Single. Batch uses the saved choices.
+- Add alternate shots from scratch, a cut, a take with recorded settings or a preview frame. IDs start at `AD001`. Removing an extra keeps its media.
+- Generate up to four takes of one cut. Seed `-1` draws a new random value each time. A fixed seed increments by one. Stop after take finishes the current take. Batch runs each cut once.
+- The optional Colab diagnostics in 02 now include memory and I/O pressure, reclaim, swapping and sampling gaps.
+- Replace notebook 02 and start a fresh runtime, or extract the Windows ZIP into a new folder. Reuse existing models. Move the entire project folder, including `progress/`, to keep added cuts and settings.
 
 ## v1.2.1 の主な変更
 

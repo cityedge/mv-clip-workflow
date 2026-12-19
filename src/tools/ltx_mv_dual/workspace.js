@@ -121,6 +121,8 @@ function refLabel(){
 }
 function localize(){
   root.lang=$('language').value;
+  $('takeCount').setAttribute('aria-label',t('生成回数|Number of takes'));
+  $('takeCount').title=t('生成回数 · Seedは−1なら毎回ランダム、固定なら1ずつ加算。実行後は1回に戻ります。|Number of takes · Random each time for −1, otherwise increment the seed by 1. Resets to 1 after use.');
   for(const el of all('[data-t]'))el.textContent=t(el.dataset.t);
   setChoices();portraits();drawCuts();drawSources(true);viewer.localize();layout();
   if(tab==='monitor')updateLog(lastLog,lastLogStatus);
@@ -199,14 +201,14 @@ function drawQueue(){
   root.querySelector('.counts').hidden=$('batchOptions').hidden=remaining||!!batch;
   if(remaining)$('resumeFrom').textContent=t('再開位置 |Resume at ')+pending[0];
   const duration=items.reduce((n,c)=>n+(c.run_seconds??c.seconds),0);
-  $('queueCount').textContent=items.length+t(' 件 · | cuts · ')+duration.toFixed(1)+' s';
+  $('queueCount').textContent=items.length+(batch?.repeat?t(' 回 · | takes · '):t(' 件 · | cuts · '))+duration.toFixed(1)+' s';
   for(const b of all('[data-count]'))b.setAttribute('aria-pressed',String(count(b)===limit));
   const rows=items.map((c,i)=>{
     const row=document.createElement('div'),loaded=hasScene()&&c.id===selected;
     const issue=problem(c),action=i<(batch?.saved||0)?t('保存済み|Saved'):issue?issueLabel(issue):
       c.media_changed?t('素材変更|Changed'):c.completed?t('再生成|Retake'):t('新規|New');
-    const open=text('button',c.id);
-    const savedName=batch?.takes.get(c.id);
+    const entry=batch?.takes.get(i),savedName=entry?.name;
+    const open=text('button',batch?.repeat?takeId(entry)||((i+1)+'/'+items.length):c.id);
     open.title=savedName?t('保存したテイクを再生|Play saved take'):t('設定を開く|Open settings');
     open.disabled=!savedName&&(occupied()||!c.ready);
     if(c.ready&&!batch)open.dataset.edit='';
@@ -226,7 +228,7 @@ function drawQueue(){
       text('span',engine(loaded?activeEngine():resolve(c.engine_choice,defaultEngine))),
       text('span',method(loaded?activeMethod():resolve(c.method_choice,defaultMethod))),
       text('span',(savedName?'▶ ':'')+action+(c.portrait&&!issue?t(' · 参照| · Ref'):''),issue?'warn':''));
-    if(batch?.cut===c.id)row.classList.add('active');
+    if(batch?.cut===c.id&&i===batch.saved)row.classList.add('active');
     return row;
   });
   $('queue').replaceChildren(...rows);
@@ -243,8 +245,10 @@ function drawQueue(){
 function batchInfo(){
   const b=batch||batchSummary;
   if(!b)return '';
+  const elapsed=stamp(((b.end??Date.now())-b.start)/1000);
+  if(b.repeat)return t('連続生成 |Multiple takes ')+elapsed+' · '+t('保存済み |Saved ')+b.saved+'/'+b.items.length;
   const left=b.items.length-b.saved,next=b.items[b.saved+(batch?1:0)];
-  return [t('バッチ |Batch ')+stamp(((b.end??Date.now())-b.start)/1000),
+  return [t('バッチ |Batch ')+elapsed,
     t('残り |Remaining ')+left,next&&t('次 |Next ')+next.id,
     tab==='batch'&&batch?.saved&&t('保存済みの番号で再生|Click a saved ID to play')].filter(Boolean).join(' · ');
 }
@@ -309,8 +313,10 @@ function controls(){
     tab==='face'?(source()?selected+' '+takeId(source())+t(' を補修| · Repair'):t('テイク未選択|No source take')):
     selected?selected+(current()?.completed?t(' を再生成| · Retake'):t(' を生成| · Generate')):t('生成|Generate');
   $('retry').hidden=!retry()||!!state.busy;$('retry').disabled=lock||finished;
+  $('takeCount').hidden=tab!=='one'||run.hidden;
   $('mvDrain').hidden=!batch;$('mvDrain').disabled=!!batch?.cancel;
-  $('mvDrain').textContent=batch?.drain?t('停止予約を解除|Keep running'):t('このカット後に停止|Stop after cut');
+  $('mvDrain').textContent=batch?.drain?t('停止予約を解除|Keep running'):
+    batch?.repeat?t('この生成後に停止|Stop after take'):t('このカット後に停止|Stop after cut');
   $('cancel').hidden=!(state.busy||batch||submitting)||state.manual_restart;
   $('cancel').disabled=stopping||(!batch&&(!state.busy||['saving','restarting'].includes(state.phase)));
   viewer.sync();
@@ -587,7 +593,8 @@ function showState(){
   const parts=message.match(/^(.+?) \/ ([A-Za-z].*)$/);
   const localized=parts?parts[root.lang==='ja'?1:2]:message;
   const active=batch?.cut||(state.busy&&['generate','repair'].includes(state.operation)?job?.cut:'');
-  const status=batch?[t('保存済み |Saved ')+batch.saved+'/'+batch.items.length,batch.drain&&t('停止予約済み|Stopping after cut')]:[];
+  const status=batch?[t('保存済み |Saved ')+batch.saved+'/'+batch.items.length,
+    batch.drain&&(batch.repeat?t('停止予約済み|Stopping after take'):t('停止予約済み|Stopping after cut'))]:[];
   const summary=state.operation==='repair'&&state.repair_file&&!state.busy&&!state.error
     ?t('補修を保存しました|Repaired take saved'):localized;
   status.push(active,stopping?t('中止処理中…|Cancelling…'):submitting?t('受付中…|Starting…'):summary,
@@ -685,28 +692,59 @@ async function beginBatch(){
   if(!items.length){notice(t('対象のカットがありません。|No eligible cuts.'));return;}
   const bad=items.find(problem);
   if(bad)throw Error(bad.id+' · '+issueLabel(problem(bad)));
-  batch={items,cut:'',saved:0,takes:new Map(),drain:false,cancel:false,start:Date.now()};
-  pending=batchSummary=null;
+  pending=null;
+  return runSeries(items);
+}
+function repeatCut(v,n){
+  const max=Number.MAX_SAFE_INTEGER-(n-1);
+  if(Number(v.seed)>max){
+    go('one');details=true;
+    throw Error(selected+' · '+n+t('回生成するには、Seedを次の値以下にしてください · | takes require a starting seed no higher than ')+max);
+  }
+  $('takeCount').value='1';
+  return runSeries(Array(n).fill(current()),v);
+}
+function markSaved(id){
+  if(!pending?.includes(id))return;
+  pending=pending.filter(key=>key!==id);if(!pending.length)pending=null;
+  if(batchSummary&&!batchSummary.repeat)batchSummary.saved++;
+}
+async function runSeries(items,settings=null){
+  // A repeat run uses one snapshot, even when started on the previewed cut.
+  // Only a normal batch loads other cuts or creates a resumable cut list.
+  const repeat=!!settings;
+  batch={items,repeat,cut:'',saved:0,takes:new Map(),drain:false,cancel:false,start:Date.now()};
+  batchSummary=null;
   viewer.startBatch();
   let latest='';
   try{
-    for(const c of items){
+    for(const [i,c] of items.entries()){
       if(batch.drain||batch.cancel||!root.isConnected)break;
       batch.cut=c.id;drawCuts();layout();
-      await selectCut(c.id);
-      if(batch.cancel||!root.isConnected)break;
-      const v=values();validateGeneration(v);
+      let v;
+      if(repeat){
+        const seed=Number(settings.seed);
+        v={...settings,seed:seed===-1?'-1':String(seed+i)};
+      }else{
+        await selectCut(c.id);
+        if(batch.cancel||!root.isConnected)break;
+        v=values();validateGeneration(v);
+      }
       if(!await dispatch('mv_generate',v))break;
       latest=state.result.drive?.split(/[\\/]/).pop();
       batch.saved++;current().completed=true;current().media_changed=false;drawCuts();
       const entry=state.result.preview_take;
-      if(entry)batch.takes.set(c.id,entry.name);
+      if(repeat)markSaved(c.id);
+      if(entry)batch.takes.set(i,{name:entry.name,take:entry.take});
       viewer.savedTake(c,entry);
     }
-    if(!state.error)notice((batch.cancel||batch.drain?t('停止 · |Stopped · '):'')+t('バッチ保存済み |Batch saved ')+batch.saved+'/'+items.length);
+    if(!state.error)notice((batch.cancel||batch.drain?t('停止 · |Stopped · '):'')+
+      (repeat?t('テイク保存済み |Takes saved '):t('バッチ保存済み |Batch saved '))+batch.saved+'/'+items.length);
   }finally{
-    const remaining=items.slice(batch.saved).map(c=>c.id);
-    pending=remaining.length?remaining:null;
+    if(!repeat){
+      const remaining=items.slice(batch.saved).map(c=>c.id);
+      pending=remaining.length?remaining:null;
+    }
     batchSummary={...batch,end:Date.now()};
     const prefer=batch.saved&&items[batch.saved-1].id===selected?latest:'';
     batch=null;drawCuts();
@@ -726,8 +764,11 @@ async function run(action){
   let v={};
   if(action==='mv_generate'||action==='preview'){
     v=values();
-    if(action==='mv_generate')validateGeneration(v);
-    else v.method=activeMethod();
+    if(action==='mv_generate'){
+      validateGeneration(v);
+      const n=Number($('takeCount').value);
+      if(n>1)return repeatCut(v,n);
+    }else v.method=activeMethod();
   }
   if(action==='repair')v=repairValues();
   if(!await dispatch(action,v))return;
@@ -742,10 +783,8 @@ async function run(action){
   if(action==='repair'||action==='repair_retry'){
     result={folder:state.workspace_job.folder,source:state.workspace_job.source,name:state.repair_file};
   }
-  if(['mv_generate','retry_save'].includes(action)&&pending?.includes(state.mv_cut_id)){
-    pending=pending.filter(id=>id!==state.mv_cut_id);if(!pending.length)pending=null;
-    if(batchSummary)batchSummary.saved++;
-  }
+  if(['mv_generate','retry_save'].includes(action))markSaved(state.mv_cut_id);
+  if(action==='retry_save'&&batchSummary?.repeat&&batchSummary.cut===state.mv_cut_id)batchSummary.saved++;
   if(!folder){await project('',true);return;}
   await listCuts();
   void viewer.refresh(false,action==='repair'||action==='repair_retry'?result.source:state.result?.drive?.split(/[\\/]/).pop());

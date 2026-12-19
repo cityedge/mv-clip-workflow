@@ -1,0 +1,28 @@
+<dialog id="cutDialog" aria-labelledby="extraTitle">
+ <div class="line"><strong id="extraTitle"></strong><button id="extraClose" data-t="閉じる|Close"></button></div>
+ <div id="extraForm">
+  <label><span data-t="カット名（任意）|Label (optional)"></span><input id="extraLabel" maxlength="100" autocomplete="off"></label>
+  <label><span data-t="作成方法|Create from"></span>
+   <select id="extraType">
+    <option value="blank" data-t="白紙から作成|Blank"></option>
+    <option value="copy" data-t="既存カットから複製|Current cut settings"></option>
+    <option value="take" data-t="テイクの生成時設定から複製|Saved take settings"></option>
+    <option value="frame" data-t="プレビューの現在のフレームから作成|Current preview frame"></option>
+   </select>
+  </label>
+  <label id="extraFrom"><span data-t="コピー元|Source cut"></span><select id="extraSource"></select></label>
+  <label id="extraVideo"><span data-t="生成テイク|Generation take"></span><select id="extraTake"></select></label>
+  <fieldset id="extraGroups">
+   <legend data-t="コピーする設定|Include"></legend>
+   <label class="check"><input type="checkbox" value="prompt"><span data-t="動画プロンプト|Video prompt"></span></label>
+   <label class="check"><input type="checkbox" value="images"><span data-t="I2V／FLF2V・開始／終了画像|Mode and images"></span></label>
+   <label class="check"><input type="checkbox" value="reference"><span data-t="人物参照・強度|Person reference and strengths"></span></label>
+   <label class="check"><input type="checkbox" value="audio"><span data-t="音源・区間・長さ|Audio, range and duration"></span></label>
+   <label class="check"><input type="checkbox" value="settings"><span data-t="エンジン・生成方式・前後・サイズ・配置|Engine, method, handles, size and fit"></span></label>
+   <label class="check"><input type="checkbox" value="seed"><span data-t="シード値|Seed"></span></label>
+  </fieldset>
+  <small data-t="本編の長さは変わりません。画像は同じファイルを参照します。|The timeline stays unchanged. Image files are shared."></small>
+ </div>
+ <p id="extraWarning"></p>
+ <div class="line"><small id="extraStatus" role="status"></small><button class="primary" id="extraApply"></button></div>
+</dialog>

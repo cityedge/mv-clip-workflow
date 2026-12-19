@@ -4,6 +4,10 @@
 
 選んだ機能のうち、ファイルが不足しているものやサイズが合わないものは今回だけ無効になります。対象の機能は起動画面に、該当ファイルは「起動ログ」に表示されます。選んだLTXがどれも使えない場合は、配置済みのLTXを選び直すか、CPU版10で不足分を取得して①をやり直します。
 
+**カットの変更と追加**　「1カット」でI2VとFLF2Vを切り替え、「歌唱ガイド」で「音源なし」も選べます。FLF2Vでは終了画像を指定します。「＋ カット追加」で別撮りを作れます。作品を移す場合は `progress/` と素材も一緒に移してください。
+
+**複数テイク**　生成ボタンの横で1〜4回を選びます。Seedが−1なら毎回ランダム、固定値なら1ずつ増やします。「この生成後に停止」で現在のテイクを保存して終了します。バッチは各カット1回です。
+
 **歌唱ガイド（任意）**　ボーカル分離とアップスケールのモデルはCPU版10で必ず取得します。11では使いたいときだけ実行します。②で作品を選び、上部の「歌唱」にある「ボーカル分離」を押します。CPUで全曲を一度だけ処理します。初回のみ実行ライブラリを準備します。
 
 「要Demucs」と表示されたら、ボタンにマウスを重ねてモデルの配置先を確認してください。配置後に作品名の横の「↻」を押すと再確認できます。作品の `stems` に有効な分離結果があれば、モデルがなくても使えます。
@@ -48,6 +52,10 @@ CPU版10とGPU版11に別々のランタイムを確保できれば、11で生�
 **Setup**　Prepare the engines and optional features with CPU notebook 10. Each engine includes person reference. Existing files from 01, 03, 06 and 08 are reused. Keep models and projects under My Drive / LTX25_Colab. Use one runtime per project. Select at least one engine. Fast loading uses additional authorization with the same account and needs up to 99.3 GB plus 12 GiB reserve. Disable it for direct Drive access. Unavailable transfer groups fall back to Drive. The total includes reused weights.
 
 Setup skips selected features with missing or incorrectly sized files. The loader lists skipped features and identifies affected files in the setup log. If no selected LTX engine is complete, select an installed engine or use CPU 10 to prepare missing files and rerun ①.
+
+**Edit or add cuts**　In Single, switch between I2V and FLF2V or choose No audio under Vocal guide. Supply an end image for FLF2V. Use + Add cut to make an alternate shot. Keep `progress/` and the media when moving projects.
+
+**Multiple takes**　Choose 1–4 takes beside Generate. Seed −1 draws a random seed each time. A fixed seed increments by one. Stop after take finishes the current take. Batch runs each cut once.
 
 **Optional vocal guide**　CPU 10 always includes the required vocal separation and upscale models. Use either feature on demand in 11. Choose a project in ② and click Separate vocals next to Guide in the header. The first run prepares the library. CPU separation runs once for the whole song and saves the result under `stems` in the project. The button becomes a menu with Mix (initial default) and Vocals. Projects with valid stems show the menu immediately. Each cut can inherit or override that choice. Previews and generation use the selected guide. Saved MP4s keep the mix. Silent cuts ignore the guide.
 

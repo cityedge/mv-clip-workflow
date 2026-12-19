@@ -139,6 +139,8 @@
 #mv09 #logs{flex:1 1 245px;height:245px;overflow:auto;overflow-anchor:none;border-radius:6px;background:#0c1119;white-space:pre-wrap;overflow-wrap:anywhere;padding:10px;margin:0;font:12px/1.5 Consolas,monospace;color:#d3e1f2;user-select:text}
 #mv09 footer{border-top:1px solid var(--line);border-radius:0 0 10px 10px;position:sticky;bottom:0;z-index:2}
 #mv09 .run{flex:1 1 170px}
+#mv09 #takeCount{flex:none;width:auto;font-size:12px;min-height:35px}
+#mv09 #takeCount:not(:has(option[value="1"]:checked)){color:var(--accent);border-color:var(--accent)}
 #mv09 #run{padding:7px 14px}
 #mv09 #status{color:var(--accent);font-size:12px}
 #mv09 #notice{font-size:12px;white-space:pre-line;max-height:86px;overflow:auto;color:var(--warn)}

@@ -11,7 +11,7 @@ function voiceOptions(){
   const choice=$('voiceChoice');
   options($('voiceDefault'),opts,voiceInfo.default);
   const active=opts.find(([key])=>key===voiceInfo.default)[1];
-  options(choice,[['inherit',t('標準 · |Default · ')+active],...opts],choice.value||'inherit');
+  options(choice,[['inherit',t('標準 · |Default · ')+active],...opts,['none',t('音源なし|No audio')]],choice.value||'inherit');
   const opt=choice.querySelector('[value="vocals"]');
   opt.disabled=!vocalsReady();
   if(!vocalsReady())opt.textContent+=t('（要分離）| (separate first)');
@@ -20,7 +20,6 @@ function voiceControls(){
   const voice=voiceInfo.status;
   const preparing=state.operation==='split_vocals'&&state.busy;
   const disabled=occupied()||!!batch||!folder;
-  const sound=hasScene()&&scene.audio_mode==='file';
   const ready=vocalsReady()&&!preparing;
   const needsModel=!voiceInfo.model&&!preparing&&(voice==='missing'||voice==='stale');
   const split=$('splitVocals'),standard=$('voiceDefault'),restore=$('restoreMix');
@@ -40,9 +39,9 @@ function voiceControls(){
   // A replaced song can invalidate a previously selected vocal default.
   restore.hidden=ready||preparing||voice==='no_audio'||voiceInfo.default!=='vocals';
   restore.disabled=disabled||restore.hidden;
-  $('voiceChoice').disabled=disabled||!sound;
-  $('voiceSelect').hidden=!sound;
-  $('voiceChoice').title=t('生成と試聴用。完成動画の音声は原曲です。|For generation and listening. Saved MP4s retain the mix.');
+  $('voiceChoice').disabled=disabled||!hasScene();
+  for(const opt of $('voiceChoice').options)opt.disabled=opt.value!=='none'&&(voice==='no_audio'||opt.value==='vocals'&&!ready);
+  $('voiceChoice').title=t('音源なしは無音、それ以外は原曲で保存します。|No audio saves a silent MP4. Other choices retain the mix.');
   const vocal=guideFor(current())==='vocals';
   $('listen').textContent=vocal?t('ボーカル試聴|Hear vocals'):t('区間を試聴|Audio');
   if(vocal&&!vocalsReady())$('listen').disabled=true;

@@ -104,7 +104,7 @@ const diagnostics=(()=>{
         cut,submitting,...(active?pick(w,['mode','engine','method']):{}),
         history_retries_used:active?state.history_retries_used:undefined},
       backend:backend(state.backend),frames:state.frame_plan,performance:active?run.performance:state.performance,
-      batch:b?{active:!!batch,total:b.items.length,saved:b.saved,cut:cutId(b.cut),cancel:b.cancel,drain:b.drain}:null,
+      batch:b?{active:!!batch,repeat:b.repeat,total:b.items.length,saved:b.saved,cut:cutId(b.cut),cancel:b.cancel,drain:b.drain}:null,
       errors:failure,events:events.slice(),system_log_status:logStatus,system_log_time:logTime,system_log:extract(log||lastLog)};
   }
   async function refresh(report,warnings){
@@ -139,7 +139,7 @@ const diagnostics=(()=>{
       j.action&&[t('依頼|Requested'),j.cut,j.action,j.mode,j.engine_effective||j.engine,j.method_effective,j.quality].filter(Boolean).join(' · '),
       [t('実行状況|Status'),c.cut||s.cut,c.operation||s.operation,c.phase||s.phase,c.step,c.mode||s.mode,
         c.engine||s.engine,c.method||s.method].filter(Boolean).join(' · '),
-      r.batch&&[t('バッチ保存済み |Batch saved ')+r.batch.saved+'/'+r.batch.total,r.batch.cut].filter(Boolean).join(' · '),
+      r.batch&&[(r.batch.repeat?t('テイク保存済み |Takes saved '):t('バッチ保存済み |Batch saved '))+r.batch.saved+'/'+r.batch.total,r.batch.cut].filter(Boolean).join(' · '),
       'ComfyUI · '+t(connection)+(p?.pid?' · PID '+p.pid:'')+(p?.exit_code!=null?' · Exit '+p.exit_code:''),
       'RAM '+mem(m?.ram_used_mib)+' · GPU '+mem(m?.gpu_used_mib)+(m?.time?' · '+m.time:''),
       warnings.size?t('回復済みの警告 · cudaMallocAsync |Recovered warnings · cudaMallocAsync ')+

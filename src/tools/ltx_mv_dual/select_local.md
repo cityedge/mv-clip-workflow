@@ -172,6 +172,14 @@ ComfyUIを再起動してから `Start_MV_Clip_11_Local.cmd` を開き、接続�
 
 停止・エラー時は再起動する前に「実行状況」→「エラー報告を保存」を押してください。処理内容、接続先のComfyUIの応答、メモリ量、エラーやログから抽出できた技術情報をJSONで保存します。応答がなくても画面の最終記録を利用できます。自動送信はありません。共有前に内容を確認してください。
 
+### 生成モード・音源と追加カット
+
+「1カット」の番号の横でI2VとFLF2Vを切り替えます。FLF2Vでは終了画像が必要です。I2Vに戻しても終了画像の選択は残ります。「歌唱ガイド」で「音源なし」を選ぶと無音のMP4を生成します。作品の音源に戻すと以前の区間を使います。切り替え時に長さや区間を確認してください。
+
+「＋ カット追加」で白紙、既存設定の複製、生成テイクの設定の複製、再生中または一時停止中の映像のフレームから作成できます。画像は共有し、シード値は指定時のみコピーします。記録のないテイクは既存カットの設定から複製してください。白紙とフレームからの作成は3秒の無音I2Vが初期値です。
+
+追加カットには `AD001` から順に番号を付けます。本編の全編プレビューからは外れます。バッチ・顔補修・アップスケールは利用できます。「元の設定をロード」は企画時または追加時の設定に戻します。差し替えた画像は画像メニューで戻します。追加カットだけを一覧から削除でき、動画や画像は保持されます。番号は再利用しません。作品を移す場合は `progress/extra-cuts.v1.json` を含めて `progress/` と素材を保持してください。
+
 ### 画像の変更
 
 「1カット」の「人物参照」または「顔補修」の「本人参照（任意）」から「PCから取得…」で写真を追加できます。PNG・JPEG・WebP（20 MB以内）を選ぶと、作品の `references/` にコピーして自動選択します。同名の画像は連番で保存します。「1カット」から追加すると人物参照がオンになり、このカットの下書きに保存されます。通常生成と顔補修の選択は独立しています。補修が終わると、右の「結果を再生」が緑色になります。
@@ -193,6 +201,8 @@ ComfyUIを再起動してから `Start_MV_Clip_11_Local.cmd` を開き、接続�
 本編プレビュー中にテイク欄を開くと、その場で一時停止して単体表示に戻ります。別のテイクを選ぶと先頭画像が表示されます。単体でも「＜」「＞」や「テイク確認」のカット欄で移動すると、左の水色の枠と「1カット」の再生成ボタンが追従します。中央の編集内容とバッチの開始位置は変わりません。設定を開くには左の水色の行をクリックします。本編の連続再生で前の映像が残る間は、そのカットが対象です。映像も先頭画像も確認できない間は「映像待ち」となります。単体に戻って同じカットのテイクを比較している間も対象は変わりません。押すと編集中の下書きを保存し、対象カットの現在の設定で新しいテイクを作ります。過去のテイクを選んでも当時の設定には戻りません。毎回シードを変えるには、対象カットのSeedを `-1` にします。
 
 ### テイクごとのSeed
+
+「1カット」の生成ボタンの横で1〜4回を選べます。Seedが `-1` なら毎回ランダム、固定なら指定値から1ずつ増やして別テイクに保存します。元のSeed欄は維持し、回数は実行開始時に1回へ戻します。「この生成後に停止」で現在のテイクを保存して終了します。「今すぐ中止」は現在の生成も止めます。バッチは各カット1回です。
 
 **MSR 前フレーム**　LTX 2.5で人物参照（MSR V2）を使うと、冒頭の乱れを避けるため、初期設定では前に12F（0.5秒）追加して生成し、保存時に切り落とします。先頭の構図は開始画像からずれる場合があります。保存する動画の長さと音源区間は変わりません。
 
@@ -303,6 +313,8 @@ Select LTX engines and optional face repair. Connect checks the local ComfyUI no
 
 Advanced settings control the status timeout during generation and face repair (default 30 seconds, range 5–120). A timeout leaves the external ComfyUI server running. Check its queue and reconnect once idle.
 
+**Multiple takes**　In Single, choose 1–4 takes beside Generate or Retake. Seed `-1` gives a fresh random value each time. A fixed seed increments by one per take. The seed field stays unchanged and the count resets to 1 on start. Stop after take saves the current take before stopping. Cancel now interrupts it. Batch still runs once per cut.
+
 **MSR pre-frames**　LTX 2.5 with a person reference (MSR V2) generates 12 extra frames (0.5 s) at the start by default and trims them to reduce opening artifacts. The first visible frame may differ from the start image. The saved duration and audio interval stay unchanged.
 
 Set Default MSR pre-frames in Advanced settings across projects. In Single → Cut details → MSR pre-frames, choose Default or 0–24 frames for the cut. Choose 0F to disable the extra lead-in. Switching off the reference or selecting LTX 2.3 restores your normal pre-frame choice. Post-frames are unchanged.
@@ -352,6 +364,12 @@ Select “Choose from computer…” under Person reference in Single or Identit
 Monitor reads recent entries from the connected ComfyUI instance. No startup changes or log file configuration are required. Entries may include other applications using that instance. Scroll up to pause following and click Jump to end to resume. UI preview does not connect to ComfyUI. If logs are unavailable, the panel explains this and generation continues.
 
 If a job stalls or fails, click Monitor → Save error report before restarting. The JSON includes job details, ComfyUI responsiveness, memory and technical excerpts from logs and errors. If the app is unreachable, the open form uses its last sample. Review the file before sharing it manually.
+
+### Alternate shots
+
+In Single, switch I2V and FLF2V beside the cut ID. Choose an end image for FLF2V. Vocal guide offers No audio for silent clips. Check duration or the restored song range in Cut details.
+
+Use + Add cut for a blank shot, a copy of a cut or recorded take, or the current video frame. Choose which settings to copy. Seed is opt-in. Image files are shared. Blank and frame-based shots start as three-second silent I2V clips. Extra IDs start at `AD001`. Extras support batches, repairs and upscaling and are excluded from Sequence. Removing an extra retires its ID and keeps its media. Move the full project including `progress/extra-cuts.v1.json`.
 
 ### Editing your clips
 
