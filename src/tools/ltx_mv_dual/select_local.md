@@ -61,8 +61,9 @@ GPUに合わせて [PyTorchの組合せ](https://pytorch.org/get-started/previou
 | --- | --- | --- |
 | ボーカル分離（[Demucs](https://github.com/facebookresearch/demucs)、約84 MB） | [955717e8-8726e21a.th をダウンロード](https://dl.fbaipublicfiles.com/demucs/hybrid_transformer/955717e8-8726e21a.th) | `models/demucs/955717e8-8726e21a.th` |
 | アップスケール（[EfRLFN](https://github.com/EvgeneyBogatyrev/EfRLFN#model-weights)、約2 MB） | [Google Driveで EfRLFN-4x-model.pt を開いてダウンロード](https://drive.google.com/file/d/1vJgrsz62IAMeS9i2ChDhQGO6UO1ZUXhr/view) | `models/upscale_models/EfRLFN-4x-model.pt` |
+| アップスケール（[LiveActionSR Quality](https://huggingface.co/PianoNic/LiveActionSR-2x)、約192 KB） | [quality.safetensors を開いてダウンロード](https://huggingface.co/PianoNic/LiveActionSR-2x/blob/323758788f666034f36e1d7e6628db7816e31ef3/quality.safetensors) | `models/upscale_models/quality.safetensors` |
 
-表のモデル名から開発元のGitHubを開けます。EfRLFNのGoogle Driveは、開発者が「Model Weights」の **4×** で案内している配布先です。
+どちらか一方だけでも使えます。EfRLFNをお使いの場合は、同じフォルダーに `quality.safetensors` を追加して再接続します。表のモデル名から配布元を開けます。EfRLFNのGoogle Driveは、開発者が「Model Weights」の **4×** で案内している配布先です。
 
 ### 2. ComfyUIのノード
 
@@ -121,7 +122,7 @@ LTX 2.3または顔補修を使う場合は、**コピー先**の `setup_detecto
 | 顔補修 | [Comfy-Org](https://huggingface.co/Comfy-Org/Qwen-Image-2.1) のQwen Image 2.1 Turbo、テキストエンコーダー、VAE |
 
 - `ComfyUI/models/` には選んだLTXの一式と専用LoRA、顔補修用Qwenの3ファイルを配置します。各エンジンは人物参照を含めて確認します。同一ローダー内でファイル名が一意ならサブフォルダーも使えます。同名候補は整理してください。名前の違う量子化モデルへの自動置換は行いません。
-- アプリ側には `models/demucs/955717e8-8726e21a.th` と `models/upscale_models/EfRLFN-4x-model.pt` を置きます。作品の親の `models/` に同じ構成で置くこともできます。
+- アプリ側の `models/demucs/` と `models/upscale_models/` には使うモデルを置きます。作品の親の `models/` に同じ構成で置くこともできます。
 
 ### 4. 起動と検証
 
@@ -158,7 +159,7 @@ ComfyUIを再起動してから `Start_MV_Clip_11_Local.cmd` を開き、接続�
 - 上部の「歌唱」にある「ボーカル分離」を押すと全曲を処理します。完了すると同じ場所で「原曲」（初期値）か「ボーカル」を選べます。各カットの「歌唱ガイド」で個別指定もできます。完成動画には原曲を使います。
 - 「詳細設定」で生成・顔補修中の応答待ち時間を変更できます（初期30秒、5〜120秒）。処理状況の確認がタイムアウトしても外部のComfyUIは停止しません。キューを確認し、処理が終わってから再接続してください。
 - 作品の renders にMP4、progress に設定と記録、stems に分離結果を保存します。詳細設定は作品の親フォルダーに保存します。ComfyUIの入出力にも処理ファイルが残ります。
-- 終了はブラウザを閉じてコンソールで Ctrl+C を押します。
+- 生成・保存が終わったら、接続欄の右上にある「アプリの終了」を押します。「解放して終了」は接続中のComfyUIからモデルをアンロードします。「解放せず終了」はGeneratorのローカルサーバーだけを停止します。未接続時やUI確認時は「終了する」を選びます。ComfyUIは起動したままです。終了の表示を確認してからブラウザーのタブを閉じてください。
 
 「区間を試聴」「ボーカル試聴」は音声の準備ができ次第、再生します。「全編プレビュー」は選択中の本編カットの最新テイクから再生します。未生成のカットやカットインを選んでいる場合は、再生できる最初の本編カットから始めます。「単体に戻る」では再生を止めます。
 
@@ -174,7 +175,7 @@ ComfyUIを再起動してから `Start_MV_Clip_11_Local.cmd` を開き、接続�
 
 ### 生成モード・音源と追加カット
 
-「1カット」の番号の横でI2VとFLF2Vを切り替えます。FLF2Vでは終了画像が必要です。I2Vに戻しても終了画像の選択は残ります。「歌唱ガイド」で「音源なし」を選ぶと無音のMP4を生成します。作品の音源に戻すと以前の区間を使います。切り替え時に長さや区間を確認してください。
+「1カット」の番号の横でI2VとFLF2Vを切り替えます。FLF2Vでは終了画像が必要です。I2Vに戻しても終了画像の選択は残ります。同じカットを曲に合わせたまま別テイクにするには、「歌唱ガイド」で「音源参照なし」を選びます。開始・終了秒と原曲の試聴を保ち、映像生成には音源を渡しません。保存MP4には原曲が入ります。「音源なし」では秒数で長さを指定し、無音のMP4を生成します。作品の音源に戻すと以前の区間を使います。切り替え時に長さや区間を確認してください。
 
 「＋ カット追加」で白紙、既存設定の複製、生成テイクの設定の複製、再生中または一時停止中の映像のフレームから作成できます。画像は共有し、シード値は指定時のみコピーします。記録のないテイクは既存カットの設定から複製してください。白紙とフレームからの作成は3秒の無音I2Vが初期値です。
 
@@ -220,11 +221,11 @@ ComfyUIを再起動してから `Start_MV_Clip_11_Local.cmd` を開き、接続�
 
 「UI確認用に開く」でもこのPCのCUDA GPUで実際に処理できます。ComfyUIは不要です。動画生成・顔補修を終えてから「アップスケール」を開きます。
 
-1. FHD（標準、1920×1080）かWQHD（2560×1440）を選びます。EfRLFN 4× で拡大後、中央を16:9に整えて縮小します。縦動画は9:16になります。正方形は切り取らず、FHDで1440×1440、WQHDで1920×1920にします。24 fpsのフレーム数と元の音声を維持します。
+1. LiveActionSR Quality（2倍・滑らかな仕上がり）はFHD（標準、保存先 `FHD2`）と720p（`720P`）、EfRLFN（4倍・質感を残す仕上がり）はFHD（`FHD`）とWQHD（`WQHD`）を選べます。2種類のFHDは同じテイクでも別に保存されます。横長は720pが1280×720、FHDが1920×1080、WQHDが2560×1440。中央を16:9に調整し、縦長は9:16で縦横が逆になります。正方形は切り取らず、それぞれ960、1440、1920ピクセル四方です。24 fps、フレーム数、音声を維持します。
 2. 「最新テイク一式」はカットインを含めて各カットの最大番号、「全テイク」は認識できる全テイクです。「個別テイク」は右の「テイク確認」で対象を選びます。画面下の処理ボタンで開始します。
-3. 「未生成」「未処理」が両方0なら最新テイクが揃っています。右で処理結果を再生できます。作品の `upscaled/FHD/` または `upscaled/WQHD/` に保存します。過去に出力した別テイクは残ります。
+3. 「未生成」「未処理」が両方0なら最新テイクが揃っています。右で処理結果を再生できます。選んだモデル・解像度に応じて、作品の `upscaled/` 内に保存します。過去に出力した別テイクは残ります。
 
-ファイル名はテイク番号の直後に `UP_FHD` または `UP_WQHD` が入ります。例として、`renders/` の `C013_T02_LTX25_曲名_095_126-103_482.mp4` をFHDにすると `C013_T02_UP_FHD_LTX25_曲名_095_126-103_482.mp4` になります。末尾の配置時刻は変わりません。旧版で元動画と同名のまま保存した出力も使えます。新しい名前に切り替えるには「個別テイク」で上書きして再処理します。
+ファイル名はテイク番号の直後に `UP_FHD2`、`UP_720P`、`UP_FHD`、`UP_WQHD` のいずれかが入ります。例として、`renders/` の `C013_T02_LTX25_曲名_095_126-103_482.mp4` をEfRLFNのFHDにすると `C013_T02_UP_FHD_LTX25_曲名_095_126-103_482.mp4` になります。末尾の配置時刻は変わりません。旧版で元動画と同名のまま保存した出力も使えます。新しい名前に切り替えるには「個別テイク」で上書きして再処理します。
 
 中止後は再実行すると `progress/upscale/` の記録をもとに完成分を飛ばします。元動画が変わった場合は再処理し、記録のない同名出力は個別に上書きを確認します。外部で変更したら「動画一覧を更新」を押します。
 
@@ -234,7 +235,7 @@ ComfyUIを再起動してから `Start_MV_Clip_11_Local.cmd` を開き、接続�
 
 右の「テイク確認」でカットとテイクを選択して「削除」を押します。処理中や残り1本のときは使えません。**UI確認用でも実際に削除します。** 確認画面のカット番号とファイル名を確認してください。アプリから取り消せません。
 
-選んだMP4、対応するサムネイル、`upscaled/FHD/` と `upscaled/WQHD/` 直下にある同じテイクのMP4（新旧両方の名前）が対象です。別テイクの顔補修結果、試験用12の実行別フォルダー、下書きは残ります。残った最大番号が最新です。`progress/take-numbers.v1.json` が発行済み番号を記録するので、作品と一緒に保管し、旧版との併用や同じ作品の同時編集を避けてください。
+選んだMP4、対応するサムネイル、`upscaled/` 内の4種類の出力フォルダー直下にある同じテイクのMP4（新旧両方の名前）が対象です。別テイクの顔補修結果、試験用12の実行別フォルダー、下書きは残ります。残った最大番号が最新です。`progress/take-numbers.v1.json` が発行済み番号を記録するので、作品と一緒に保管し、旧版との併用や同じ作品の同時編集を避けてください。
 
 ### 生成後の編集
 
@@ -273,6 +274,7 @@ Video generation uses standard `VAEDecode` and ignores decoder preferences in ol
 
    - Vocals · Save [955717e8-8726e21a.th](https://dl.fbaipublicfiles.com/demucs/hybrid_transformer/955717e8-8726e21a.th) (84 MB) in `models/demucs/`. Installing the [Demucs](https://github.com/facebookresearch/demucs) Python package alone does not supply this file.
    - Upscaling · Download [EfRLFN-4x-model.pt](https://drive.google.com/file/d/1vJgrsz62IAMeS9i2ChDhQGO6UO1ZUXhr/view) (2 MB) from Google Drive into `models/upscale_models/`. The developers link to this file in [EfRLFN’s Model Weights table](https://github.com/EvgeneyBogatyrev/EfRLFN#model-weights) under **4×**.
+   - [LiveActionSR Quality](https://huggingface.co/PianoNic/LiveActionSR-2x) · Add [quality.safetensors](https://huggingface.co/PianoNic/LiveActionSR-2x/blob/323758788f666034f36e1d7e6628db7816e31ef3/quality.safetensors) (~192 KB) to `models/upscale_models/` and reconnect. Either upscaler can be used on its own.
 
 2. Use **ComfyUI v0.37.0 or later**. Check setup shows the running version. A missing or older version blocks connection. Open without ComfyUI remains available. Install only the node packages you need. For the two GitHub packages, use **Code → Download ZIP** and copy the entire folder containing `__init__.py` to `ComfyUI/custom_nodes/`. Remove the revision suffix from the folder name. Skip packages already working.
 
@@ -297,7 +299,7 @@ Video generation uses standard `VAEDecode` and ignores decoder preferences in ol
 
    The scripts fetch detector files from [VRGDG_CustomNodePack](https://github.com/vrgamegirl19/VRGDG_CustomNodePack), verify them and save them in separate `assets/` directories. If `MVStudioFaceIDCrop` is missing, check for `ComfyUI/custom_nodes/mv_studio_best_face_id/assets/face_detection_yunet_2023mar.onnx` and inspect the ComfyUI startup log. An older `LTXIdentityOverlapConditioning` node can satisfy the identity check while the crop node is still missing. Existing setups can use `portrait_tools` in `local-paths.json` to reuse a trusted folder with the YuNet file and `optional/` for app-side cropping. New installations can use the bundled nodes without this setting.
 
-3. Find the weights for your features in [MODEL_LIST.md](MODEL_LIST.md). Use **Repository** to check documentation and access terms, then **File** to get the exact version. **Check setup** also shows both links for missing weights. Download each engine’s portrait LoRA separately. Use unique filenames within each loader. The app also accepts Demucs and EfRLFN under the project parent's `models/`. Restart ComfyUI, check again and reconnect after changes.
+3. Find the weights for your features in [MODEL_LIST.md](MODEL_LIST.md). Use **Repository** to check documentation and access terms, then **File** to get the exact version. **Check setup** also shows both links for missing weights. Download each engine’s portrait LoRA separately. Use unique filenames within each loader. The app also accepts Demucs and both upscalers under the project parent's `models/`. Restart ComfyUI, check again and reconnect after changes.
 
    - LTX 2.5 · [Lightricks](https://huggingface.co/Lightricks/LTX-2.5) models and [LiconStudio](https://huggingface.co/LiconStudio/LTX-2.5-Multiple-Subject-Reference) MSR V2.
    - LTX 2.3 · [Kijai](https://huggingface.co/Kijai/LTX2.3_comfy) transformer, projection and VAEs, [Stick9190](https://huggingface.co/Stick9190/gemma-3-12b-it-int8-convrot) Gemma 3, [Lightricks](https://huggingface.co/Lightricks/LTX-2.3) spatial upscaler and [Alissonerdx](https://huggingface.co/Alissonerdx/LTX-Best-Face-ID) Best Face ID.
@@ -345,17 +347,19 @@ Audio and Hear vocals start playback when the audio is ready. Sequence starts wi
 
 The green row is the cut in the editor. A blue outline follows the displayed video during playback (▶) and pause (⏸). Click that row to open Single and keep the current frame paused. After regenerating, click Sequence to review the new take from that cut. During a batch the outline still follows playback. Wait until the batch finishes to edit.
 
-**Upscale** works in UI mode with the local CUDA runtime, independently of ComfyUI. Choose FHD (default) or WQHD, then Latest per cut (highest take number including inserts), All takes or One take from Preview. Use the bottom action. EfRLFN 4× uses a centered 16:9 or 9:16 crop and resize, retaining 24 fps, frame count and audio. Square videos retain the full frame at 1440×1440 (FHD) or 1920×1920 (WQHD). Play the result in Preview. Check pending and missing counts before using `upscaled/FHD/` or `upscaled/WQHD/`. Each folder retains earlier takes. Repeating the task skips matching results tracked in `progress/upscale/`. Use One take to confirm replacement. If needed, place EfRLFN-4x-model.pt in the project parent's `models/upscale_models/` folder.
+**Upscale** works in UI mode with the local CUDA runtime, independently of ComfyUI. LiveActionSR Quality (2×) gives a smoother finish in FHD (default, `FHD2`) or 720p (`720P`). EfRLFN (4×) retains more texture in FHD (`FHD`) or WQHD (`WQHD`). The two FHD versions are stored separately. Centered 16:9 outputs are 1280×720, 1920×1080 or 2560×1440. Portrait swaps the dimensions. Square keeps the full frame at 960, 1440 or 1920 pixels per side, respectively. Audio, frame count and 24 fps are retained. Choose Latest per cut (highest take number including inserts), All takes or One take from Preview. Use the bottom action. Play the result in Preview. Check pending and missing counts before using the selected output folder in `upscaled/`. Each folder retains earlier takes. Repeating the task skips matching results tracked in `progress/upscale/`. Use One take to confirm replacement.
 
-New outputs add `UP_FHD` or `UP_WQHD` after the take number, as in `C013_T02_UP_FHD_LTX25_song_095_126-103_482.mp4`. The source name and trailing time range stay intact. Legacy outputs with the same name as the source still work. To replace one with a tagged output, enable overwrite under One take and run it again.
+New outputs add `UP_FHD2`, `UP_720P`, `UP_FHD` or `UP_WQHD` after the take number, as in `C013_T02_UP_FHD_LTX25_song_095_126-103_482.mp4`. The source name and trailing time range stay intact. Legacy outputs with the same name as the source still work. To replace one with a tagged output, enable overwrite under One take and run it again.
 
-**Delete** in Preview removes a selected take even in UI mode. Check the filename and cut before confirming. The last take is protected. There is no in-app undo. Deletion includes the matching thumbnail and matching MP4s under both new and legacy names directly in `upscaled/FHD/` and `upscaled/WQHD/`. Separate repair takes, dated runs from notebook 12 and drafts remain. Keep `progress/take-numbers.v1.json` to prevent number reuse. Only one app should write to each project.
+**Delete** in Preview removes a selected take even in UI mode. Check the filename and cut before confirming. The last take is protected. There is no in-app undo. Deletion includes the matching thumbnail and matching MP4s under both new and legacy names directly in all four output folders in `upscaled/`. Separate repair takes, dated runs from notebook 12 and drafts remain. Keep `progress/take-numbers.v1.json` to prevent number reuse. Only one app should write to each project.
 
 UI mode allows editing, preview and CPU separation without a GPU server. Changes persist even in UI mode. Use a project copy for testing.
 
 Connect to your idle local ComfyUI for generation and repair. Normal generation does not send `/free` after each cut. The app requests memory release in place of Colab restarts. If the server exits, start it yourself and reconnect. ComfyUI retains its uploaded inputs and outputs. Models are excluded from the ZIP.
 
-Click Separate vocals next to Guide in the header to process the whole song. When ready, the button becomes a menu with Mix (initial default) and Vocals. Each cut can override that choice. MP4s retain the original mix. Close the browser and press Ctrl+C in the console to exit.
+Click Separate vocals next to Guide in the header to process the whole song. When ready, the button becomes a menu with Mix (initial default) and Vocals. Each cut can override that choice. MP4s retain the original mix.
+
+After processing and saving finish, click **Exit app** at the top right of the connection panel. **Release and exit** unloads models from the connected ComfyUI. **Exit without releasing** stops only the local Generator server. When disconnected or in UI mode, choose **Exit**. ComfyUI stays running. Close the browser tab after the confirmation appears.
 
 Select “Choose from computer…” under Person reference in Single or Identity (optional) in Face repair. Generator copies the PNG, JPEG or WebP (up to 20 MB) to the project's `references/` folder and numbers duplicate names. In Single, this enables Person reference and saves the selection in the current cut’s draft. The two tabs keep separate selections. The Result button turns green when the repaired take is ready.
 
@@ -367,7 +371,7 @@ If a job stalls or fails, click Monitor → Save error report before restarting.
 
 ### Alternate shots
 
-In Single, switch I2V and FLF2V beside the cut ID. Choose an end image for FLF2V. Vocal guide offers No audio for silent clips. Check duration or the restored song range in Cut details.
+In Single, switch I2V and FLF2V beside the cut ID. Choose an end image for FLF2V. For another take with the same timing, choose No audio guide under Vocal guide. The start and end times stay in place. You can audition the original mix and hear it in the saved MP4. The model receives no audio. Choose No audio to set a duration in seconds and save a silent MP4. Check duration or the restored song range in Cut details.
 
 Use + Add cut for a blank shot, a copy of a cut or recorded take, or the current video frame. Choose which settings to copy. Seed is opt-in. Image files are shared. Blank and frame-based shots start as three-second silent I2V clips. Extra IDs start at `AD001`. Extras support batches, repairs and upscaling and are excluded from Sequence. Removing an extra retires its ID and keeps its media. Move the full project including `progress/extra-cuts.v1.json`.
 

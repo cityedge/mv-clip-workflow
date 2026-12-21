@@ -7,6 +7,7 @@ import build_select as gpu
 import reference_files as reference
 import repair_files as repair
 import vocal_worker as vocal
+import upscale_profiles as sr
 
 base = gpu.base.ref.builder
 read = gpu.read
@@ -19,7 +20,7 @@ def catalog():
 
     def add(group, entries, gated=False):
         for item in entries:
-            item = dict(item, group=group, gated=gated, required=group in ('vocals','upscale'))
+            item = dict(item, group=group, gated=gated, required=group in ('vocals','upscale','liveaction'))
             if 'url' not in item:
                 repo = base.base.MANIFEST if gated else item
                 path = (item['folder']+'/'+item['name']) if gated else item.get('path', item['name'])
@@ -45,6 +46,8 @@ def catalog():
     file_id = link.split('/d/')[1].split('/')[0]
     add('upscale', [dict(folder='upscale_models', name=name, bytes=2035631, sha256=digest,
                          manual=link, url=f'https://drive.usercontent.google.com/download?id={file_id}&export=download&confirm=t')])
+    add('liveaction', [dict(folder='upscale_models', name=sr.LIVE_NAME, bytes=sr.LIVE_SIZE,
+                            sha256=sr.LIVE_HASH, url=sr.LIVE_URL)])
     if len({(s['folder'],s['name']) for s in specs}) != len(specs):
         raise ValueError('Duplicate model path')
     return specs

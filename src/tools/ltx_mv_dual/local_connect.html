@@ -3,7 +3,22 @@
 <title>MV Clip 11 Local</title>
 <style>
 body{margin:12px auto;background:#10141b;color:#e2eaf3;max-width:1560px;padding:0 12px;font:13px system-ui,sans-serif;color-scheme:dark}
+#localTop{position:relative}
 #local{margin:0 auto 8px;background:#181f2a;border:1px solid #354151;border-radius:8px;padding:8px 12px}
+#local>summary{padding-right:125px}
+#localExit,#exitDialog button{background:#212c3a;border:1px solid #41516a;border-radius:6px;padding:7px 11px;color:inherit;font:inherit;cursor:pointer}
+#localExit{position:absolute;right:8px;top:4px;padding:3px 10px;font-size:12px}
+#localExit:hover,#exitDialog button:hover{border-color:#98ddcd}
+#localExit:disabled,#exitDialog button:disabled{opacity:.5;cursor:wait}
+#exitDialog{max-width:min(460px,82vw);border:1px solid #41516a;border-radius:10px;padding:18px;background:#181f2a;color:inherit}
+#exitDialog::backdrop{background:#04070bc4}
+#exitDialog h2{font-size:16px;margin:0}
+#exitDialog p{line-height:1.6}
+#exitDialog .actions{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+#exitDialog .primary{background:#98ddcd;color:#0f242a;font-weight:600}
+#exitNote{overflow-wrap:anywhere;color:#acbbcd}
+#exitProgress{color:#98ddcd}
+#exitProgress.error{color:#ffaba3}
 #local summary{cursor:pointer;color:#9ae1d4;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #local>summary span,#local small{color:#acbbcd;margin-left:12px}
 #local .bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:12px 0 4px}
@@ -47,6 +62,7 @@ body{margin:12px auto;background:#10141b;color:#e2eaf3;max-width:1560px;padding:
  #local #localFolder{flex-basis:100%}
 }
 </style></head><body>
+<div id="localTop">
 <details id="local" __OPEN__><summary><b>MV Clip 11 Local__MODE__</b>
 <span>__ACTIVE__</span><span data-local="接続設定|Connection"></span><span>__FOLDER__</span></summary>
 <div class="bar">
@@ -78,6 +94,19 @@ body{margin:12px auto;background:#10141b;color:#e2eaf3;max-width:1560px;padding:
  <p data-local="ComfyUIは公開された一覧を照合します。モデルの中身やサーバー側の検出器、実際の生成可否は確認しません。変更後は再チェックし、接続中なら再接続してください。|Uses ComfyUI listings. Server weights, detector assets and inference are not tested. Check again and reconnect after changes."></p>
 </section>
 </details>
+<button id="localExit" data-local="アプリの終了|Exit app"></button>
+</div>
+<dialog id="exitDialog" aria-labelledby="exitTitle" aria-describedby="exitInfo">
+ <h2 id="exitTitle" data-local="アプリの終了|Exit app"></h2>
+ <p id="exitInfo" data-local="Generatorのローカルサーバーを停止します。ブラウザーのタブは終了後に閉じてください。|This stops the local Generator server. Close this browser tab after shutdown."></p>
+ <p id="exitNote" hidden><span data-local="GPUメモリを解放すると、接続中のComfyUIからモデルをアンロードします。ComfyUIは起動したままです。|Releasing GPU memory unloads models from the connected ComfyUI. ComfyUI stays running."></span><br><b id="exitEndpoint">__RELEASE_URL__</b></p>
+ <p id="exitProgress" role="status"></p>
+ <div class="actions">
+  <button id="exitCancel" autofocus data-local="キャンセル|Cancel"></button>
+  <button id="exitOnly" data-local="解放せず終了|Exit without releasing"></button>
+  <button id="exitRelease" class="primary" data-local="解放して終了|Release and exit"></button>
+ </div>
+</dialog>
 <div id="localSkipped" role="status">__SKIPPED__</div>
 <script>
 window.ltx25TestTransport=async(action,values)=> (await fetch('/dispatch',{method:'POST',
@@ -87,6 +116,46 @@ window.ltx25TestTransport=async(action,values)=> (await fetch('/dispatch',{metho
   const label=()=>document.querySelectorAll('[data-local]').forEach(x=>x.textContent=x.dataset.local.split('|')[language()==='en'?1:0]);
   label();
   const tr=s=>s.split('|')[language()==='en'?1:0];
+  const dialog=el('exitDialog'),progress=el('exitProgress'),endpoint=el('exitEndpoint').textContent;
+  let exiting=false;
+  el('localExit').onclick=()=>{
+    progress.textContent='';
+    el('exitNote').hidden=el('exitRelease').hidden=!endpoint;
+    if(!endpoint){
+      el('exitOnly').textContent=tr('終了する|Exit');
+      el('exitOnly').classList.add('primary');
+    }
+    dialog.showModal();
+  };
+  dialog.oncancel=e=>{if(exiting)e.preventDefault();};
+  el('exitCancel').onclick=()=>dialog.close();
+  el('exitOnly').onclick=()=>shutdown(false);
+  el('exitRelease').onclick=()=>shutdown(true);
+  async function shutdown(release){
+    if(exiting)return;
+    exiting=true;
+    const buttons=dialog.querySelectorAll('button');
+    buttons.forEach(b=>b.disabled=true);
+    progress.className='';
+    progress.textContent=tr('保存を確認中…|Checking saves…');
+    try{
+      await window.prepareLocalExit?.();
+      progress.textContent=release?tr('GPUメモリを解放中…|Releasing GPU memory…'):tr('終了中…|Shutting down…');
+      const reply=await window.ltx25TestTransport('local_shutdown',{confirm:true,release,endpoint});
+      if(!reply.ok||!reply.value?.shutdown)throw Error(reply.error||tr('終了を確認できません。|Shutdown not confirmed.'));
+      const done=document.createElement('p');
+      done.id='exitDone';
+      done.setAttribute('role','status');
+      done.textContent=tr('Generatorを終了しました。このタブを閉じてください。|Generator has shut down. You can close this tab.');
+      dialog.close();
+      document.body.replaceChildren(done);
+    }catch(e){
+      progress.className='error';
+      progress.textContent=e.message;
+      exiting=false;
+      buttons.forEach(b=>b.disabled=false);
+    }
+  }
   const groups={app:'アプリ・FFmpeg|App & FFmpeg',server:'ComfyUI|ComfyUI',
     LTX25:'LTX 2.5 · MSR V2|LTX 2.5 · MSR V2',LTX23:'LTX 2.3 · Best Face ID|LTX 2.3 · Best Face ID',
     repair:'顔補修 · Qwen|Face repair · Qwen',extras:'FLF2Vのメモリ確保|FLF2V guide memory',
@@ -175,7 +244,8 @@ window.ltx25TestTransport=async(action,values)=> (await fetch('/dispatch',{metho
       const shown=new Set();
       for(const [s,name,detail] of rows){
         const row=make('div','','entry');
-        row.append(badge(s),make('span',name),make('span',detail,'detail'));
+        const displayName=sources.models[name]?.group==='liveaction'?'LiveActionSR · '+name:name;
+        row.append(badge(s),make('span',displayName),make('span',detail,'detail'));
         const help=setupHelp(s,name,shown);
         if(help)row.append(help);
         entries.append(row);
@@ -191,7 +261,7 @@ window.ltx25TestTransport=async(action,values)=> (await fetch('/dispatch',{metho
   async function check(){
     report={};checking=true;partial=false;
     el('localError').textContent='';el('checkPanel').hidden=false;paint();
-    const controls=[...document.querySelectorAll('#local .bar input,#local .bar button:not(#localLang)')];
+    const controls=[...document.querySelectorAll('#local .bar input,#local .bar button:not(#localLang),#localExit')];
     controls.forEach(x=>x.disabled=true);
     try{
       for(const feature of ['base','demucs','upscale']){
@@ -208,7 +278,7 @@ window.ltx25TestTransport=async(action,values)=> (await fetch('/dispatch',{metho
   el('localLang').onclick=()=>{document.documentElement.lang=language()==='ja'?'en':'ja';label();paint();};
   for(const id of ['localFolder','localServer'])el(id).oninput=()=>el('checkPanel').hidden=true;
   async function open(pick,offline){
-    const buttons=document.querySelectorAll('#local button');
+    const buttons=document.querySelectorAll('#local button,#localExit');
     buttons.forEach(x=>x.disabled=true);
     el('localError').textContent='';
     try{

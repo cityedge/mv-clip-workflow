@@ -1,9 +1,11 @@
    <section id="upscale" class="stack" hidden>
     <div class="pair">
-     <label><span data-t="出力 · EfRLFN 4×|Output · EfRLFN 4×"></span>
+     <label><span data-t="モデル・出力|Model &amp; output"></span>
       <select id="srQuality">
-       <option value="FHD">FHD · 1920 × 1080</option>
-       <option value="WQHD">WQHD · 2560 × 1440</option>
+       <option value="FHD2" data-model="live">LiveActionSR · FHD</option>
+       <option value="720P" data-model="live">LiveActionSR · 720p</option>
+       <option value="FHD" data-model="ef">EfRLFN · FHD</option>
+       <option value="WQHD" data-model="ef">EfRLFN · WQHD</option>
       </select>
      </label>
      <label><span data-t="処理対象|Selection"></span>
@@ -14,7 +16,8 @@
       </select>
      </label>
     </div>
-    <small data-t="横・縦は中央を16:9・9:16に調整。正方形は切り取らずFHDで1440×1440、WQHDで1920×1920。音声は引き継ぎます。|Landscape and portrait use a centered 16:9 or 9:16 crop. Square keeps the full frame at 1440×1440 (FHD) or 1920×1920 (WQHD). Audio is copied."></small>
+    <small id="srDimensions"></small>
+    <small id="srMissing" class="warn" hidden></small>
     <div class="line"><b id="srCoverage"></b><button id="srRefresh" data-t="再確認|Recheck"></button></div>
     <small id="srHint"></small>
     <div id="srList"></div>

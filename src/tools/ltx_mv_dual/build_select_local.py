@@ -22,8 +22,8 @@ def local_bundle():
     # Resolve weights in the app. The local worker never downloads or installs anything.
     worker = bundle['upscale_worker.py']
     worker = source.section(worker,"    if sys.platform == 'win32':","    with contextlib.redirect_stdout",'')
-    bundle['upscale_worker.py'] = change(worker,'        efrlfn.prepare_weights(drive, cache, 4)\n','')
-    upscale = change(bundle['select_upscale.py'],"self.root/'efrlfn'",'self.upscale_model().parent')
+    bundle['upscale_worker.py'] = change(worker,'            efrlfn.prepare_weights(drive, cache, 4)\n','')
+    upscale = bundle['select_upscale.py']
     bundle['select_upscale.py'] = change(upscale,'args, stdin=subprocess.PIPE',
                                          'args, env=self.upscale_env(), stdin=subprocess.PIPE')
     # The shared server receives ordinary ComfyUI uploads, not Colab job paths.
@@ -49,14 +49,13 @@ def local_bundle():
     run.disabled=true;run.title=t('生成にはComfyUI接続が必要です|Connect to ComfyUI to generate');
   }
   $('retry').hidden=""")
-    form = change(form, 'localize();\nvoid exclusive', 'window.flushDraft=saveDraft;\nlocalize();\nvoid exclusive')
-    form = change(form,'    run.disabled=blocked||!scan||!count||conflict||(one&&!valid);',
-                  """    run.disabled=blocked||!scan||!count||conflict||(one&&!valid);
-    if(!session11.upscaleModel){
-      run.disabled=true;
-      run.textContent=t('要EfRLFN · 環境チェック|EfRLFN required · Check setup');
-      return;
-    }""")
+    form = change(form, 'localize();\nvoid exclusive', '''window.flushDraft=saveDraft;
+window.prepareLocalExit=async()=>{
+  if(occupied()||batch||submitting)throw Error(t('処理・保存を完了してから終了してください|Finish processing and saving first'));
+  await saveDraft();
+};
+localize();
+void exclusive''')
     form = change(form,'  policy.sync();voiceControls();',"""  policy.sync();voiceControls();
   if(!session11.guideNode)$('guideReserve').disabled=true;""")
     form = change(form,'<div class="line"><b data-t="全作品共通の設定',
@@ -102,7 +101,7 @@ def model_sources():
     for item in build_prepare.catalog():
         if '/' in item['folder']:  # Colab-only node files and detector assets
             continue
-        root = 'App' if item['group'] in ('vocals','upscale') else 'ComfyUI'
+        root = 'App' if item['group'] in ('vocals','upscale','liveaction') else 'ComfyUI'
         name = item['name']
         if name in models:
             raise ValueError('Ambiguous setup link: '+name)
@@ -131,20 +130,22 @@ def model_list(models=None):
             'Use **File** for the exact weights and **Repository** for the publisher’s documentation and terms.','',
             'ComfyUI のモデルは、同じファイル名なら各分類のサブフォルダーにも置けます。同名候補が複数ある場合は整理してください。',
             'Keep the exact filename. A unique subfolder match within the same ComfyUI loader is accepted.',
-            '`App/` は起動用 .cmd のあるフォルダーです。Demucs と EfRLFN はZIP展開時にできる空のフォルダーへ保存します。',
-            '`App/` is the folder containing the launcher. Extract the ZIP and put the two weights into the empty folders shown below.','']
+            '`App/` は起動用 .cmd のあるフォルダーです。アップスケールは使うモデルだけ配置できます。',
+            '`App/` is the folder containing the launcher. Install either or both upscalers.','']
     for key,label in [('ltx25','LTX 2.5 + MSR V2'),('ltx23','LTX 2.3 + Best Face ID'),
-                      ('repair','顔補修 / Face repair'),('vocals','Demucs'),('upscale','EfRLFN')]:
+                      ('repair','顔補修 / Face repair'),('vocals','Demucs'),('upscale','EfRLFN'),
+                      ('liveaction','LiveActionSR Quality · FHD / 720p')]:
         rows.extend(['## '+label,''])
         if key == 'upscale':
             rows.extend(['Google Drive は、EfRLFNの開発者が「Model Weights」の4×で案内している配布先です。',
                          'The EfRLFN developers link to this Google Drive file under **Model Weights → 4×**.',''])
         file_label = {'vocals':'ダウンロード / Download','upscale':'Google Drive'}.get(key,'開く / Open')
-        rows.extend(['| 保存先 / Destination | GB | ファイル / File | 配布元 / Repository |',
+        rows.extend(['| 保存先 / Destination | サイズ / Size | ファイル / File | 配布元 / Repository |',
                      '| --- | ---: | --- | --- |'])
         for item in models.values():
             if item['group']==key:
-                rows.append(f"| `{item['path']}` | {item['gb']:.3f} | [{file_label}]({item['url']}) "
+                size = f"{item['gb']*1e6:.0f} KB" if item['gb'] < .001 else f"{item['gb']:.3f} GB"
+                rows.append(f"| `{item['path']}` | {size} | [{file_label}]({item['url']}) "
                             f"| [{item['publisher']}]({item['repository']}) |")
         rows.append('')
     return '\n'.join(rows)
@@ -159,6 +160,16 @@ def build(output=OUTPUT):
         ",\n                    'tiled': 'LTX25ColabTiledDecode' in self.nodes", '')
     local_app = source.replace(local_app, ",['tiled','tiled']", '')
     local_app = source.monitor_transport(local_app)
+    # Only the Windows Generator exposes shutdown. Reply before stopping the
+    # HTTP loop, from the authenticated request thread, never from serve_forever.
+    send = "            self.send(json.dumps(result,ensure_ascii=False).encode('utf-8'))"
+    local_app = source.replace(local_app, send, """            try:
+                self.send(json.dumps(result,ensure_ascii=False).encode('utf-8'))
+            finally:
+                if result['ok'] and body['action']=='local_shutdown' and result['value'].get('shutdown'):
+                    self.server.shutdown()""")
+    local_app = source.replace(local_app, '        finally: server.server_close()',
+                               '        finally: server.server_close();app.pool.shutdown(wait=True)')
     local_app = source.section(local_app,'                    if not raw:', '                    if isinstance(raw, str):','')
     local_app = source.replace(local_app,"                history = self.api('/history/'+prompt_id).get(prompt_id)",
         """                if cancelled:

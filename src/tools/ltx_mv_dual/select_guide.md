@@ -4,7 +4,7 @@
 
 選んだ機能のうち、ファイルが不足しているものやサイズが合わないものは今回だけ無効になります。対象の機能は起動画面に、該当ファイルは「起動ログ」に表示されます。選んだLTXがどれも使えない場合は、配置済みのLTXを選び直すか、CPU版10で不足分を取得して①をやり直します。
 
-**カットの変更と追加**　「1カット」でI2VとFLF2Vを切り替え、「歌唱ガイド」で「音源なし」も選べます。FLF2Vでは終了画像を指定します。「＋ カット追加」で別撮りを作れます。作品を移す場合は `progress/` と素材も一緒に移してください。
+**カットの変更と追加**　「1カット」でI2VとFLF2Vを切り替えます。同じカットを曲に合わせたまま別テイクにするには、「歌唱ガイド」で「音源参照なし」を選びます。開始・終了秒と原曲の試聴を保ち、映像生成には音源を渡しません。保存MP4には原曲が入ります。「音源なし」は長さを秒数で指定し、無音で保存します。FLF2Vでは終了画像を指定します。「＋ カット追加」で別撮りを作れます。作品を移す場合は `progress/` と素材も一緒に移してください。
 
 **複数テイク**　生成ボタンの横で1〜4回を選びます。Seedが−1なら毎回ランダム、固定値なら1ずつ増やします。「この生成後に停止」で現在のテイクを保存して終了します。バッチは各カット1回です。
 
@@ -12,7 +12,7 @@
 
 「要Demucs」と表示されたら、ボタンにマウスを重ねてモデルの配置先を確認してください。配置後に作品名の横の「↻」を押すと再確認できます。作品の `stems` に有効な分離結果があれば、モデルがなくても使えます。
 
-分離が完了すると、同じ位置で作品標準の「原曲」（初期値）か「ボーカル」を選べます。「1カット」の「歌唱ガイド」でカットごとに「標準」「原曲」「ボーカル」を指定できます。試聴と生成のガイドだけが切り替わり、保存するMP4の音声は原曲のままです。音源なしのカットには適用しません。
+分離が完了すると、同じ位置で作品標準の「原曲」（初期値）か「ボーカル」を選べます。「1カット」の「歌唱ガイド」で音源を参照するカットには「標準」「原曲」「ボーカル」を指定できます。試聴と生成のガイドだけが切り替わり、保存するMP4の音声は原曲のままです。音源なしのカットには適用しません。
 
 **人物参照**　新しいPrepで整理した参照付き企画では、カットごとに指定された顔画像を自動選択します。保存した個別設定があればそちらを優先し、「元の設定をロード」で企画の指定に戻せます。企画で指定した画像が不足する場合はPrepで補って作品フォルダーを更新してください。別の画像を使うときは「人物参照」の「PCから取得…」で選ぶと、作品の `references/` に追加され、このカットの下書きに選択が保存されます。
 
@@ -20,17 +20,17 @@
 
 **アップスケール**　②で「アップスケール」を開きます。通常は「最新テイク一式」と FHD を選び、下の処理ボタンを押します。カットインも含めて各カットの最大テイク番号を使います。過去のテイクもまとめるなら「全テイク」、特定の1本だけなら「個別テイク」を選び、右の「テイク確認」で指定します。カット番号とテイク番号を判別できる `renders` 直下の24 fps動画が対象です。
 
-EfRLFN 4× で拡大してから中央を16:9に整え、FHD（1920×1080）または WQHD（2560×1440）に縮小します。縦動画は9:16で縦横の数値が逆になります。正方形は切り取らず、FHDで1440×1440、WQHDで1920×1920にします。フレーム数と元の音声を維持します。CPU版10で準備したモデルを使います。未配置の場合は初回に約2 MBのモデルを自動取得します。失敗時は [EfRLFN-4x-model.pt](https://drive.google.com/file/d/1vJgrsz62IAMeS9i2ChDhQGO6UO1ZUXhr/view) を `LTX25_Colab/models/upscale_models/` に置き、再試行します。
+LiveActionSR Quality（2倍・滑らかな仕上がり）はFHD（標準、保存先 `FHD2`）と720p（`720P`）、EfRLFN（4倍・質感を残す仕上がり）はFHD（`FHD`）とWQHD（`WQHD`）を選べます。2種類のFHDは同じテイクでも別に保存されます。横長は720pが1280×720、FHDが1920×1080、WQHDが2560×1440。中央を16:9に調整し、縦長は9:16で縦横が逆になります。正方形は切り取らず、それぞれ960、1440、1920ピクセル四方です。24 fps、フレーム数、音声を維持します。 LiveActionSRが未配置でもEfRLFNは使えます。追加するにはCPU版10の「選択分を取得」で `quality.safetensors` を取得し、保存を確定して②を再実行します。EfRLFNは未配置なら自動取得します。失敗時は [EfRLFN-4x-model.pt](https://drive.google.com/file/d/1vJgrsz62IAMeS9i2ChDhQGO6UO1ZUXhr/view) を `LTX25_Colab/models/upscale_models/` に置き、再試行します。
 
-処理済みのテイクは右の「FHD を再生」または「WQHD を再生」で確認できます。**未生成と未処理が両方0** なら、最新テイクが揃っています。保存確定後、作品内の `upscaled/FHD/` または `upscaled/WQHD/` をフォルダーごとダウンロードします。以前に処理した別テイクも残ります。
+処理済みのテイクは右ペインの再生ボタンで確認できます。**未生成と未処理が両方0** なら、最新テイクが揃っています。保存確定後、作品の `upscaled/` から選んだ出力フォルダーをまるごとダウンロードします。以前に処理した別テイクも残ります。
 
-ファイル名はテイク番号の直後に `UP_FHD` または `UP_WQHD` が入ります。例として、`renders/` の `C013_T02_LTX25_曲名_095_126-103_482.mp4` をFHDにすると `C013_T02_UP_FHD_LTX25_曲名_095_126-103_482.mp4` になります。末尾の配置時刻は変わりません。旧版で元動画と同名のまま保存した出力も使えます。新しい名前に切り替えるには「個別テイク」で上書きして再処理します。
+ファイル名はテイク番号の直後に `UP_FHD2`、`UP_720P`、`UP_FHD`、`UP_WQHD` のいずれかが入ります。例として、`renders/` の `C013_T02_LTX25_曲名_095_126-103_482.mp4` をEfRLFNのFHDにすると `C013_T02_UP_FHD_LTX25_曲名_095_126-103_482.mp4` になります。末尾の配置時刻は変わりません。旧版で元動画と同名のまま保存した出力も使えます。新しい名前に切り替えるには「個別テイク」で上書きして再処理します。
 
 中止したら同じ条件で再実行してください。保存済みの動画は `progress/upscale/` の記録と照合してスキップします。元動画を更新した場合は再処理します。同名の出力が記録と一致しない場合は退避するか、「個別テイク」で対象を確認して上書きします。Drive上で動画を変更した場合は「動画一覧を更新」を押してください。
 
 **テイクの削除**　生成・補修・保存が終わったら、右の「テイク確認」でカットとテイクを選び「削除」を押します。プレビュー側のカット番号とファイル名を確認してください。同じカットに2本以上あるときだけ削除できます。最後の1本と下書きは残ります。削除はアプリから取り消せません。
 
-削除対象は選んだMP4、対応するサムネイル、`upscaled/FHD/` と `upscaled/WQHD/` 直下にある同じテイクのMP4（新旧両方の名前）です。別テイクとして保存した顔補修結果と、試験用12が実行ごとに保存したフォルダーは残ります。最新テイクは残った最大番号です。発行済み番号は `progress/take-numbers.v1.json` に記録します。記録を保つため `progress` を残し、同じ作品を複数のランタイムや旧版から同時に操作しないでください。
+削除対象は選んだMP4、対応するサムネイル、`upscaled/` 内の4種類の出力フォルダー直下にある同じテイクのMP4（新旧両方の名前）です。別テイクとして保存した顔補修結果と、試験用12が実行ごとに保存したフォルダーは残ります。最新テイクは残った最大番号です。発行済み番号は `progress/take-numbers.v1.json` に記録します。記録を保つため `progress` を残し、同じ作品を複数のランタイムや旧版から同時に操作しないでください。
 
 **機能の追加**　生成・保存とバッチが終了してから、①で追加する機能をチェックして再実行し、②も再実行します。ランタイム内の検証済みファイルを再利用してエンジンを起動し直します。チェックを外しても一時ファイルはランタイム削除まで残ります。フォームを再実行すると一時停止したバッチの残り順はリセットされます。
 
@@ -53,7 +53,7 @@ CPU版10とGPU版11に別々のランタイムを確保できれば、11で生�
 
 Setup skips selected features with missing or incorrectly sized files. The loader lists skipped features and identifies affected files in the setup log. If no selected LTX engine is complete, select an installed engine or use CPU 10 to prepare missing files and rerun ①.
 
-**Edit or add cuts**　In Single, switch between I2V and FLF2V or choose No audio under Vocal guide. Supply an end image for FLF2V. Use + Add cut to make an alternate shot. Keep `progress/` and the media when moving projects.
+**Edit or add cuts**　In Single, switch between I2V and FLF2V. For another take with the same timing, choose No audio guide under Vocal guide. The start and end times stay in place. You can audition the original mix and hear it in the saved MP4. The model receives no audio. Choose No audio for a silent clip with a duration in seconds. Supply an end image for FLF2V. Use + Add cut to make an alternate shot. Keep `progress/` and the media when moving projects.
 
 **Multiple takes**　Choose 1–4 takes beside Generate. Seed −1 draws a random seed each time. A fixed seed increments by one. Stop after take finishes the current take. Batch runs each cut once.
 
@@ -65,13 +65,13 @@ If the button says “Needs Demucs”, hover over it to see the required path. A
 
 **Language**　After starting ①, choose English or Japanese at the top right of the progress panel. The workspace in ② opens in that language and has its own switch.
 
-**Upscale**　In ② choose Upscale, then Latest per cut (highest number, including inserts), All takes, or One take selected in Preview. Click the bottom action. Recognized 24 fps takes in `renders/` use EfRLFN 4× followed by a centered 16:9 or 9:16 crop and resize to FHD (default, 1920×1080) or WQHD (2560×1440). Portrait swaps the dimensions. Square videos retain the full frame at 1440×1440 (FHD) or 1920×1920 (WQHD). Frame count and audio are preserved. If the weights from CPU 10 are missing and the automatic 2 MB download fails, place [EfRLFN-4x-model.pt](https://drive.google.com/file/d/1vJgrsz62IAMeS9i2ChDhQGO6UO1ZUXhr/view) in `LTX25_Colab/models/upscale_models/` and retry.
+**Upscale**　In ② choose Upscale, then Latest per cut (highest number, including inserts), All takes, or One take selected in Preview. Click the bottom action. LiveActionSR Quality (2×) gives a smoother finish in FHD (default, `FHD2`) or 720p (`720P`). EfRLFN (4×) retains more texture in FHD (`FHD`) or WQHD (`WQHD`). The two FHD versions are stored separately. Centered 16:9 outputs are 1280×720, 1920×1080 or 2560×1440. Portrait swaps the dimensions. Square keeps the full frame at 960, 1440 or 1920 pixels per side, respectively. Audio, frame count and 24 fps are retained. If LiveActionSR is unavailable, use EfRLFN or add quality.safetensors in CPU 10, finish saving and rerun ②. If EfRLFN is missing and the automatic 2 MB download fails, place [EfRLFN-4x-model.pt](https://drive.google.com/file/d/1vJgrsz62IAMeS9i2ChDhQGO6UO1ZUXhr/view) in `LTX25_Colab/models/upscale_models/` and retry.
 
-Play results in Preview. Repeat the same selection after stopping to skip completed outputs tracked in `progress/upscale/`. Changed sources are reprocessed. Move aside any unrecognized output or confirm replacement under One take. Use Refresh videos after external edits. When both pending and missing counts reach zero, finish saving and download the entire `upscaled/FHD/` or `upscaled/WQHD/` folder. Previously upscaled older takes remain there too.
+Play results in Preview. Repeat the same selection after stopping to skip completed outputs tracked in `progress/upscale/`. Changed sources are reprocessed. Move aside any unrecognized output or confirm replacement under One take. Use Refresh videos after external edits. When both pending and missing counts reach zero, finish saving and download the selected output folder in `upscaled/`. Previously upscaled older takes remain there too.
 
-New outputs add `UP_FHD` or `UP_WQHD` after the take number, as in `C013_T02_UP_FHD_LTX25_song_095_126-103_482.mp4`. The source name and trailing time range stay intact. Legacy outputs with the same name as the source still work. To replace one with a tagged output, enable overwrite under One take and run it again.
+New outputs add `UP_FHD2`, `UP_720P`, `UP_FHD` or `UP_WQHD` after the take number, as in `C013_T02_UP_FHD_LTX25_song_095_126-103_482.mp4`. The source name and trailing time range stay intact. Legacy outputs with the same name as the source still work. To replace one with a tagged output, enable overwrite under One take and run it again.
 
-**Deleting takes**　After jobs and saves finish, select a cut and take in Preview and click Delete. Check the cut and filename in the dialog. The app keeps the last take and your draft. Deleting a take removes the selected MP4, its cached thumbnail and matching files under both new and legacy names directly in `upscaled/FHD/` and `upscaled/WQHD/`. There is no in-app undo. Separate repair takes and dated trial outputs from notebook 12 remain. The highest remaining number becomes the latest take. Keep `progress/take-numbers.v1.json` to prevent number reuse. Use one runtime per project and avoid older writers.
+**Deleting takes**　After jobs and saves finish, select a cut and take in Preview and click Delete. Check the cut and filename in the dialog. The app keeps the last take and your draft. Deleting a take removes the selected MP4, its cached thumbnail and matching files under both new and legacy names directly in all four output folders in `upscaled/`. There is no in-app undo. Separate repair takes and dated trial outputs from notebook 12 remain. The highest remaining number becomes the latest take. Keep `progress/take-numbers.v1.json` to prevent number reuse. Use one runtime per project and avoid older writers.
 
 **Changing features**　Finish all jobs and saves before rerunning ① followed by ②. This restarts the engine when needed and reuses verified files until the runtime is deleted. Reopening ② resets the paused queue. With both engines available, projects without a saved engine default open with LTX 2.3. In single-engine mode, inherited cuts use that engine for this session without changing the saved project default. Enable any explicitly requested engine or edit the cut.
 

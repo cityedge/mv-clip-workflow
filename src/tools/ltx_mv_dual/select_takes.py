@@ -7,6 +7,7 @@ import time
 
 from mv_contract import load_json
 from mv_preview import catalogue
+from upscale_profiles import OUTPUTS, LIVE_OUTPUTS
 
 STALE = 'テイクが変更されました。動画一覧を更新してください / Takes changed. Refresh videos.'
 LAST = '最後の1テイクは削除できません / Keep at least one take per cut'
@@ -24,13 +25,13 @@ def upscale_paths(root, quality, name):
     """Derive both filenames from the render, never from a request or ledger."""
     # Match the same prefix as mv_preview.catalogue. Leave the timing suffix intact.
     prefix = re.match(r'.{1,24}?_T[0-9]+_', name, re.I)
-    if not prefix or quality not in ('FHD', 'WQHD'):
+    if not prefix or quality not in OUTPUTS:
         raise ValueError(STALE)
     tail = name[prefix.end():]
     tag = 'UP_'+quality+'_'
     target = checked(root, 'upscaled', quality, prefix[0]+tag+tail)
     # A tagged copy imported into renders must not claim another take's output.
-    legacy = None if tail.upper().startswith(tag) else checked(root, 'upscaled', quality, name)
+    legacy = None if quality in LIVE_OUTPUTS or tail.upper().startswith(tag) else checked(root, 'upscaled', quality, name)
     return target, legacy
 
 
@@ -284,7 +285,7 @@ def snapshot(app, request):
         files['settings'] = settings
     if repair_info(root, plan['project_id'], cut, path.name):
         files['settings'] = checked(root, 'progress', path.stem.rsplit('_FIX_',1)[0]+'.repair.json')
-    for quality in ('FHD','WQHD'):
+    for quality in OUTPUTS:
         target, legacy = upscale_paths(root, quality, path.name)
         if target.exists():
             files[quality] = target

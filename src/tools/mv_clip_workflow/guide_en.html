@@ -65,13 +65,14 @@
 </section>
 <section id="models" data-title="01 Models and approval">
 <h2>01　MV Clip Downloader</h2>
-<details><summary>Example · Why 11 of 38 files can be enough</summary>
-<figure><img src="images/installed.png" width="964" height="590" alt="Green checks for LTX 2.5, vocals and upscale"><figcaption>This Japanese test screen shows nine LTX 2.5 files and both required tools. To work with 2.5 alone, finish saving here, then uncheck 2.3 and face repair in 02.</figcaption></figure></details>
+<details><summary>Example · Why 12 of 39 files can be enough</summary>
+<figure><img src="images/installed.png" width="964" height="647" alt="Green checks for LTX 2.5, vocals and both upscalers"><figcaption>This Japanese test screen shows nine LTX 2.5 files and three standard tools. To work with 2.5 alone, finish saving here, then uncheck 2.3 and face repair in 02.</figcaption></figure></details>
 <p>In <a href="https://colab.research.google.com/" target="_blank" rel="noopener noreferrer">Colab</a>, upload <code>01_MV_Clip_Downloader_CPU.ipynb</code> and use a CPU runtime for setup and additions. Existing compatible files can be reused.</p>
-<table><tr><th>Choice</th><th>Approximate space</th></tr><tr><td>LTX 2.5</td><td>41.9 GB including MSR V2. Main model download requires Hugging Face approval.</td></tr><tr><td>LTX 2.3</td><td>43.2 GB including Best Face ID. Use a clear portrait.</td></tr><tr><td>Face repair</td><td>14.25 GB, optional.</td></tr><tr><td>Vocals and upscale</td><td>About 86 MB together. Weights are required, running the tools is optional.</td></tr></table>
+<table><tr><th>Choice</th><th>Approximate space</th></tr><tr><td>LTX 2.5</td><td>41.9 GB including MSR V2. Main model download requires Hugging Face approval.</td></tr><tr><td>LTX 2.3</td><td>43.2 GB including Best Face ID. Use a clear portrait.</td></tr><tr><td>Face repair</td><td>14.25 GB, optional.</td></tr><tr><td>Vocals and upscale</td><td>Demucs, EfRLFN and LiveActionSR Quality total about 86 MB. Missing files are selected automatically.</td></tr></table>
+<p><strong>Already using EfRLFN?</strong> Open 01 on the same Drive. If vocals are also installed, only LiveActionSR Quality (<code>quality.safetensors</code>, about 192 KB) is selected. No LTX selection or reauthorization is needed. Download selected, finish saving and run ② in the updated 02. Both EfRLFN options remain usable before upgrading.</p>
 <p>Allow about 99.42 GB on Drive for all features plus room for projects and takes. The largest single download needs about 23 GB of temporary disk.</p>
 <ol><li>Run the cell and mount Drive. The default folder is <code>My Drive/LTX25_Colab/models/</code>. A check mark means installed. Expand a row to inspect files and paths.</li>
-<li>Complete at least one engine. All missing includes optional features. Clearing optional selections keeps required downloads. The remaining size counts files yet to be saved.</li>
+<li>Complete at least one engine. All missing includes optional features. Clearing optional selections keeps missing standard files selected. The remaining size counts files yet to be saved.</li>
 <li>Download selected files. If prompted for 2.5, review terms and use the same Hugging Face account for consent and device approval. Copy the displayed code and paste it on the approval page if requested. Use Ctrl+C or ⌘C if needed. Keep codes and tokens private.</li>
 <li>Downloading and copying to Drive are separate. After a failure, rescan and retry missing files. Manual downloads must match the displayed folders and names.</li>
 <li>Once the desired rows are complete, click Finish and save. Wait for confirmation before disconnecting and deleting the CPU runtime.</li></ol>
@@ -127,7 +128,8 @@
 <dt>Load original settings</dt><dd>Resets this cut's draft, including prompt, range, portrait and inherited settings. Copy edits you want to keep. Restore replaced images through the image menu. Existing MP4s stay intact.</dd></dl>
 <h3>Change the end frame or audio</h3>
 <p>In Single, switch I2V to FLF2V beside the cut ID. Click the empty End image slot to pick an image. I2V ignores the end image but keeps your selection for the next switch.</p>
-<p>Select No audio under Vocal guide to generate without audio and save a silent MP4. Default, Mix and Vocals restore the song range. Even a cut-in can use the project song. Check the range or duration in Cut details. Vocals guides generation, while the saved soundtrack uses the mix.</p>
+<p><strong>To remove audio-driven lip sync</strong> — For another take with the same timing, choose No audio guide under Vocal guide. The start and end times stay in place. You can audition the original mix and hear it in the saved MP4. The model receives no audio. Mouth movement can still occur, for example if the prompt describes singing.</p>
+<p>Choose <strong>No audio</strong> to set a duration in seconds and save a silent MP4. Default, Mix and Vocals restore the song range. Even a cut-in can use the project song. Check the range or duration in Cut details. Vocals guides generation, while the saved soundtrack uses the mix.</p>
 <h3>Add an alternate shot</h3>
 <ol><li>Click + Add cut below the cut list. Start blank, copy current cut settings, copy a recorded take or use the current video frame. Blank and frame-based cuts start as three-second silent I2V shots.</li>
 <li>Choose what to copy. Seed starts unchecked. A take uses its recorded generation settings. If those are missing, copy the current cut instead. Copies share image files and have independent settings.</li>
@@ -174,7 +176,7 @@
 <li>Generate again and watch from that point. Refresh videos after adding external files. Single selects the most recently modified file on refresh. Latest per cut uses the highest take number.</li></ol>
 <p>Batch generation limits video preloading. A wait between clips is normal. Each clip plays its own audio. Check final song timing and insert placement in the editor.</p>
 <h3>Delete a take</h3>
-<p class="warn">When jobs and saves are idle, select the cut and take in Preview. Check the filename and next latest number before confirming Delete. At least two takes are required. This also removes its thumbnail and matching FHD and WQHD outputs with both current and legacy names. There is no undo.</p>
+<p class="warn">When jobs and saves are idle, select the cut and take in Preview. Check the filename and next latest number before confirming Delete. At least two takes are required. This also removes its thumbnail and matching outputs in all four folders with both current and legacy names. There is no undo.</p>
 <p>Separate repair takes and drafts remain. Deleting T03 can make T02 latest. The next take will still be T04 or higher. Keep <code>progress/</code> to preserve counters.</p>
 </section>
 <section id="swap" data-title="Images and snapshots">
@@ -209,7 +211,7 @@
 </section>
 <section id="export" data-title="Upscale and edit">
 <h2>Prepare the selected resolution</h2>
-<p>Use <code>renders/</code> for original clips. For higher resolution, settle on the takes first. Choose FHD (default, 1920×1080) or WQHD (2560×1440). EfRLFN 4× centers and crops landscape and portrait videos to 16:9 or 9:16. Square videos retain the full frame at 1440×1440 (FHD) or 1920×1920 (WQHD). To correct a square take cropped by an earlier version, choose One take and select “Replace this output and reprocess”. Audio, 24 fps and frame count are retained.</p>
+<p>Use <code>renders/</code> for original clips. For higher resolution, settle on the takes first. In Upscale, choose Model &amp; output. LiveActionSR Quality (2×) gives a smoother finish in FHD (default, <code>FHD2</code>) or 720p (<code>720P</code>). EfRLFN (4×) retains more texture in FHD (<code>FHD</code>) or WQHD (<code>WQHD</code>). The two FHD versions are stored separately. Centered 16:9 outputs are 1280×720, 1920×1080 or 2560×1440. Portrait swaps the dimensions. Square keeps the full frame at 960, 1440 or 1920 pixels per side, respectively. Audio, frame count and 24 fps are retained. To correct a square take cropped by an earlier version, choose One take and select “Replace this output and reprocess”.</p>
 <table><tr><th>Scope</th><th>Use</th></tr>
 <tr><td>Latest per cut</td><td>Highest take number, including repairs and inserts. Check the count before running.</td></tr>
 <tr><td>All takes</td><td>Keep all alternatives for editing. Allow additional storage and time.</td></tr>
@@ -217,9 +219,11 @@
 <p>Recognized takes come directly from <code>renders/</code>. Rerun the same scope to skip completed results tracked under <code>progress/upscale/</code>. Move unmatched files aside or confirm overwrite individually. Play the output and source separately in Preview.</p>
 <p>When pending and missing counts both reach zero, all latest takes are ready. Older outputs may still be present. Note any earlier takes you prefer.</p>
 <pre>renders/        C013_T02_LTX25_song_095_126-103_482.mp4
+upscaled/FHD2/  C013_T02_UP_FHD2_LTX25_song_095_126-103_482.mp4
+upscaled/720P/  C013_T02_UP_720P_LTX25_song_095_126-103_482.mp4
 upscaled/FHD/   C013_T02_UP_FHD_LTX25_song_095_126-103_482.mp4
 upscaled/WQHD/  C013_T02_UP_WQHD_LTX25_song_095_126-103_482.mp4</pre>
-<p>Once Colab finishes saving, download the folder for your chosen resolution. Keep the time suffix in each filename, here 95.126 to 103.482 seconds. Legacy outputs can have the original filename. Use the folder to identify them. Reprocessing applies the new name.</p>
+<p>Once Colab finishes saving, download the folder for your chosen model and resolution. Keep the time suffix in each filename, here 95.126 to 103.482 seconds. Legacy outputs can have the original filename. Use the folder to identify them. Reprocessing applies the new name.</p>
 <h3>Edit the clips into a music video</h3>
 <p><a href="https://cityedge.github.io/mv-clip-studio-web/" target="_blank" rel="noopener noreferrer">MV Clip Studio Web</a> is a browser editor that uses your MV Clip Prep plan (<code>project.json</code>) to arrange generated clips in time with the song. You can open the editor’s user manual on the same site.</p>
 </section>
@@ -274,12 +278,12 @@ upscaled/WQHD/  C013_T02_UP_WQHD_LTX25_song_095_126-103_482.mp4</pre>
 <ol><li>Extract to a writable folder and follow step 1 in <code>README_JA_EN.md</code>. To use an existing Python, put the absolute path to <code>python.exe</code> on one line in <code>python_path.txt</code> next to the launcher, without quotes. The launcher tries <code>LTX_LOCAL_PYTHON</code>, the app’s <code>.venv</code>, then <code>python_path.txt</code>.</li>
 <li>In PowerShell in the extracted folder, run <code>.\Start_MV_Clip_Generator.cmd --setup</code>. Check the Python path and proposed additions. Type <code>y</code> to add missing packages or press Enter to cancel. The basic dependencies are Pillow and <a href="https://pypi.org/project/websocket-client/" target="_blank" rel="noopener noreferrer">websocket-client</a>. Use the same command for <code>No module named 'websocket'</code>.</li>
 <li>Use <code>--setup vocals</code> for separation, <code>--setup upscale</code> for upscaling or <code>--setup all</code> for both. Setup does not replace existing packages or install PyTorch. Prepare matching torch and torchaudio for separation and CUDA-enabled torch for upscaling first. Provide FFmpeg, ffprobe and model files separately. Restart Generator and run Check setup.</li>
-<li>Use <code>MODEL_LIST.md</code> for sources and paths. LTX and repair models are resolved by ComfyUI. Demucs and EfRLFN are resolved by the app. Use <code>local-paths.example.json</code> to prepare <code>local-paths.json</code> for existing installations.</li>
+<li>Use <code>MODEL_LIST.md</code> for sources and paths. LTX and repair models are resolved by ComfyUI. Demucs, EfRLFN and LiveActionSR are resolved by the app. Use <code>local-paths.example.json</code> to prepare <code>local-paths.json</code> for existing installations.</li>
 <li>Install MSR for 2.5, the included Best Face ID nodes for 2.3, and the repair nodes plus LTXVLoopingSampler for repair. Set up detectors in ComfyUI's Python. Missing optional FLF2V reserve support uses the standard guide. Restart ComfyUI after adding nodes.</li>
 <li>Run <code>Start_MV_Clip_Generator.cmd</code>. The default port is 8189. If your server uses 8188, use <code>http://127.0.0.1:8188</code>. Run the environment check and expand rows to identify missing nodes or ambiguous filenames.</li>
 <li>Select the prepared project or its parent. Choose features and connect. Reconnect after additions. Avoid simultaneous ComfyUI jobs.</li></ol>
 <p class="warn">UI-only mode can save drafts and project defaults without connecting to ComfyUI. Use a copy for testing.</p>
-<p>The app does not manage ComfyUI startup or shutdown. Stop requests and model release can take time. After saving, close the browser and press Ctrl+C in the console. Working files may remain in ComfyUI input and output folders.</p>
+<p>After saving, click Exit app at the top right of the connection panel. When connected, choose Release and exit to free GPU memory or Exit without releasing to stop only the local Generator server. Close the tab after confirmation. ComfyUI stays running. Working files may remain in its input and output folders.</p>
 </section>
 <section id="help" data-title="Troubleshooting">
 <h2>Find a symptom</h2>

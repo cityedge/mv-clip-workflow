@@ -1,4 +1,23 @@
-# MV Clip Workflow v1.3.0
+# MV Clip Workflow v1.4.0
+
+## v1.4.0 の主な変更
+
+- **アップスケールにLiveActionSR Qualityを追加**　色面を滑らかに仕上げたい場合やセルアニメ調の映像にはLiveActionSR（FHD・720p）、細かな質感を残したい場合には従来のEfRLFN（FHD・WQHD）を試せます。両方あるときの初期値はLiveActionSRのFHDです。同じテイクを両方で処理しても、出力と履歴は別々に残ります。
+- **歌唱ガイドに「音源参照なし」を追加**　曲の区間と原曲の試聴を保ち、生成モデルに音を渡さずに映像を作ります。保存するMP4には原曲が入ります。無音のクリップには「音源なし」を使います。
+- **Windows版の「アプリの終了」**　接続欄の右上からGeneratorのローカルサーバーを停止できます。接続中はGPUメモリを解放するか選べます。ComfyUIは起動したままです。終了表示を確認してタブを閉じてください。
+
+### v1.3.0 から更新する場合
+
+- **Colab**　新版の01を同じDriveに接続します。ボーカル分離とEfRLFNが配置済みなら、追加で自動選択されるのはLiveActionSR Quality（約192 KB）だけです。「選択分を取得」→「保存を確定して終了」と進み、新版の02を起動します。既存のLTXの再取得や再認証は不要です。
+- **Windows**　新しいフォルダーに展開し、既存の環境とモデルを指定します。LiveActionSRを使う場合は `MODEL_LIST.md` のリンクから `quality.safetensors` を取得し、アプリの `models/upscale_models/` に置きます。
+- **既存作品**　EfRLFNだけでも引き続き使えます。従来の `upscaled/FHD/` と `upscaled/WQHD/` はそのままです。LiveActionSRは `upscaled/FHD2/` と `upscaled/720P/` に保存し、ファイル名に `UP_FHD2` と `UP_720P` が付きます。
+
+### English
+
+- LiveActionSR Quality adds a smoother finish for FHD and 720p, including cel-style animation. EfRLFN remains available for textured FHD and WQHD. LiveActionSR FHD is the default when installed. Each output has its own folder and processing history.
+- **No audio guide** keeps the song timing and original mix in the saved MP4 while generating the visuals without audio conditioning. Choose **No audio** for a silent clip.
+- **Exit app** stops the Windows Generator server with optional GPU memory release. ComfyUI keeps running. Close the browser tab after confirmation.
+- **Upgrading**　Run the new CPU notebook 01 on the same Drive, download selected files, finish saving and start the new GPU notebook 02. Only the 192 KB model is added if vocals and EfRLFN are already present. On Windows, extract into a new folder and see `MODEL_LIST.md` for `models/upscale_models/quality.safetensors`. Existing EfRLFN projects work without the new model.
 
 ## v1.3.0 の主な変更
 

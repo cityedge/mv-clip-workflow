@@ -1,9 +1,11 @@
-"""Isolated GPU worker. #11 embeds the same EfRLFN implementation as trial 12."""
+"""Isolated GPU worker for the two upscale engines."""
 import contextlib
 import json
 from pathlib import Path
 import sys
 import time
+
+from upscale_profiles import LIVE_OUTPUTS, OUTPUTS
 
 
 def emit(**fields):
@@ -12,7 +14,10 @@ def emit(**fields):
 
 def run():
     drive, cache, tmp = map(Path, sys.argv[1:4])
-    mode = sys.argv[4]+'_x4'
+    quality = sys.argv[4]
+    if quality not in OUTPUTS:
+        raise ValueError('Invalid output')
+    mode = quality+'_x4'
     if sys.platform == 'win32':
         trial = Path(sys.prefix).parent/'output/ltx-mv-dual/upsample-trial'
         if (trial/'runtime').is_dir():
@@ -23,8 +28,14 @@ def run():
         import efrlfn
         if not efrlfn.torch.cuda.is_available():
             raise RuntimeError('CUDA GPU が必要です / CUDA GPU required')
-        efrlfn.prepare_weights(drive, cache, 4)
-        model = efrlfn.Scaler('efrlfn4', cache)
+        if quality in LIVE_OUTPUTS:
+            from liveaction import LiveAction
+            model = LiveAction(cache)
+            mode = 'FHD_x2' if quality == 'FHD2' else '720P_x2'
+            efrlfn.MODES['720P_x2'] = (2, 1280, 720)
+        else:
+            efrlfn.prepare_weights(drive, cache, 4)
+            model = efrlfn.Scaler('efrlfn4', cache)
     for command in sys.stdin:
         if command.strip() != 'run' or (tmp/'stop').exists():
             return

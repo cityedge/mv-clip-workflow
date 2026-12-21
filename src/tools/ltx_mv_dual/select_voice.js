@@ -11,7 +11,10 @@ function voiceOptions(){
   const choice=$('voiceChoice');
   options($('voiceDefault'),opts,voiceInfo.default);
   const active=opts.find(([key])=>key===voiceInfo.default)[1];
-  options(choice,[['inherit',t('標準 · |Default · ')+active],...opts,['none',t('音源なし|No audio')]],choice.value||'inherit');
+  options(choice,[['inherit',t('標準 · |Default · ')+active],...opts,
+    ['unguided',t('音源参照なし|No audio guide')],['none',t('音源なし|No audio')]],choice.value||'inherit');
+  choice.querySelector('[value="unguided"]').title=t('曲の区間と原曲を保ち、映像生成には音源を使いません。|Keep song timing and the mix without guiding the model with audio.');
+  choice.querySelector('[value="none"]').title=t('長さを秒数で指定し、無音のMP4を保存します。|Set a duration in seconds and save a silent MP4.');
   const opt=choice.querySelector('[value="vocals"]');
   opt.disabled=!vocalsReady();
   if(!vocalsReady())opt.textContent+=t('（要分離）| (separate first)');
@@ -41,7 +44,7 @@ function voiceControls(){
   restore.disabled=disabled||restore.hidden;
   $('voiceChoice').disabled=disabled||!hasScene();
   for(const opt of $('voiceChoice').options)opt.disabled=opt.value!=='none'&&(voice==='no_audio'||opt.value==='vocals'&&!ready);
-  $('voiceChoice').title=t('音源なしは無音、それ以外は原曲で保存します。|No audio saves a silent MP4. Other choices retain the mix.');
+  $('voiceChoice').title=t('「音源参照なし」は曲の区間と試聴、保存MP4の原曲を保ち、映像生成には音源を使いません。「音源なし」は長さを秒数で指定し、無音で保存します。|No audio guide keeps song timing, audition and the original mix in the MP4. The model receives no audio. No audio uses a duration in seconds and saves a silent MP4.');
   const vocal=guideFor(current())==='vocals';
   $('listen').textContent=vocal?t('ボーカル試聴|Hear vocals'):t('区間を試聴|Audio');
   if(vocal&&!vocalsReady())$('listen').disabled=true;

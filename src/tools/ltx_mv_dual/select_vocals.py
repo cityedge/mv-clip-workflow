@@ -34,7 +34,7 @@ def digest(path):
 
 
 def choice(value,inherit=True):
-    if value not in (('mix','vocals','inherit') if inherit else ('mix','vocals')):
+    if value not in (('mix','vocals','inherit','unguided') if inherit else ('mix','vocals')):
         raise ValueError('歌唱ガイドを確認してください / Invalid vocal guide')
     return value
 

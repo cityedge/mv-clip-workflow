@@ -20,6 +20,7 @@ from repair import RepairMixin, node
 import repair
 import reference
 import local_environment as env
+from upscale_profiles import LIVE_OUTPUTS
 from select_policy import RuntimePolicy
 from select_vocals import VocalMixin
 
@@ -148,6 +149,9 @@ class Local11(VocalMixin, RuntimePolicy, RepairMixin, DualApp):
 
     def __init__(self, folder):
         super().__init__(folder)
+        self.exit_guard = threading.Condition()
+        self.exiting = False
+        self.requests = 0
         self.comfy_logs = ComfyLogs(None, self.transport)
         self.selected_folder = str(self.drive_root) if self.config_file.exists() else ''
         if self.config_file.exists():
@@ -165,8 +169,14 @@ class Local11(VocalMixin, RuntimePolicy, RepairMixin, DualApp):
     def vocal_model(self):
         return env.weight(self.paths,'demucs',self.drive_root)
 
-    def upscale_model(self):
-        return env.weight(self.paths,'upscale',self.drive_root)
+    def upscale_model(self, quality='FHD'):
+        return env.weight(self.paths,'upscale',self.drive_root, live=quality in LIVE_OUTPUTS)
+
+    def upscale_folder(self, quality):
+        return self.upscale_model(quality).parent
+
+    def upscale_models(self):
+        return dict(super().upscale_models(), ef=self.upscale_model().is_file())
 
     def upscale_env(self):
         return env.worker_env(self.paths,'upscale')
@@ -311,6 +321,45 @@ class Local11(VocalMixin, RuntimePolicy, RepairMixin, DualApp):
         return self.comfy_logs.read(requested, error)
 
     def dispatch(self,action,values=None):
+        # A second tab can submit work while the first one is confirming exit.
+        with self.exit_guard:
+            if self.exiting:
+                raise RuntimeError('終了処理中です / Generator is shutting down')
+            if action=='local_shutdown':
+                self.exiting = True
+            else:
+                self.requests += 1
+        if action=='local_shutdown':
+            try:
+                with self.exit_guard:
+                    if not self.exit_guard.wait_for(lambda: self.requests==0, timeout=2):
+                        raise RuntimeError('操作完了後に再試行してください / Wait for current operations and try again')
+                return self.prepare_exit(values or {})
+            except Exception:
+                with self.exit_guard:
+                    self.exiting = False
+                raise
+        try:
+            return self.local_dispatch(action,values)
+        finally:
+            with self.exit_guard:
+                self.requests -= 1
+                if self.exiting:
+                    self.exit_guard.notify_all()
+
+    def prepare_exit(self, values):
+        if values.get('confirm') is not True or type(values.get('release')) is not bool:
+            raise ValueError('終了を確認してください / Confirm shutdown')
+        with self.lock:
+            if self.state['busy'] or self.pending_save or self.repair_pending:
+                raise RuntimeError('処理・保存を完了してから終了してください / Finish processing and saving first')
+            if values['release'] and (not self.manual_model_release or values.get('endpoint')!=self.url):
+                raise ValueError('接続先を確認してください / Check the current ComfyUI connection')
+        if values['release']:
+            self.release_models(on_exit=True)
+        return dict(shutdown=True)
+
+    def local_dispatch(self,action,values):
         if action=='local_check':
             return self.inspect_environment(values or {})
         if action=='connect':
@@ -324,8 +373,8 @@ class Local11(VocalMixin, RuntimePolicy, RepairMixin, DualApp):
             reply = {'text':log['log_tail'],'log_status':log['log_status']}
             self.attach_recoveries(reply)
             return reply
-        if action=='upscale' and not self.upscale_model().is_file():
-            raise ValueError('環境チェックでモデルの場所を確認 / Check the model location: '+str(self.upscale_model()))
+        if action=='upscale' and not self.upscale_model(values.get('quality')).is_file():
+            raise ValueError('環境チェックでモデルの場所を確認 / Check the model location: '+str(self.upscale_model(values.get('quality'))))
         if action=='mv_projects' and self.only_project:
             _, plan = self.project(self.only_project)
             return [dict(folder=self.only_project,title=plan['title'])]
@@ -359,13 +408,20 @@ class Local11(VocalMixin, RuntimePolicy, RepairMixin, DualApp):
 
     def restart_backend(self):
         # For local inference an idle-server memory release replaces a restart.
-        self.check_cancel()
+        self.release_models()
+
+    def release_models(self, *, on_exit=False):
+        # Cancellation can still be set after the previous generation.
+        if not on_exit:
+            self.check_cancel()
         self.require_idle()
-        self.update(message='モデルを解放中 / Releasing models')
+        if not on_exit:
+            self.update(message='モデルを解放中 / Releasing models')
         self.request_backend('/free',dict(unload_models=True,free_memory=True))
         deadline = time.monotonic()+90
         while True:
-            self.check_cancel()
+            if not on_exit:
+                self.check_cancel()
             time.sleep(.5)
             if self.gpu_stats()['torch_mib'] < 1024:
                 break
@@ -430,7 +486,7 @@ def local_page(app,token):
     form = ''
     if app.ready:
         cfg = dict(engines=app.engines,repair=app.can_repair,settings=app.settings_info(),
-                   upscaleModel=app.upscale_model().is_file(),
+                   srModels=app.upscale_models(),
                    manualRestart=app.manual_model_release,
                    guideNode=app.offline or 'LTX25ColabAddGuide' in app.nodes,
                    english=app.english,offline=app.offline)
@@ -442,6 +498,7 @@ def local_page(app,token):
             .replace('__LTX23__','checked' if 'LTX23' in app.requested else '')
             .replace('__REPAIR__','checked' if app.request_repair else '')
             .replace('__MIN_COMFY__',MIN_COMFY_LABEL)
+            .replace('__RELEASE_URL__',escape(app.url) if app.manual_model_release else '')
             .replace('__ACTIVE__',active).replace('__SKIPPED__',escape('\n'.join(app.skipped)))
             .replace('__OPEN__','' if app.ready else 'open').replace('__SERVER__',escape(app.url))
             .replace('__MODE__','' if not app.ready else ' · UI' if app.offline else ' · ComfyUI')

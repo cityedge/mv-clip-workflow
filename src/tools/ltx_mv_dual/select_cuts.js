@@ -2,6 +2,7 @@
 async function switchInputs(event){
   if(!hasScene()||occupied())return;
   const owner=scene, c=current(), mode=$('cutMode').value, guide=$('voiceChoice').value;
+  // Unguided takes still use song timing, audition and the original mix.
   const sound=guide!=='none', wasSound=scene.audio_mode==='file';
   if(mode===scene.mode&&sound===wasSound){edited(event);return;}
   await exclusive(async()=>{

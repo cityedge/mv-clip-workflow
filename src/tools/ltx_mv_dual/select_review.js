@@ -56,7 +56,7 @@ function drawReview(d){
     row('後フレーム|Post-frames',d.post_frames);
     row('音源区間（秒）|Audio range (s)',d.audio_mode==='none'?off:
       d.start!=null&&d.end!=null?Number(d.start).toFixed(3)+' – '+Number(d.end).toFixed(3):null);
-    row('歌唱ガイド|Vocal guide',({mix:t('原曲|Mix'),vocals:t('分離ボーカル|Vocals'),none:off})[d.voice]);
+    row('歌唱ガイド|Vocal guide',({mix:t('原曲|Mix'),vocals:t('分離ボーカル|Vocals'),unguided:t('音源参照なし|No audio guide'),none:off})[d.voice]);
     row('長さ（秒）|Duration (s)',d.seconds==null?null:Number(d.seconds).toFixed(3));
     row('画像の配置|Fit',({crop:t('切り抜き|Crop'),contain:t('全体を収める|Contain')})[d.fit]);
     row('人物参照|Person reference',ref?.technique??(d.project_id?off:null));

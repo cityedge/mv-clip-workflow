@@ -9,7 +9,7 @@ import build_cuts
 
 read, replace = base.read, base.replace
 GPU = '11_Generate_Clips_GPU_Selective_Trial.ipynb'
-VERSION = 'v1.3.0'
+VERSION = 'v1.4.0'
 OUTPUT = base.OUTPUT.parent/('Colab_MV_Trial_'+VERSION)/GPU
 PARAMS = '''#@title ① 使用するモデルを選んで起動 / Select models and start
 #@markdown **LTX を1つ以上選択・人物参照込み / Select at least one LTX engine, including person reference**
@@ -96,11 +96,12 @@ def runtime(rt):
             vocal = values.get('_vocal_path')
             playback = vocal if action=='preview' and vocal else scene_audio
             plan = prepare_inputs(values.get("image", ""), playback, directory,''')
-    rt = replace(rt, 'padding=values.get("padding"))','padding=values.get("padding"), vocal_path=vocal)')
+    rt = replace(rt, 'padding=values.get("padding"))',
+                 '''padding=values.get("padding"), vocal_path=vocal,
+                                  guide_audio=values.get('voice')!='unguided')''')
     rt = replace(rt, '            guide_memory = values.get("guide_memory", True)',
                  "            guide_memory = self.preferences['guide_reserve'] != 'off'")
     rt = replace(rt, '            plan["guide_memory"] = guide_memory', '''            plan['audio_prepared'] = 'wav_cache' if scene_audio!=values.get('audio','') else 'direct'
-            plan['voice'] = ('vocals' if vocal else 'mix') if plan['audio_mode']=='file' else 'none'
             if vocal:
                 from select_policy import stamp
                 if (stamp(Path(values['audio'])),stamp(Path(vocal)))!=values['_vocal_stamp']:
@@ -116,7 +117,7 @@ def runtime(rt):
     # A manual restart has its own status, even when the last job was a face repair.
     rt = replace(rt, 'busy=True, manual_restart=True, phase="restarting"',
                  'busy=True, manual_restart=True, operation="restart", phase="restarting"')
-    return replace(rt, '        markup, script = html.split', '''        config = dict(engines=self.engines, repair=self.model_loader.repair, english=self.loader_language=='en', settings=self.settings_info(), manualRestart=True, managedBackend=True)
+    return replace(rt, '        markup, script = html.split', '''        config = dict(engines=self.engines, repair=self.model_loader.repair, english=self.loader_language=='en', settings=self.settings_info(), manualRestart=True, managedBackend=True, srModels=self.upscale_models())
         html = html.replace('__SESSION_11__', json.dumps(config))
         markup, script = html.split''')
 
@@ -510,16 +511,31 @@ def attach_vocals(bundle):
     bundle['mv_runtime.py']=mv
     bundle['repair.py']=replace(bundle['repair.py'], "    row['engine_choice'] = prefs.get('engine', 'inherit')",
         """    row['voice_choice'] = prefs.get('voice','inherit') if row['audio_mode']=='file' else 'inherit'
-    if row['voice_choice'] not in ('mix','vocals','inherit'):
+    if row['voice_choice'] not in ('mix','vocals','inherit','unguided'):
         return 'draft'
     row['engine_choice'] = prefs.get('engine', 'inherit')""")
-    core=replace(bundle['ltx25_core.py'], 'padding=None):','padding=None, vocal_path=None):')
+    core=replace(bundle['ltx25_core.py'], 'padding=None):','padding=None, vocal_path=None, guide_audio=True):')
     core=replace(core,'        prepare_audio(audio_path, directory, plan)',
-                      '        prepare_audio(audio_path, directory, plan, vocal_path)')
+                      """        plan['voice'] = ('vocals' if vocal_path else 'mix') if guide_audio else 'unguided'
+        prepare_audio(audio_path, directory, plan, vocal_path)
+    else:
+        plan['voice'] = 'none'""")
     core=replace(core,'def prepare_audio(audio_path, directory, plan):',
                       'def prepare_audio(audio_path, directory, plan, vocal_path=None):')
     core=replace(core,"    if plan.get('pre_frames') or plan.get('post_frames'):",
-                      "    if vocal_path or plan.get('pre_frames') or plan.get('post_frames'):")
+                      """    if plan.get('voice') == 'unguided':
+        return  # Keep scene.wav for audition and MP4 playback only.
+    if vocal_path or plan.get('pre_frames') or plan.get('post_frames'):""")
+    # Empty audio latents for both silent and song-timed unguided shots.
+    # Only the silent case removes the original mix from the final video.
+    core=replace(core,'    if audio_mode == "none":',
+                      '''    if audio_mode == "none" or plan.get("voice") == "unguided":''')
+    core=replace(core,'for node in ("927", "297", "218:240", "218:245", "218:246"):',
+                      'for node in ("927", "218:240", "218:245", "218:246"):')
+    core=replace(core,'        del graph["create_video"]["inputs"]["audio"]',
+                      '''    if audio_mode == "none":
+        del graph["297"]
+        del graph["create_video"]["inputs"]["audio"]''')
     bundle['ltx25_core.py']=replace(core,'return conditioning(audio_path, directory, plan)',
                                    'return conditioning(vocal_path or audio_path, directory, plan)')
 
@@ -581,7 +597,8 @@ def attach_upscale(bundle):
                    and getattr(n.targets[0], 'id', None)=='WEIGHTS')
     digest = ast.literal_eval(weights.value)['efrlfn4'][1]
     bundle['efrlfn.py'] = '"""'+build_upscale.LICENSE+'"""\n'+src
-    bundle['upscale_worker.py'] = read('upscale_worker.py')
+    for name in ('upscale_worker.py','upscale_profiles.py','liveaction.py'):
+        bundle[name] = read(name)
     bundle['select_upscale.py'] = replace(read('select_upscale.py'), '__EF_4X_SHA256__', digest)
 
 
@@ -939,7 +956,7 @@ except Exception as _problem:
 
 **カットの選択**　左のカット一覧や前後の矢印でカットを選ぶと、「1カット」で設定を開きます。「顔補修」ではそのまま最新テイクに切り替わります。「アップスケール」では解像度を保って「個別テイク」に切り替え、最新テイクを選び、上書きのチェックを外します。テイクがなければ補修・アップスケールは実行できません。「次の未生成」は対象があれば常に「1カット」を開きます。
 
-**別撮りと追加カット**　「1カット」の番号の横でI2VとFLF2Vを切り替え、FLF2Vでは終了画像を選びます。「歌唱ガイド」で音源の有無を切り替え、カット詳細で長さや音源区間を確認します。「＋ カット追加」では白紙、既存カット、生成テイク、プレビュー中のフレームを選べます。追加カットはバッチに含み、全編プレビューからは除きます。削除しても画像や動画は残ります。作品の移動時は追加カットの定義を含む `progress/` ごと移してください。
+**別撮りと追加カット**　「1カット」の番号の横でI2VとFLF2Vを切り替え、FLF2Vでは終了画像を選びます。同じカットを曲に合わせたまま別テイクにするには、「歌唱ガイド」で「音源参照なし」を選びます。開始・終了秒と原曲の試聴を保ち、映像生成には音源を渡しません。保存MP4には原曲が入ります。「音源なし」は長さを秒数で指定し、無音で保存します。「＋ カット追加」では白紙、既存カット、生成テイク、プレビュー中のフレームを選べます。追加カットはバッチに含み、全編プレビューからは除きます。削除しても画像や動画は残ります。作品の移動時は追加カットの定義を含む `progress/` ごと移してください。
 
 新しいバッチは左で選んだカットから始まります。開始位置を保って設定だけを直すには、中央の実行順リストでカット番号を押し、編集後に「バッチ」に戻ります。中断したバッチの残りは保持されます。
 
@@ -966,7 +983,7 @@ except Exception as _problem:
 
 **Selecting a cut**　Use the cut list or the previous and next arrows to open a cut in Single. Face repair stays open and selects the latest take. Upscale keeps the resolution, switches to One take, selects the latest take and clears the replacement checkbox. Both tools disable processing for cuts without a take. Next pending opens Single when a pending cut is available.
 
-**Alternate shots**　Switch I2V and FLF2V next to the cut ID in Single. Supply an end image for FLF2V. Choose No audio or a song guide and check the duration or range in Cut details. Use + Add cut to start blank, copy a cut or recorded take, or capture the current video frame. Extras participate in batches and stay out of Sequence. Removing an extra preserves the media. Keep the project's `progress/` folder when moving it.
+**Alternate shots**　Switch I2V and FLF2V next to the cut ID in Single. Supply an end image for FLF2V. For another take with the same timing, choose No audio guide under Vocal guide. The start and end times stay in place. You can audition the original mix and hear it in the saved MP4. The model receives no audio. Choose No audio for a silent clip with a duration in seconds. Use + Add cut to start blank, copy a cut or recorded take, or capture the current video frame. Extras participate in batches and stay out of Sequence. Removing an extra preserves the media. Keep the project's `progress/` folder when moving it.
 
 A new batch starts at the cut selected on the left. To edit a cut without changing the start, click its ID in the batch queue, then return to Batch. An interrupted queue keeps its remaining cuts.
 

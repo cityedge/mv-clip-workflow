@@ -93,6 +93,7 @@ tools/ltx_mv_dual/default.html
 tools/ltx_mv_dual/dual.js
 tools/ltx_mv_dual/dual_engine.py
 tools/ltx_mv_dual/engine.html
+tools/ltx_mv_dual/liveaction.py
 tools/ltx_mv_dual/local-paths.example.json
 tools/ltx_mv_dual/local_connect.html
 tools/ltx_mv_dual/local_environment.py
@@ -156,6 +157,7 @@ tools/ltx_mv_dual/select_voice.js
 tools/ltx_mv_dual/setup_packages.py
 tools/ltx_mv_dual/upscale_colab.py
 tools/ltx_mv_dual/upscale_models.py
+tools/ltx_mv_dual/upscale_profiles.py
 tools/ltx_mv_dual/upscale_trial.py
 tools/ltx_mv_dual/upscale_worker.py
 tools/ltx_mv_dual/vocal_worker.py

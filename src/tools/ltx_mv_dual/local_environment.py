@@ -10,6 +10,7 @@ import sys
 
 from vocal_worker import MODEL as VOCALS, SHA256 as VOCAL_HASH
 from select_upscale import MODEL as UPSCALE_HASH
+from upscale_profiles import LIVE_NAME, LIVE_HASH
 
 HERE = Path(__file__).resolve().parent
 UPSCALE = 'EfRLFN-4x-model.pt'
@@ -30,8 +31,10 @@ def local_paths():
     return {k:(HERE/v).resolve() for k,v in data.items() if v}
 
 
-def weight(paths, feature, root):
+def weight(paths, feature, root, *, live=False):
     name, folder = (VOCALS,'demucs') if feature=='demucs' else (UPSCALE,'upscale_models')
+    if live:
+        name = LIVE_NAME
     locations = [paths.get(feature+'_models'), HERE/'models'/folder]
     if root:
         locations.append(root/'models'/folder)
@@ -88,10 +91,7 @@ def worker_env(paths, feature):
     return env
 
 
-def worker_rows(paths, feature, root):
-    file = weight(paths,feature,root)
-    rows = []
-    digest = VOCAL_HASH if feature=='demucs' else UPSCALE_HASH
+def weight_row(file, digest):
     try:
         sha = hashlib.sha256()
         with file.open('rb') as f:
@@ -100,7 +100,15 @@ def worker_rows(paths, feature, root):
         status = 'ok' if sha.hexdigest()==digest else 'invalid'
     except OSError:
         status = 'missing'
-    rows.append((status,file.name,str(file)))
+    return status,file.name,str(file)
+
+
+def worker_rows(paths, feature, root):
+    rows = [weight_row(weight(paths,feature,root), VOCAL_HASH if feature=='demucs' else UPSCALE_HASH)]
+    if feature == 'upscale':
+        rows.append(weight_row(weight(paths,feature,root,live=True), LIVE_HASH))
+        if any(row[0]=='ok' for row in rows):
+            rows = [('optional' if s=='missing' else s,n,d) for s,n,d in rows]
     # Import in a short-lived process with the same Python and paths as the worker.
     name, code = (
         ('Demucs · CPU', 'import torch,numpy,julius,torchaudio; from demucs.states import load_model; '

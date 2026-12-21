@@ -1,4 +1,4 @@
-# MV Clip Workflow v1.3.0 技術ノート
+# MV Clip Workflow v1.4.0 技術ノート
 
 [利用ガイド](https://cityedge.github.io/mv-clip-workflow/manual.html) · [変更履歴](CHANGELOG.md) · [v0.7.0の技術ノート](https://github.com/cityedge/mv-clip-workflow/blob/v0.7.0/TECHNICAL_NOTES.md)
 
@@ -30,6 +30,8 @@ LTX25_Colab/
     snapshots/
     replacements/
     stems/
+    upscaled/FHD2/
+    upscaled/720P/
     upscaled/FHD/
     upscaled/WQHD/
 ```
@@ -50,7 +52,24 @@ LTX25_Colab/
 
 生成したMP4は `renders/` 直下に保存されます。例は `C013_T02_LTX25_song_095_126-103_482.mp4` です。発行済み番号は `progress/take-numbers.v1.json` で管理します。残っている最大番号が最新テイクです。`progress/` には下書きや画像割当も含まれるので、作品のバックアップ時に残してください。
 
-アップスケールは最新テイク一式、全テイク、個別テイクを選べます。FHD出力の例は `upscaled/FHD/C013_T02_UP_FHD_LTX25_song_095_126-103_482.mp4` です。WQHDは `UP_WQHD` です。`progress/upscale/` を照合して処理済みの出力をスキップします。
+## v1.4.0 の出力と終了操作
+
+「音源参照なし」は曲の開始・終了時刻を保ち、音声を映像生成の条件から外します。保存時には該当区間の原曲を入れます。「音源なし」は秒数指定で、MP4に原曲は付きません。
+
+アップスケールは最新テイク一式、全テイク、個別テイクを選べます。同一テイクで2種類のFHDを比較できるよう、従来の出力IDを保ち、LiveActionSRに別のIDを割り当てました。
+
+| モデル | 横長 | 正方形の一辺 | 出力フォルダー | テイク番号の直後 |
+| --- | --- | --- | --- | --- |
+| LiveActionSR Quality 2× | 1920×1080 | 1440 | `upscaled/FHD2/` | `UP_FHD2` |
+| LiveActionSR Quality 2× | 1280×720 | 960 | `upscaled/720P/` | `UP_720P` |
+| EfRLFN 4× | 1920×1080 | 1440 | `upscaled/FHD/` | `UP_FHD` |
+| EfRLFN 4× | 2560×1440 | 1920 | `upscaled/WQHD/` | `UP_WQHD` |
+
+縦長は縦横を入れ替えます。出力ごとに `progress/upscale/<出力ID>.json` と元動画・出力・モデル・処理方式を照合し、処理済みをスキップします。テイク削除時の対象には対応する4種類の出力も含みます。[処理履歴と保存](src/tools/ltx_mv_dual/select_upscale.py)
+
+01で追加する [LiveActionSR Quality](https://huggingface.co/PianoNic/LiveActionSR-2x) は `models/upscale_models/quality.safetensors` です。[固定した版とSHA-256](src/tools/ltx_mv_dual/upscale_profiles.py)を確認し、未配置や不一致ならLiveActionSRの選択を無効にします。EfRLFNは引き続き使えます。
+
+Windows版の「アプリの終了」は生成・保存中の終了を防ぎます。「解放して終了」では接続先のComfyUIのキューが空であることを確認してから `/free` を呼びます。解放に失敗した場合は再試行または「解放せず終了」を選べます。停止するのはGeneratorのHTTPサーバーです。
 
 ## v1.3.0 のカット変更と複数テイク
 

@@ -1,6 +1,30 @@
 const upscale=(()=>{
   const quality=$('srQuality'),scope=$('srScope'),force=$('srForce'),list=$('srList');
   const run=$('run'),watch=$('srWatch');
+  const models=session11.srModels;
+  const sizes={FHD2:[1920,1080,1440],'720P':[1280,720,960],FHD:[1920,1080,1440],WQHD:[2560,1440,1920]};
+  for(const opt of quality.options){
+    opt.disabled=!models[opt.dataset.model];
+    opt.dataset.label=opt.textContent;
+  }
+  quality.value=models.live?'FHD2':'FHD';
+  function outputInfo(){
+    const [w,h,side]=sizes[quality.value];
+    for(const opt of quality.options){
+      const label=opt.dataset.label+(opt.disabled?t('（未配置）| (missing)'):'');
+      if(opt.textContent!==label)opt.textContent=label;
+    }
+    const engine=quality.selectedOptions[0].dataset.model==='live'?'LiveActionSR Quality 2×':'EfRLFN 4×';
+    $('srDimensions').textContent=engine+' · '+w+'×'+h+' / '+h+'×'+w+' · '+t('正方形 |Square ')+side+'×'+side;
+    const missing=$('srMissing');
+    missing.hidden=models.live&&models.ef;
+    if(!missing.hidden){
+      const names=[!models.live&&'LiveActionSR',!models.ef&&'EfRLFN'].filter(Boolean).join(' / ');
+      missing.textContent=names+(session11.managedBackend?
+        t(' の追加はCPU版10で取得後、②を再実行してください。| · Download in CPU 10, then rerun ②.'):
+        t(' は環境チェックで配置先を確認し、追加後に再接続してください。| · Check setup for the path, then reconnect.'));
+    }
+  }
   let generation=0,scan=null,reading=false,problem='',shown='',signature='',job=null,fetching=false;
   const params=()=>({folder,quality:quality.value});
   const selectedRow=()=>scan?.rows.find(r=>r.name===$('rvTake').value&&r.cut===$('rvCut').value);
@@ -49,19 +73,23 @@ const upscale=(()=>{
   function sync(file,listing,loading,playingName,paused,sequence){
     watch.hidden=tab!=='upscale'||session;
     if(watch.hidden)return;
+    outputInfo();
     const blocked=occupied()||!!batch||listing||fetching;
     if(!scan&&!problem&&!reading&&folder&&!blocked)void read();
     const q=quality.value,one=scope.value==='one',r=selectedRow();
     const valid=r&&file?.revision===r.revision;
     if(shown!==file?.name){shown=file?.name;force.checked=false;}
     if(!one||!r?.dest||!valid)force.checked=false;
-    quality.disabled=scope.disabled=force.disabled=blocked;
+    const unavailable=quality.selectedOptions[0].disabled;
+    quality.disabled=blocked||(!models.ef&&!models.live);
+    scope.disabled=force.disabled=blocked;
     $('srRefresh').disabled=blocked||reading||!folder;
     $('srForceLine').hidden=!one||!r?.dest||!valid;
     $('srPath').textContent='upscaled/'+q+'/';
     watch.disabled=blocked||!!loading||!valid||!r.ready||sequence;
     const watching=playingName===q+'/'+r?.output_name;
-    watch.textContent=q+(watching&&!paused?t(' 一時停止| · Pause'):t(' を再生| · Play'));
+    const format=q==='FHD2'?'FHD':q==='720P'?'720p':q;
+    watch.textContent=format+(watching&&!paused?t(' 一時停止| · Pause'):t(' を再生| · Play'));
     if(watching)$('rvPlay').textContent=loading?t('読み込みを中止|Stop loading'):t('元動画を再生|Play source');
     if(job&&state.operation==='upscale'&&!submitting)job.saved=state.upscale_done||0;
     const active=job&&state.operation==='upscale'&&state.busy?state.upscale_name:'';
@@ -82,8 +110,8 @@ const upscale=(()=>{
       t('対象 |Selected ')+rows.length+t(' · スキップ | · Skip ')+(rows.length-count);
     paint(rows,active,blocked);
     run.title='';
-    run.disabled=blocked||!scan||!count||conflict||(one&&!valid);
-    run.textContent=count?q+' · '+count+t('件を処理| · Upscale'):scan&&rows.length?t('処理済み|Up to date'):t('対象なし|No targets');
+    run.disabled=unavailable||blocked||!scan||!count||conflict||(one&&!valid);
+    run.textContent=unavailable?t('モデル未配置|Model missing'):count?format+' · '+count+t('件を処理| · Upscale'):scan&&rows.length?t('処理済み|Up to date'):t('対象なし|No targets');
   }
   function request(){
     const r=selectedRow();

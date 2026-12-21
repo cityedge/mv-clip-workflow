@@ -7,7 +7,8 @@ const groups=[
  ['ltx23','LTX 2.3','人物参照 · Best Face ID|Person reference · Best Face ID'],
  ['repair','顔補修|Face repair','Qwen Image 2.1 Turbo'],
  ['vocals','ボーカル分離|Vocal separation','HTDemucs'],
- ['upscale','アップスケール|Upscale','EfRLFN ×4 · FHD / WQHD']
+ ['upscale','EfRLFN','アップスケール 4× · FHD / WQHD|Upscale 4× · FHD / WQHD'],
+ ['liveaction','LiveActionSR Quality','アップスケール 2× · FHD / 720p|Upscale 2× · FHD / 720p']
 ];
 const labels={
  scan:'Driveを確認中|Checking Drive',sdk:'Hugging Face の認証を準備中|Preparing Hugging Face login',
@@ -32,7 +33,7 @@ const labels={
  invalid:'選択内容を確認してください。|Check your selection.'
 };
 const msg=k=>t(labels[k]||k);
-const size=n=>n>=1e9?(n/1e9).toFixed(2)+' GB':n>=1e6?(n/1e6).toFixed(1)+' MB':n?Math.ceil(n/1e3)+' KB':'0 MB';
+const size=n=>n>=1e9?(n/1e9).toFixed(2)+' GB':n>=1e6?(n/1e6).toFixed(1)+' MB':n?Math.max(1,Math.round(n/1e3))+' KB':'0 MB';
 const sum=ids=>ids.reduce((total,i)=>total+files[i].bytes,0);
 const selected=new Set(), entries=[],sections=[];
 let state=null,pending=false,timer,started=0,lastView='',connection='';
@@ -120,7 +121,7 @@ function render(){
     box.indeterminate=!!checked.length&&!box.checked;
     wrap.classList.toggle('selected',checked.length>0);
     q('strong').textContent=t(title);q('small').textContent=t(desc);
-    q('.required').textContent=required?t('必須|Required'):'';
+    q('.required').textContent=required?t('標準|Included'):'';
     expand.setAttribute('aria-label',t(title)+t('のファイル| files'));
     const count=q('.count');
     count.textContent=(problem?t('要確認 · |Check · '):ok===ids.length?msg('ok')+' · ':'')+ok+' / '+ids.length;
@@ -154,10 +155,18 @@ function render(){
   $('total').textContent=closing?'':downloading?t('あと '+amount+'|'+amount+' remaining'):amount;
   $('total').title=downloading?t('未保存のファイルの合計です。Driveへの保存が完了するたびに減ります。|Total size of pending files. Updated after each file is saved to Drive.'):'';
   const notes=[];
-  const incomplete=indices.some(i=>files[i].required&&s.states[i]!=='ok');
-  if(finished&&incomplete)notes.push(t('保存完了。必須のファイルが不足しています。CPU版10で再確認し、不足分を取得してください。|Saved and disconnected. Required files are missing. Rescan in CPU 10 and download them.'));
+  const incomplete=indices.filter(i=>files[i].required&&s.states[i]!=='ok');
+  if(finished&&incomplete.length===1&&files[incomplete[0]].group==='liveaction')
+    notes.push(t('保存完了。EfRLFN は使用できます。LiveActionSR を使うには CPU版10 で追加してください。|Saved and disconnected. EfRLFN is available. Use CPU 10 to add LiveActionSR.'));
+  else if(finished&&incomplete.length)notes.push(t('保存完了。必須のファイルが不足しています。CPU版10で再確認し、不足分を取得してください。|Saved and disconnected. Required files are missing. Rescan in CPU 10 and download them.'));
   else if(finished||s.phase==='flushError'||s.phase==='driveError')notes.push(msg(s.phase));
   else if(!busy){
+    if(ready.some(i=>files[i].group==='upscale')&&missing.some(i=>files[i].group==='liveaction')&&!fail.length){
+      const only=chosen.length===1&&files[chosen[0]].group==='liveaction';
+      notes.push(only?
+        t('EfRLFN は配置済みです。「選択分を取得」で LiveActionSR Quality（約192 KB）だけを追加できます。LTXの再取得や認証は不要です。|EfRLFN is installed. Download selected adds only LiveActionSR Quality (~192 KB). No LTX download or sign-in is needed.'):
+        t('EfRLFN は配置済みです。LiveActionSR Quality（約192 KB）を不足分に含めました。|EfRLFN is installed. Missing files include LiveActionSR Quality (~192 KB).'));
+    }
     if(s.phase==='done'||s.phase==='stopped'){
       notes.push((s.phase==='stopped'?msg('stopped'):fail.length?msg('failed'):msg('done'))+' '+t('保存 |Saved ')+s.saved+' / '+s.queue.length);
       if(fail.length){
@@ -173,7 +182,7 @@ function render(){
   }
   if(connection)notes.push(msg(connection));
   $('message').hidden=!notes.length;
-  $('message').className='box '+(connection||fail.length||bad.length||(finished&&incomplete)||s.phase.endsWith('Error')?'warn':'ok');
+  $('message').className='box '+(connection||fail.length||bad.length||(finished&&incomplete.length)||s.phase.endsWith('Error')?'warn':'ok');
   $('message').textContent=notes.join('\n');
   $('auth').hidden=!s.auth?.url;
   if(s.auth?.url)$('approve').href=s.auth.url;else $('approve').removeAttribute('href');

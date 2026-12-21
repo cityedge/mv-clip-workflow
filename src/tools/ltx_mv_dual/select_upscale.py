@@ -10,10 +10,17 @@ import time
 
 from mv_preview import catalogue
 from select_takes import checked, upscale_paths, write_record, STALE
+from upscale_profiles import LIVE_OUTPUTS, LIVE_NAME, LIVE_HASH, OUTPUTS, live_weights, output_label
 
 FORMAT = 'mv-upscale/1'
 MODEL = '__EF_4X_SHA256__'
 RECIPE = 'efrlfn4-center-bicubic-crf16/1'
+
+
+def recipe(quality):
+    if quality in LIVE_OUTPUTS:
+        return LIVE_HASH, 'liveactionsr-quality2-center-bicubic-crf16/1'
+    return MODEL, RECIPE
 
 
 def stamp(path):
@@ -59,8 +66,9 @@ def matches(path, revision, record, key):
 
 def inventory(app, request):
     quality = request.get('quality')
-    if quality not in ('FHD', 'WQHD'):
+    if quality not in OUTPUTS:
         raise ValueError('Invalid resolution')
+    model_hash, method = recipe(quality)
     folder = request['folder']
     root, plan = app.project(folder)
     if root != app.drive_root.resolve()/folder or root.resolve() != root:
@@ -88,8 +96,8 @@ def inventory(app, request):
             record = data['files'].get(name) or {}
             owned = matches(out, dest, record, 'output')
             ready = (owned and matches(checked(root,'renders',name), revision, record, 'source')
-                     and record.get('model') == MODEL
-                     and record.get('recipe') == RECIPE)
+                     and record.get('model') == model_hash
+                     and record.get('recipe') == method)
             rows.append(dict(cut=group['id'], take=item['take'], name=name, latest=pos==0,
                              revision=revision, output_name=out.name, dest=dest,
                              ready=ready, conflict=bool(dest and not owned)))
@@ -146,7 +154,8 @@ def publish(root, ledger, data, row, video, result, source_sha256):
             current.rename(backup)
         try:
             part.replace(dest)
-            record = dict(source=row['revision'], output=stamp(dest), model=MODEL, recipe=RECIPE,
+            model_hash, method = recipe(quality)
+            record = dict(source=row['revision'], output=stamp(dest), model=model_hash, recipe=method,
                           source_sha256=source_sha256, output_sha256=output_sha256,
                           frames=result['frames'], width=result['width'], height=result['height'])
             write_record(ledger, dict(data, files={**data['files'], row['name']:record}))
@@ -164,6 +173,15 @@ def publish(root, ledger, data, row, video, result, source_sha256):
 
 
 class UpscaleMixin:
+    def upscale_folder(self, quality):
+        if quality in LIVE_OUTPUTS:
+            return self.drive_root/'models'/'upscale_models'
+        return self.root/'efrlfn'
+
+    def upscale_models(self):
+        # Existing Colab installations can still fetch EfRLFN on demand.
+        return dict(live=live_weights(self.upscale_folder('FHD2')/LIVE_NAME) is not None, ef=True)
+
     def dispatch(self, action, values=None):
         if action not in ('upscale_list','upscale','upscale_preview'):
             return super().dispatch(action, values)
@@ -185,6 +203,10 @@ class UpscaleMixin:
             queue = select(snapshot, values)
             if not queue:
                 return dict(cached=True)
+            quality = data['quality']
+            if quality in LIVE_OUTPUTS and not self.upscale_models()['live']:
+                raise ValueError('LiveActionSR Quality が未配置または不一致です / Check quality.safetensors')
+            label = output_label(quality)
             self.deletion = None
             self.cancel.clear()
             self.elapsed_offset = 0
@@ -192,7 +214,7 @@ class UpscaleMixin:
                               started=time.monotonic(), elapsed_seconds=None, frame_plan=None, workspace_job=None,
                               performance=None, last_seed=None, upscale_done=0, upscale_name='',
                               upscale_cut=None, upscale_take=None, upscale_total=len(queue), upscale_quality=data['quality'],
-                              message='EfRLFN 4× を準備中 / Preparing EfRLFN 4×')
+                              message=f'{label} を準備中 / Preparing {label}')
             try:
                 self.pool.submit(self.upscale_job, root, ledger, data, queue)
             except BaseException:
@@ -203,20 +225,20 @@ class UpscaleMixin:
     def upscale_job(self, root, ledger, data, queue):
         quality, total, done = data['quality'], len(queue), 0
         phase, error, message = 'error', '', 'アップスケール失敗 / Upscale failed'
-        label = quality
+        output = label = output_label(quality)
         try:
             with tempfile.TemporaryDirectory(dir=self.root) as tmp:
                 tmp = Path(tmp)
                 source, video = tmp/'source.mp4', tmp/'output.mp4'
                 worker = Path(__file__).with_name('upscale_worker.py')
-                args = [sys.executable, '-X', 'utf8', '-u', worker, self.drive_root, self.root/'efrlfn', tmp, quality]
+                args = [sys.executable, '-X', 'utf8', '-u', worker, self.drive_root, self.upscale_folder(quality), tmp, quality]
                 with (tmp/'worker.log').open('wb') as log, subprocess.Popen(
                         args, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=log,
                         text=True, encoding='utf-8') as proc:
                     try:
                         for row in queue:
                             self.check_cancel()
-                            label = f"{quality} · {done+1}/{total} · {row['cut']} T{row['take']:02}"
+                            label = f"{output} · {done+1}/{total} · {row['cut']} T{row['take']:02}"
                             self.update(phase='upscaling', message=label, upscale_name=row['name'],
                                         upscale_cut=row['cut'], upscale_take=row['take'])
                             original, _, _ = verify(root, quality, row)
@@ -235,7 +257,7 @@ class UpscaleMixin:
                                 if 'frame' in info:
                                     self.update(message=f"{label} · {info['fps']} fps · {info['frame']}/{info['total']}")
                             else:
-                                raise RuntimeError('EfRLFN worker stopped')
+                                raise RuntimeError('Upscale worker stopped')
                             self.check_cancel()
                             self.update(phase='saving', message='保存中 '+label+' / Saving '+label)
                             publish(root, ledger, data, row, video, info, source_sha256)
@@ -251,7 +273,7 @@ class UpscaleMixin:
                             proc.kill()
                             proc.wait()
             phase = 'complete'
-            message = f'{quality} · {done}件を保存 / Saved {done} · {quality}'
+            message = f'{output} · {done}件を保存 / Saved {done} · {output}'
         except InterruptedError:
             phase = 'cancelled'
             message = f'中止 · 保存済み {done}/{total} / Cancelled · Saved {done}/{total}'
